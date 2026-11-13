@@ -8,8 +8,9 @@ namespace recruitment_website.Services
         /// <summary>
         /// Tìm kiếm + lọc tin công khai. Đọc điều kiện từ model, ghi kết quả (Jobs, TotalItems, Page)
         /// và dữ liệu dropdown (CategoryOptions, CityOptions) ngược vào chính model đó.
+        /// currentUserId / currentUserRole dùng để gán trạng thái nút Lưu tin (CanSave, IsSaved, IsGuest) cho từng card.
         /// </summary>
-        void Search(JobSearchViewModel model);
+        void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole);
 
         /// <summary>
         /// Lấy chi tiết 1 tin. Trả về null nếu không tồn tại hoặc người xem không có quyền xem
@@ -44,6 +45,14 @@ namespace recruitment_website.Services
 
         /// <summary>Danh sách tin của công ty mình (mọi trạng thái), mới nhất trước.</summary>
         List<JobManageItemViewModel> GetMyJobs(long userId);
+
+        /// <summary>
+        /// Đồng bộ trạng thái hết hạn: chuyển các tin published / paused đã quá expires_at sang status = expired.
+        /// Chạy 1 câu UPDATE duy nhất (an toàn khi gọi lặp lại hoặc nhiều request cùng lúc). Trả về số tin được chuyển.
+        /// Được gọi tại luồng quản lý của employer (Job/MyJobs); các action công khai / ứng tuyển không phụ thuộc vào hàm này
+        /// vì vẫn tự chặn theo expires_at.
+        /// </summary>
+        int ExpireOutdatedJobs();
 
         /// <summary>published -> paused</summary>
         StatusChangeResult Pause(long id, long userId);

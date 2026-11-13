@@ -30,6 +30,16 @@ namespace recruitment_website.Models.Job
         public DateTime? PublishedAt { get; set; }
         public List<string> SkillNames { get; set; }
 
+        // ---- Nút Lưu tin (do JobService.Search gán theo người đang xem) ----
+        /// <summary>True nếu người xem là candidate đã đăng nhập → hiện nút Lưu / Bỏ lưu.</summary>
+        public bool CanSave { get; set; }
+
+        /// <summary>True nếu candidate đã lưu tin này → nút hiện nhãn "Đã lưu".</summary>
+        public bool IsSaved { get; set; }
+
+        /// <summary>True nếu là khách chưa đăng nhập → hiện gợi ý đăng nhập thay cho nút.</summary>
+        public bool IsGuest { get; set; }
+
         public string SalaryText { get { return JobDisplayHelper.Salary(SalaryMin, SalaryMax, Currency); } }
         public string PostedAgo { get { return JobDisplayHelper.PostedAgo(PublishedAt); } }
         public string CompanyInitial { get { return JobDisplayHelper.Initial(CompanyName); } }

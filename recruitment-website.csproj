@@ -163,6 +163,7 @@
     <Compile Include="Controllers\BaseController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\JobController.cs" />
+    <Compile Include="Controllers\SavedJobController.cs" />
     <Compile Include="DAL\applications.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
@@ -245,6 +246,7 @@
     <Compile Include="Models\Job\JobManageItemViewModel.cs" />
     <Compile Include="Models\Job\JobSearchViewModel.cs" />
     <Compile Include="Models\Job\JobSelectLists.cs" />
+    <Compile Include="Models\Job\SavedJobItemViewModel.cs" />
     <Compile Include="Models\LoginViewModel.cs" />
     <Compile Include="Models\RegisterViewModel.cs" />
     <Compile Include="Models\Shared\PaginationViewModel.cs" />
@@ -304,6 +306,7 @@
     <Content Include="ConnectionStrings.config" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\job\job.js" />
+    <Content Include="Scripts\job\saved-job.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
     <Content Include="Scripts\jquery-3.7.0.slim.js" />
@@ -341,15 +344,17 @@
     <Content Include="Scripts\company\company.js" />
     <Content Include="Scripts\candidate\candidate.js" />
     <Content Include="Scripts\application\application.js" />
-    <Content Include="Views\Job\Create.cshtml" />
-    <Content Include="Views\Job\Details.cshtml" />
-    <Content Include="Views\Job\Edit.cshtml" />
-    <Content Include="Views\Job\Index.cshtml" />
     <Content Include="Views\Job\MyJobs.cshtml" />
-    <Content Include="Views\Job\_JobForm.cshtml" />
     <Content Include="Views\Shared\_JobCard.cshtml" />
     <Content Include="Views\Shared\_Pagination.cshtml" />
     <Content Include="Views\Shared\_SkillSelector.cshtml" />
+    <Content Include="Views\Job\Create.cshtml" />
+    <Content Include="Views\Job\Details.cshtml" />
+    <Content Include="Views\Job\Edit.cshtml" />
+    <Content Include="Views\Job\_JobCard.cshtml" />
+    <Content Include="Views\Job\_JobForm.cshtml" />
+    <Content Include="Views\Job\Index.cshtml" />
+    <Content Include="Views\SavedJob\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

@@ -102,4 +102,47 @@
     }
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-date-input]'), setupDateInput);
+
+    // ---- Bảng tiêu chí kỹ năng (form đăng / sửa tin) ----
+    // Form render sẵn 1 dòng cho mỗi kỹ năng. Script chỉ hiện dòng của kỹ năng đang được tick trong _SkillSelector
+    // và disable input của dòng ẩn để chúng không bị gửi lên server. Không gọi server (không AJAX).
+    function setupSkillCriteria(root) {
+        var rows = Array.prototype.slice.call(root.querySelectorAll('[data-criteria-row]'));
+        var wrap = root.querySelector('[data-criteria-wrap]');
+        var empty = root.querySelector('[data-criteria-empty]');
+
+        function selectedIds() {
+            var ids = {};
+            Array.prototype.forEach.call(
+                document.querySelectorAll('input[type="checkbox"][name="SelectedSkillIds"]'),
+                function (cb) { if (cb.checked) ids[cb.value] = true; }
+            );
+            return ids;
+        }
+
+        function sync() {
+            var ids = selectedIds();
+            var count = 0;
+
+            rows.forEach(function (row) {
+                var on = ids[row.getAttribute('data-skill-id')] === true;
+                row.hidden = !on;
+                Array.prototype.forEach.call(row.querySelectorAll('input, select'), function (el) {
+                    el.disabled = !on;
+                });
+                if (on) count++;
+            });
+
+            if (wrap) wrap.hidden = count === 0;
+            if (empty) empty.hidden = count > 0;
+        }
+
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.name === 'SelectedSkillIds') sync();
+        });
+
+        sync();
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-skill-criteria]'), setupSkillCriteria);
 })();

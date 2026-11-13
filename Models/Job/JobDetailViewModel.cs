@@ -66,6 +66,18 @@ namespace recruitment_website.Models.Job
         /// <summary>True nếu người đang xem thuộc công ty đăng tin (được sửa / tạm dừng / đóng).</summary>
         public bool IsOwner { get; set; }
 
+        /// <summary>True nếu người xem là candidate được phép bấm Lưu / Bỏ lưu (tin đang công khai, hoặc tin đã lưu từ trước để còn bỏ lưu).</summary>
+        public bool CanSave { get; set; }
+
+        /// <summary>True nếu candidate đã lưu tin này.</summary>
+        public bool IsSaved { get; set; }
+
+        /// <summary>True nếu người xem là candidate và tin đang công khai (còn hạn) → hiện nút Ứng tuyển.</summary>
+        public bool CanApply { get; set; }
+
+        /// <summary>True nếu là khách chưa đăng nhập → hiện gợi ý đăng nhập.</summary>
+        public bool IsGuest { get; set; }
+
         // ---- Hiển thị ----
         public string SalaryText { get { return JobDisplayHelper.Salary(SalaryMin, SalaryMax, Currency); } }
         public string PostedAgo { get { return JobDisplayHelper.PostedAgo(PublishedAt); } }

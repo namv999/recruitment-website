@@ -126,3 +126,73 @@
     @Html.Partial("_SkillSelector", Model.SkillSelector)
     @Html.ValidationMessageFor(m => m.SelectedSkillIds, "", new { @class = "text-danger small mt-1 d-block" })
 </div>
+
+@* Tiêu chí cho từng kỹ năng (job_skills). Mỗi dòng bind theo skill id: Criteria[<id>].Field + hidden Criteria.Index.
+   Dòng của kỹ năng không được chọn bị ẩn + disabled nên không gửi lên; job.js bật / tắt dòng khi tick kỹ năng. *@
+@{
+    var criteriaSelectedIds = new System.Collections.Generic.HashSet<int>(Model.SelectedSkillIds ?? new System.Collections.Generic.List<int>());
+    bool hasSelectedSkills = criteriaSelectedIds.Count > 0;
+}
+<div class="bento-card p-4 mb-4" data-skill-criteria>
+    <h2 class="job-section-title">Tiêu chí cho từng kỹ năng</h2>
+    <p class="job-form-hint">Đặt mức độ và yêu cầu tối thiểu cho mỗi kỹ năng đã chọn ở trên. Mặc định: Bắt buộc, trọng số 5, trình độ 1, 0 năm.</p>
+    @Html.ValidationMessage("Criteria", "", new { @class = "text-danger small mb-2 d-block" })
+
+    <div class="text-secondary small" data-criteria-empty hidden="@hasSelectedSkills">Chưa chọn kỹ năng nào.</div>
+
+    <div class="table-responsive" data-criteria-wrap hidden="@(!hasSelectedSkills)">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr class="small text-secondary">
+                    <th scope="col">Kỹ năng</th>
+                    <th scope="col">Mức độ</th>
+                    <th scope="col">Trọng số (1-10)</th>
+                    <th scope="col">Trình độ tối thiểu</th>
+                    <th scope="col">Số năm tối thiểu</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Criteria)
+                {
+                    bool isOn = criteriaSelectedIds.Contains(c.SkillId);
+                    string key = "Criteria[" + c.SkillId + "]";
+                    <tr data-criteria-row data-skill-id="@c.SkillId" hidden="@(!isOn)">
+                        <td class="fw-semibold">
+                            <input type="hidden" name="Criteria.Index" value="@c.SkillId" disabled="@(!isOn)" />
+                            <input type="hidden" name="@(key + ".SkillId")" value="@c.SkillId" disabled="@(!isOn)" />
+                            @c.SkillName
+                        </td>
+                        <td>
+                            <select name="@(key + ".Importance")" class="form-select form-select-sm" aria-label="Mức độ của @c.SkillName" disabled="@(!isOn)">
+                                @foreach (var imp in recruitment_website.Constants.SkillImportance.All)
+                                {
+                                    <option value="@imp" selected="@(c.Importance == imp)">@recruitment_website.Constants.SkillImportance.Label(imp)</option>
+                                }
+                            </select>
+                            @Html.ValidationMessage(key + ".Importance", "", new { @class = "text-danger small d-block" })
+                        </td>
+                        <td>
+                            <input type="number" name="@(key + ".Weight")" value="@c.Weight" min="1" max="10" step="1"
+                                   class="form-control form-control-sm" aria-label="Trọng số của @c.SkillName" disabled="@(!isOn)" />
+                            @Html.ValidationMessage(key + ".Weight", "", new { @class = "text-danger small d-block" })
+                        </td>
+                        <td>
+                            <select name="@(key + ".MinProficiency")" class="form-select form-select-sm" aria-label="Trình độ tối thiểu của @c.SkillName" disabled="@(!isOn)">
+                                @for (int level = 1; level <= 5; level++)
+                                {
+                                    <option value="@level" selected="@(c.MinProficiency == level)">@level - @recruitment_website.Models.Job.JobSkillCriteriaViewModel.ProficiencyLabel(level)</option>
+                                }
+                            </select>
+                            @Html.ValidationMessage(key + ".MinProficiency", "", new { @class = "text-danger small d-block" })
+                        </td>
+                        <td>
+                            <input type="number" name="@(key + ".MinYearsText")" value="@c.MinYearsText" min="0" max="50" step="0.1"
+                                   class="form-control form-control-sm" aria-label="Số năm tối thiểu của @c.SkillName" disabled="@(!isOn)" />
+                            @Html.ValidationMessage(key + ".MinYearsText", "", new { @class = "text-danger small d-block" })
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

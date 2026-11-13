@@ -27,7 +27,7 @@ namespace recruitment_website.Controllers
         {
             if (model == null) model = new JobSearchViewModel();
 
-            _jobService.Search(model);
+            _jobService.Search(model, CurrentUserId, CurrentUserRole);
             return View(model);
         }
 
@@ -166,6 +166,9 @@ namespace recruitment_website.Controllers
         [HttpGet]
         public ActionResult MyJobs()
         {
+            // Đồng bộ status = expired cho các tin đã quá hạn trước khi hiển thị danh sách quản lý
+            _jobService.ExpireOutdatedJobs();
+
             var model = _jobService.GetMyJobs(CurrentUserId.Value);
             return View(model);
         }

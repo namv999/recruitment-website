@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Linq;
 using System.Web.Mvc;
 using recruitment_website.Constants;
@@ -8,6 +9,59 @@ using recruitment_website.Models.Shared;
 
 namespace recruitment_website.Models.Job
 {
+    /*
+        Tiêu chí của 1 kỹ năng trong tin (bảng job_skills): importance, weight, min_proficiency, min_years.
+        Bind theo khóa là skill id: name="Criteria[12].Weight" kèm hidden name="Criteria.Index" value="12",
+        nên POST không phụ thuộc thứ tự dòng. Giá trị KHÔNG được kiểm bằng DataAnnotations mà kiểm trong
+        JobFormViewModel.Validate, vì chỉ các kỹ năng đang được chọn mới cần hợp lệ.
+        SkillName chỉ để hiển thị, không POST.
+    */
+    public class JobSkillCriteriaViewModel
+    {
+        public const int DefaultWeight = 5;
+        public const int DefaultMinProficiency = 1;
+
+        public JobSkillCriteriaViewModel()
+        {
+            Importance = SkillImportance.Required;
+            Weight = DefaultWeight;
+            MinProficiency = DefaultMinProficiency;
+            MinYearsText = "0";
+        }
+
+        public int SkillId { get; set; }
+        public string SkillName { get; set; }
+
+        public string Importance { get; set; }
+        public int? Weight { get; set; }              // 1..10
+        public int? MinProficiency { get; set; }      // 1..5
+        public string MinYearsText { get; set; }      // 0..50, nhận dạng text để không phụ thuộc culture của server
+
+        public static string ProficiencyLabel(int level)
+        {
+            switch (level)
+            {
+                case 1: return "Mới học";
+                case 2: return "Cơ bản";
+                case 3: return "Khá";
+                case 4: return "Tốt";
+                case 5: return "Chuyên gia";
+                default: return "";
+            }
+        }
+
+        /// <summary>Đọc số năm (chấp nhận "1.5" hoặc "1,5"), làm tròn 1 chữ số. Để trống = 0. False nếu sai định dạng hoặc ngoài 0..50.</summary>
+        public static bool TryParseYears(string text, out decimal years)
+        {
+            years = 0;
+            if (string.IsNullOrWhiteSpace(text)) return true;
+            text = text.Trim().Replace(',', '.');
+            if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out years)) return false;
+            years = Math.Round(years, 1);
+            return years >= 0 && years <= 50;
+        }
+    }
+
     /*
         Các trường chung của form Đăng tin / Sửa tin.
         JobCreateViewModel và JobEditViewModel kế thừa class này.
@@ -25,6 +79,7 @@ namespace recruitment_website.Models.Job
             Headcount = 1;
             MinExperienceYears = 0;
             SelectedSkillIds = new List<int>();
+            Criteria = new List<JobSkillCriteriaViewModel>();
             CategoryOptions = new List<SelectListItem>();
             SkillSelector = new SkillSelectorViewModel();
         }
@@ -101,6 +156,9 @@ namespace recruitment_website.Models.Job
         [Display(Name = "Kỹ năng yêu cầu")]
         public List<int> SelectedSkillIds { get; set; }
 
+        // Tiêu chí cho từng kỹ năng. Form render 1 dòng cho MỌI kỹ năng nhưng chỉ dòng của kỹ năng đang chọn được gửi / có hiệu lực.
+        public List<JobSkillCriteriaViewModel> Criteria { get; set; }
+
         // ---- Dữ liệu cho dropdown / selector (không POST) ----
         public List<SelectListItem> CategoryOptions { get; set; }
         public SkillSelectorViewModel SkillSelector { get; set; }
@@ -129,6 +187,46 @@ namespace recruitment_website.Models.Job
 
             if (ExpiresAt.HasValue && ExpiresAt.Value.Date < DateTime.Today)
                 yield return new ValidationResult("Hạn nộp hồ sơ không được nằm trong quá khứ.", new[] { "ExpiresAt" });
+
+            foreach (var error in ValidateCriteria())
+                yield return error;
+        }
+
+        // Chỉ kiểm tiêu chí của các kỹ năng đang được chọn; tiêu chí của kỹ năng không chọn bị bỏ qua.
+        private IEnumerable<ValidationResult> ValidateCriteria()
+        {
+            if (Criteria == null) yield break;
+
+            var selected = new HashSet<int>(SelectedSkillIds ?? new List<int>());
+            var seen = new HashSet<int>();
+
+            foreach (var c in Criteria)
+            {
+                if (c == null) continue;
+
+                if (!seen.Add(c.SkillId))
+                {
+                    yield return new ValidationResult("Tiêu chí kỹ năng bị gửi trùng, vui lòng tải lại trang.", new[] { "Criteria" });
+                    continue;
+                }
+
+                if (!selected.Contains(c.SkillId)) continue;
+
+                string key = "Criteria[" + c.SkillId + "].";
+
+                if (string.IsNullOrEmpty(c.Importance) || !SkillImportance.All.Contains(c.Importance))
+                    yield return new ValidationResult("Mức độ không hợp lệ.", new[] { key + "Importance" });
+
+                if (!c.Weight.HasValue || c.Weight.Value < 1 || c.Weight.Value > 10)
+                    yield return new ValidationResult("Trọng số phải từ 1 đến 10.", new[] { key + "Weight" });
+
+                if (!c.MinProficiency.HasValue || c.MinProficiency.Value < 1 || c.MinProficiency.Value > 5)
+                    yield return new ValidationResult("Trình độ tối thiểu phải từ 1 đến 5.", new[] { key + "MinProficiency" });
+
+                decimal years;
+                if (!JobSkillCriteriaViewModel.TryParseYears(c.MinYearsText, out years))
+                    yield return new ValidationResult("Số năm tối thiểu phải từ 0 đến 50.", new[] { key + "MinYearsText" });
+            }
         }
     }
 }

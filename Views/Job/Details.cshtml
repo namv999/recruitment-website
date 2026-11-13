@@ -63,7 +63,34 @@
                         <a class="btn btn-primary btn-sm" href="@Url.Action("Edit", "Job", new { id = Model.Id })">Sửa tin</a>
                     </div>
                 }
-                @* TODO (module C): nút "Ứng tuyển" và "Lưu tin" đặt ở đây, hiển thị cho role candidate *@
+                @if (Model.CanApply || Model.CanSave)
+                {
+                    <div class="d-flex gap-2 justify-content-end">
+                        @if (Model.CanApply)
+                        {
+                            <a class="btn btn-primary btn-sm" href="@Url.Action("Apply", "Application", new { jobId = Model.Id })">Ứng tuyển</a>
+                        }
+                        @* Nút Lưu tin: form POST thường -> SavedJob/Toggle -> redirect về trang này (không AJAX). *@
+                        @if (Model.CanSave)
+                        {
+                            using (Html.BeginForm("Toggle", "SavedJob", FormMethod.Post, new { @class = "d-inline" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="jobId" value="@Model.Id" />
+                                <input type="hidden" name="returnUrl" value="@Request.RawUrl" />
+                                <button type="submit" class="btn btn-sm @(Model.IsSaved ? "btn-primary" : "btn-outline-secondary")" title="@(Model.IsSaved ? "Bỏ lưu tin này" : "Lưu tin này")">
+                                    <i class="bi @(Model.IsSaved ? "bi-bookmark-fill" : "bi-bookmark") me-1" aria-hidden="true"></i>@(Model.IsSaved ? "Đã lưu" : "Lưu tin")
+                                </button>
+                            }
+                        }
+                    </div>
+                }
+                else if (Model.IsGuest && Model.IsPublished)
+                {
+                    <div class="small text-secondary">
+                        <a href="@Url.Action("Login", "Account")">Đăng nhập</a> bằng tài khoản ứng viên để lưu tin hoặc ứng tuyển.
+                    </div>
+                }
             </div>
         </div>
     </div>

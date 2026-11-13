@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Globalization;
 using System.Linq;
 using System.Web.Mvc;
 using recruitment_website.Constants;
@@ -26,7 +27,7 @@ namespace recruitment_website.Services
             _db = db;
         }
 
-        public void Search(JobSearchViewModel model)
+        public void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole)
         {
             NormalizeFilter(model);
 
@@ -121,6 +122,11 @@ namespace recruitment_website.Services
                     .Select(js => new JobSkillName { JobId = js.job_id, Name = js.skills.name })
                     .ToList();
 
+            // Trạng thái "đã lưu" của candidate đang xem: 1 query cho cả trang (tránh N+1)
+            bool isCandidate = currentUserId.HasValue && currentUserRole == UserRole.Candidate;
+            bool isGuest = !currentUserId.HasValue;
+            var savedJobIds = GetSavedJobIds(currentUserId, currentUserRole, jobIds);
+
             model.Jobs = rows.Select(r => new JobCardViewModel
             {
                 Id = r.id,
@@ -135,6 +141,9 @@ namespace recruitment_website.Services
                 SalaryMax = r.salary_max,
                 Currency = r.currency,
                 PublishedAt = r.published_at,
+                CanSave = isCandidate,
+                IsSaved = savedJobIds.Contains(r.id),
+                IsGuest = isGuest,
                 SkillNames = skillRows
                     .Where(s => s.JobId == r.id)
                     .Select(s => s.Name)
@@ -187,6 +196,10 @@ namespace recruitment_website.Services
 
             var company = job.companies;
 
+            // Nút Lưu / Ứng tuyển chỉ dành cho candidate. Tin không còn công khai vẫn cho Bỏ lưu nếu đã lưu từ trước.
+            bool isCandidate = currentUserId.HasValue && currentUserRole == UserRole.Candidate;
+            bool isSaved = GetSavedJobIds(currentUserId, currentUserRole, new List<long> { id }).Contains(id);
+
             return new JobDetailViewModel
             {
                 Id = job.id,
@@ -221,8 +234,37 @@ namespace recruitment_website.Services
                 CompanyWebsite = company.website,
                 CompanyDescription = company.description,
                 CompanyIsVerified = company.is_verified,
-                IsOwner = isOwner
+                IsOwner = isOwner,
+                CanSave = isCandidate && (isPublic || isSaved),
+                IsSaved = isSaved,
+                CanApply = isCandidate && isPublic,
+                IsGuest = !currentUserId.HasValue
             };
+        }
+
+        /// <summary>
+        /// Trong số jobIds, những tin mà candidate đang xem đã lưu. Rỗng nếu người xem không phải candidate
+        /// hoặc candidate chưa có hồ sơ. Chỉ tốn 1 query cho cả danh sách.
+        /// </summary>
+        private HashSet<long> GetSavedJobIds(long? userId, string role, List<long> jobIds)
+        {
+            if (!userId.HasValue || role != UserRole.Candidate || jobIds == null || jobIds.Count == 0)
+                return new HashSet<long>();
+
+            long uid = userId.Value;
+            long? candidateId = _db.candidates
+                .Where(c => c.user_id == uid)
+                .Select(c => (long?)c.id)
+                .FirstOrDefault();
+            if (!candidateId.HasValue) return new HashSet<long>();
+
+            long cid = candidateId.Value;
+            var ids = _db.saved_jobs
+                .AsNoTracking()
+                .Where(s => s.candidate_id == cid && jobIds.Contains(s.job_id))
+                .Select(s => s.job_id)
+                .ToList();
+            return new HashSet<long>(ids);
         }
 
         public long? GetCompanyId(long userId)
@@ -269,6 +311,28 @@ namespace recruitment_website.Services
                 Options = skillOptions,
                 SelectedIds = model.SelectedSkillIds ?? new List<int>()
             };
+
+            // Bảng tiêu chí: 1 dòng cho mỗi kỹ năng (cùng thứ tự với SkillSelector).
+            // Dòng nào đã có giá trị (từ DB khi sửa, hoặc từ POST khi form lỗi) thì giữ, còn lại dùng mặc định.
+            var existing = new Dictionary<int, JobSkillCriteriaViewModel>();
+            if (model.Criteria != null)
+            {
+                foreach (var c in model.Criteria)
+                {
+                    if (c != null && !existing.ContainsKey(c.SkillId)) existing[c.SkillId] = c;
+                }
+            }
+
+            var criteria = new List<JobSkillCriteriaViewModel>();
+            foreach (var option in model.SkillSelector.GroupedOptions.SelectMany(g => g))
+            {
+                JobSkillCriteriaViewModel row;
+                if (!existing.TryGetValue(option.Id, out row)) row = new JobSkillCriteriaViewModel();
+                row.SkillId = option.Id;
+                row.SkillName = option.Name;
+                criteria.Add(row);
+            }
+            model.Criteria = criteria;
         }
 
         public long Create(JobCreateViewModel model, long userId)
@@ -293,16 +357,12 @@ namespace recruitment_website.Services
             };
             ApplyFormFields(job, model);
 
+            var criteriaMap = BuildCriteriaMap(model);
             foreach (int skillId in GetValidSkillIds(model.SelectedSkillIds))
             {
-                job.job_skills.Add(new job_skills
-                {
-                    skill_id = skillId,
-                    importance = SkillImportance.Required,
-                    weight = 5,
-                    min_proficiency = 1,
-                    min_years = 0
-                });
+                var js = new job_skills { skill_id = skillId };
+                ApplyCriteria(js, GetCriteria(criteriaMap, skillId));
+                job.job_skills.Add(js);
             }
 
             _db.jobs.Add(job);
@@ -342,7 +402,15 @@ namespace recruitment_website.Services
                 MinEducation = job.min_education,
                 Headcount = job.headcount,
                 ExpiresAt = job.expires_at.HasValue ? (DateTime?)job.expires_at.Value.Date : null,
-                SelectedSkillIds = job.job_skills.Select(js => js.skill_id).ToList()
+                SelectedSkillIds = job.job_skills.Select(js => js.skill_id).ToList(),
+                Criteria = job.job_skills.Select(js => new JobSkillCriteriaViewModel
+                {
+                    SkillId = js.skill_id,
+                    Importance = js.importance,
+                    Weight = js.weight,
+                    MinProficiency = js.min_proficiency,
+                    MinYearsText = js.min_years.ToString("0.#", CultureInfo.InvariantCulture)
+                }).ToList()
             };
 
             LoadFormOptions(model);
@@ -366,24 +434,26 @@ namespace recruitment_website.Services
                 job.published_at = null;
             }
 
-            // Đồng bộ job_skills: xóa kỹ năng bị bỏ chọn, thêm kỹ năng mới, giữ nguyên kỹ năng cũ (giữ weight/importance đã có)
+            // Đồng bộ job_skills (cùng 1 SaveChanges = 1 transaction với phần cập nhật tin):
+            //  - kỹ năng bị bỏ chọn  -> xóa
+            //  - kỹ năng đã có       -> cập nhật tiêu chí theo lựa chọn mới
+            //  - kỹ năng mới         -> thêm với tiêu chí đã chọn (hoặc mặc định nếu form không gửi)
             var wanted = GetValidSkillIds(model.SelectedSkillIds);
+            var criteriaMap = BuildCriteriaMap(model);
 
             var toRemove = job.job_skills.Where(js => !wanted.Contains(js.skill_id)).ToList();
             foreach (var js in toRemove)
                 _db.job_skills.Remove(js);
 
-            var existingIds = job.job_skills.Select(js => js.skill_id).ToList();
-            foreach (int skillId in wanted.Where(id => !existingIds.Contains(id)))
+            foreach (int skillId in wanted)
             {
-                job.job_skills.Add(new job_skills
+                var current = job.job_skills.FirstOrDefault(js => js.skill_id == skillId);
+                if (current == null)
                 {
-                    skill_id = skillId,
-                    importance = SkillImportance.Required,
-                    weight = 5,
-                    min_proficiency = 1,
-                    min_years = 0
-                });
+                    current = new job_skills { skill_id = skillId };
+                    job.job_skills.Add(current);
+                }
+                ApplyCriteria(current, GetCriteria(criteriaMap, skillId));
             }
 
             job.updated_at = DateTime.Now;
@@ -431,8 +501,23 @@ namespace recruitment_website.Services
             return ChangeStatus(id, userId, new[] { JobStatus.Published }, JobStatus.Paused);
         }
 
+        public int ExpireOutdatedJobs()
+        {
+            var now = DateTime.Now;
+            return _db.Database.ExecuteSqlCommand(
+                "UPDATE jobs SET status = @p0, updated_at = @p1 " +
+                "WHERE status IN (@p2, @p3) AND expires_at IS NOT NULL AND expires_at < @p1",
+                JobStatus.Expired, now, JobStatus.Published, JobStatus.Paused);
+        }
+
         public StatusChangeResult Resume(long id, long userId)
         {
+            // Tin đã quá hạn nộp thì không mở lại được (nếu không sẽ thành "đang tuyển" nhưng bị ẩn vì hết hạn)
+            var now = DateTime.Now;
+            bool pastDeadline = ManageableJobs(userId)
+                .Any(j => j.id == id && j.expires_at != null && j.expires_at < now);
+            if (pastDeadline) return StatusChangeResult.InvalidState;
+
             return ChangeStatus(id, userId, new[] { JobStatus.Paused }, JobStatus.Published);
         }
 
@@ -515,6 +600,47 @@ namespace recruitment_website.Services
                 .Where(s => ids.Contains(s.id))
                 .Select(s => s.id)
                 .ToList();
+        }
+
+        // Tiêu chí gửi từ form, tra theo skill id (dòng trùng id: lấy dòng đầu)
+        private static Dictionary<int, JobSkillCriteriaViewModel> BuildCriteriaMap(JobFormViewModel model)
+        {
+            var map = new Dictionary<int, JobSkillCriteriaViewModel>();
+            if (model.Criteria == null) return map;
+
+            foreach (var c in model.Criteria)
+            {
+                if (c != null && !map.ContainsKey(c.SkillId)) map[c.SkillId] = c;
+            }
+            return map;
+        }
+
+        // Không có dòng tiêu chí cho kỹ năng này -> null (ApplyCriteria sẽ dùng mặc định)
+        private static JobSkillCriteriaViewModel GetCriteria(Dictionary<int, JobSkillCriteriaViewModel> map, int skillId)
+        {
+            JobSkillCriteriaViewModel c;
+            return map.TryGetValue(skillId, out c) ? c : null;
+        }
+
+        // Ghi tiêu chí vào job_skills. Giá trị đã được kiểm ở JobFormViewModel.Validate;
+        // ở đây vẫn rơi về mặc định nếu thiếu / sai để không bao giờ ghi giá trị vi phạm CHECK của DB.
+        private static void ApplyCriteria(job_skills js, JobSkillCriteriaViewModel c)
+        {
+            string importance = c != null && SkillImportance.All.Contains(c.Importance) ? c.Importance : SkillImportance.Required;
+
+            int weight = c != null && c.Weight.HasValue && c.Weight.Value >= 1 && c.Weight.Value <= 10
+                ? c.Weight.Value : JobSkillCriteriaViewModel.DefaultWeight;
+
+            int proficiency = c != null && c.MinProficiency.HasValue && c.MinProficiency.Value >= 1 && c.MinProficiency.Value <= 5
+                ? c.MinProficiency.Value : JobSkillCriteriaViewModel.DefaultMinProficiency;
+
+            decimal years = 0;
+            if (c != null && !JobSkillCriteriaViewModel.TryParseYears(c.MinYearsText, out years)) years = 0;
+
+            js.importance = importance;
+            js.weight = (byte)weight;
+            js.min_proficiency = (byte)proficiency;
+            js.min_years = years;
         }
 
         private static string CleanText(string value)

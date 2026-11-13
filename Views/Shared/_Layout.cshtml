@@ -10,6 +10,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
     <!-- Global Stylesheets (Bootstrap 5 & Design System) -->
     @Styles.Render("~/Content/css")
     @Scripts.Render("~/bundles/modernizr")
@@ -99,6 +102,17 @@
                                         </svg>
                                         <span>Việc đã nộp</span>
                                     </a>
+                                    <a href="@Url.Action("Index", "SavedJob", new { area = "" })" class="btn btn-outline-secondary btn-sm">
+                                        <i class="bi bi-bookmark-heart me-1" aria-hidden="true"></i>
+                                        <span>Tin đã lưu</span>
+                                    </a>
+                                }
+                                else if (userRole == "admin")
+                                {
+                                    <a href="@Url.Action("Index", "Admin", new { area = "" })" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-shield-lock-fill me-1"></i>
+                                        <span>Bảng Quản trị</span>
+                                    </a>
                                 }
 
                                 <!-- User Dropdown -->
@@ -171,6 +185,50 @@
                                                         <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                                                     </svg>
                                                     <span>Thông tin công ty</span>
+                                                </a>
+                                            </li>
+                                        }
+                                        else if (userRole == "admin")
+                                        {
+                                            <li>
+                                                <a class="dropdown-item dropdown-item-custom fw-semibold text-primary" href="@Url.Action("Index", "Admin", new { area = "" })">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <rect x="3" y="3" width="7" height="7"></rect>
+                                                        <rect x="14" y="3" width="7" height="7"></rect>
+                                                        <rect x="14" y="14" width="7" height="7"></rect>
+                                                        <rect x="3" y="14" width="7" height="7"></rect>
+                                                    </svg>
+                                                    <span>Bảng điều khiển Quản trị</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item dropdown-item-custom" href="@Url.Action("Users", "Admin", new { area = "" })">
+                                                    <i class="bi bi-people me-1"></i>
+                                                    <span>Quản lý người dùng</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item dropdown-item-custom" href="@Url.Action("Companies", "Admin", new { area = "" })">
+                                                    <i class="bi bi-buildings me-1"></i>
+                                                    <span>Quản lý công ty</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item dropdown-item-custom" href="@Url.Action("PendingJobs", "Admin", new { area = "" })">
+                                                    <i class="bi bi-clock-history me-1"></i>
+                                                    <span>Tin chờ duyệt</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item dropdown-item-custom" href="@Url.Action("Skills", "Admin", new { area = "" })">
+                                                    <i class="bi bi-lightning-charge me-1"></i>
+                                                    <span>Từ điển kỹ năng</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item dropdown-item-custom" href="@Url.Action("Categories", "Admin", new { area = "" })">
+                                                    <i class="bi bi-tags me-1"></i>
+                                                    <span>Ngành nghề & Nhóm</span>
                                                 </a>
                                             </li>
                                         }
