@@ -1,0 +1,233 @@
+@model recruitment_website.Models.Company.CompanyProfileViewModel
+@using recruitment_website.Models.Job
+@{
+    ViewBag.Title = "Hồ sơ công ty";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/company/company.css" />
+}
+
+<div class="container py-2">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Trang chủ</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Hồ sơ công ty</li>
+        </ol>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Hồ sơ doanh nghiệp</h1>
+            <p class="text-muted mb-0">Quản lý thông tin và hình ảnh đại diện của doanh nghiệp.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="@Url.Action("Details", "Company", new { id = Model.Id })" class="btn btn-outline-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1 align-text-bottom" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span>Xem trang công khai</span>
+            </a>
+
+            @if (Model.CanEdit)
+            {
+                <a href="@Url.Action("Edit", "Company")" class="btn btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1 align-text-bottom" aria-hidden="true">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>Chỉnh sửa hồ sơ</span>
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Permission Notice if Cannot Edit -->
+    @if (!Model.CanEdit)
+    {
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div>
+                Bạn đang truy cập với vai trò <strong>@Model.MemberRoleLabel</strong>. Chỉ chủ sở hữu mới được chỉnh sửa.
+            </div>
+        </div>
+    }
+
+    <!-- Bento Grid Container -->
+    <div class="row g-4">
+        <!-- Top Bento: Branding & Identity -->
+        <div class="col-12">
+            <div class="bento-card p-4">
+                <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        @if (!string.IsNullOrWhiteSpace(Model.LogoUrl))
+                        {
+                            <img src="@Url.Content(Model.LogoUrl)" alt="Logo @Model.Name" class="company-logo company-logo-lg" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="company-logo company-logo-lg company-logo-initial" aria-hidden="true">
+                                @JobDisplayHelper.Initial(Model.Name)
+                            </div>
+                        }
+
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <h2 class="h4 fw-bold mb-0 text-dark">@Model.Name</h2>
+                                @if (Model.IsVerified)
+                                {
+                                    <span class="company-badge-verified" title="Công ty đã được xác thực">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                        <span>Đã xác minh</span>
+                                    </span>
+                                }
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 text-muted small">
+                                <span>Vai trò của bạn:</span>
+                                <span class="company-role-badge">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                    @Model.MemberRoleLabel
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Left Bento: Legal & Contact Details -->
+        <div class="col-lg-5">
+            <div class="bento-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                        <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                    Thông tin doanh nghiệp
+                </h2>
+
+                <div class="company-info-row">
+                    <div class="company-info-label">Mã số thuế</div>
+                    <div class="company-info-value fw-semibold">
+                        @(!string.IsNullOrWhiteSpace(Model.TaxCode) ? Model.TaxCode : "Chưa cập nhật")
+                    </div>
+                </div>
+
+                <div class="company-info-row">
+                    <div class="company-info-label">Website</div>
+                    <div class="company-info-value">
+                        @if (!string.IsNullOrWhiteSpace(Model.Website))
+                        {
+                            var hasHttp = Model.Website.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                                       || Model.Website.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+                            if (hasHttp)
+                            {
+                                <a href="@Model.Website" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none">
+                                    @Model.Website
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ms-1" aria-hidden="true">
+                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                        <polyline points="15 3 21 3 21 9"></polyline>
+                                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                                    </svg>
+                                </a>
+                            }
+                            else
+                            {
+                                <span>@Model.Website</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">Chưa cập nhật</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="company-info-row">
+                    <div class="company-info-label">Lĩnh vực</div>
+                    <div class="company-info-value">
+                        @(!string.IsNullOrWhiteSpace(Model.Industry) ? Model.Industry : "Chưa cập nhật")
+                    </div>
+                </div>
+
+                <div class="company-info-row">
+                    <div class="company-info-label">Quy mô</div>
+                    <div class="company-info-value">
+                        @(!string.IsNullOrWhiteSpace(Model.CompanySizeText) ? Model.CompanySizeText : "Chưa cập nhật")
+                    </div>
+                </div>
+
+                <div class="company-info-row">
+                    <div class="company-info-label">Thành phố</div>
+                    <div class="company-info-value">
+                        @(!string.IsNullOrWhiteSpace(Model.City) ? Model.City : "Chưa cập nhật")
+                    </div>
+                </div>
+
+                <div class="company-info-row">
+                    <div class="company-info-label">Địa chỉ trụ sở</div>
+                    <div class="company-info-value">
+                        @(!string.IsNullOrWhiteSpace(Model.Address) ? Model.Address : "Chưa cập nhật")
+                    </div>
+                </div>
+
+                <div class="company-info-row">
+                    <div class="company-info-label">Trạng thái</div>
+                    <div class="company-info-value">
+                        @if (Model.IsVerified)
+                        {
+                            <span class="text-success fw-semibold">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                Đã xác minh
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Chưa xác minh</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Bento: Description -->
+        <div class="col-lg-7">
+            <div class="bento-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    Giới thiệu công ty
+                </h2>
+                <div class="company-desc-text">
+                    @if (!string.IsNullOrWhiteSpace(Model.Description))
+                    {
+                        @Model.Description
+                    }
+                    else
+                    {
+                        <p class="text-muted fst-italic mb-0">Chưa có thông tin giới thiệu doanh nghiệp.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

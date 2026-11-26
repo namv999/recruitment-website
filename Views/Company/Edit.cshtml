@@ -1,0 +1,243 @@
+@model recruitment_website.Models.Company.CompanyEditViewModel
+@using recruitment_website.Constants
+@{
+    ViewBag.Title = "Chỉnh sửa hồ sơ công ty";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/company/company.css" />
+}
+
+<div class="container py-2">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Profile", "Company")">Hồ sơ công ty</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Chỉnh sửa hồ sơ</li>
+        </ol>
+    </nav>
+
+    <!-- Header Section -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Chỉnh sửa hồ sơ doanh nghiệp</h1>
+            <p class="text-muted mb-0">Cập nhật thông tin đại diện để thu hút và tạo niềm tin với ứng viên.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("Profile", "Company")" class="btn btn-outline-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1 align-text-bottom" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                <span>Hủy</span>
+            </a>
+        </div>
+    </div>
+
+    @using (Html.BeginForm("Edit", "Company", FormMethod.Post, new { enctype = "multipart/form-data", id = "companyEditForm" }))
+    {
+        @Html.AntiForgeryToken()
+
+        if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(true, "Vui lòng kiểm tra lại các lỗi bên dưới:", new { @class = "alert alert-danger mb-4" })
+        }
+
+        <div class="row g-4">
+            <!-- Left Column: Branding / Logo & Key Information -->
+            <div class="col-lg-4">
+                <!-- Logo Upload Section -->
+                <div class="bento-card p-4 mb-4">
+                    <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                        Logo công ty
+                    </h2>
+
+                    <!-- Current Logo Display -->
+                    <div class="mb-3 text-center">
+                        @if (!string.IsNullOrWhiteSpace(Model.CurrentLogoUrl))
+                        {
+                            <div class="mb-2">
+                                <img src="@Url.Content(Model.CurrentLogoUrl)" id="currentLogoImg" alt="Logo hiện tại" class="company-logo company-logo-preview mx-auto d-block" />
+                            </div>
+                            <div class="form-check d-inline-block text-start">
+                                @Html.CheckBoxFor(m => m.RemoveLogo, new { @class = "form-check-input", id = "RemoveLogo" })
+                                @Html.LabelFor(m => m.RemoveLogo, "Xóa logo hiện tại", new { @class = "form-check-label text-danger small fw-semibold" })
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="company-logo company-logo-preview company-logo-initial mx-auto d-flex align-items-center justify-content-center mb-2" aria-hidden="true">
+                                @(!string.IsNullOrWhiteSpace(Model.Name) ? Model.Name.Trim().Substring(0, 1).ToUpperInvariant() : "C")
+                            </div>
+                            <small class="text-muted d-block">Chưa có logo đại diện</small>
+                        }
+                    </div>
+
+                    <!-- Upload Input -->
+                    <div class="mb-3">
+                        <label for="logoFile" class="form-label fw-semibold">Tải lên logo mới</label>
+                        <input type="file"
+                               name="logoFile"
+                               id="logoFile"
+                               class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text text-muted small mt-1">
+                            Hỗ trợ: JPG, JPEG, PNG, WEBP. Tối đa 2 MB. Khuyến nghị ảnh vuông.
+                        </div>
+                        @Html.ValidationMessage("logoFile", "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+
+                    <!-- Preview of Newly Selected File -->
+                    <div id="newLogoPreviewWrapper" class="text-center pt-2 border-top" style="display: none;">
+                        <span class="small text-muted d-block mb-1">Xem trước logo mới:</span>
+                        <img id="newLogoPreview" src="#" alt="Xem trước logo mới" class="company-logo company-logo-preview mx-auto d-block" />
+                    </div>
+                </div>
+
+                <!-- Organization Metadata -->
+                <div class="bento-card p-4">
+                    <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                            <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                        Pháp lý & Quy mô
+                    </h2>
+
+                    <!-- TaxCode -->
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.TaxCode, new { @class = "form-label fw-semibold" })
+                        @if (Model.TaxCodeLocked)
+                        {
+                            @Html.TextBoxFor(m => m.TaxCode, new { @class = "form-control bg-light", disabled = "disabled", maxlength = "20" })
+                            <small class="form-text text-muted d-block mt-1">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1 align-text-bottom" aria-hidden="true">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                Mã số thuế đã khóa, liên hệ Admin để thay đổi.
+                            </small>
+                        }
+                        else
+                        {
+                            @Html.TextBoxFor(m => m.TaxCode, new { @class = "form-control", placeholder = "Nhập mã số thuế doanh nghiệp", maxlength = "20" })
+                            <small class="form-text text-muted d-block mt-1">
+                                Mã số thuế sẽ tự động khóa sau khi lưu thành công.
+                            </small>
+                            @Html.ValidationMessageFor(m => m.TaxCode, "", new { @class = "text-danger small d-block mt-1" })
+                        }
+                    </div>
+
+                    <!-- CompanySize -->
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.CompanySize, new { @class = "form-label fw-semibold" })
+                        @Html.DropDownListFor(m => m.CompanySize, new SelectList(CompanySizeRange.All, Model.CompanySize), "-- Chọn quy mô công ty --", new { @class = "form-select" })
+                        @Html.ValidationMessageFor(m => m.CompanySize, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+
+                    <!-- Industry -->
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.Industry, new { @class = "form-label fw-semibold" })
+                        @Html.TextBoxFor(m => m.Industry, new { @class = "form-control", placeholder = "Ví dụ: Công nghệ thông tin, Sản xuất...", maxlength = "150" })
+                        @Html.ValidationMessageFor(m => m.Industry, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Primary Profile Details -->
+            <div class="col-lg-8">
+                <!-- General Info -->
+                <div class="bento-card p-4 mb-4">
+                    <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        Thông tin liên hệ & Địa chỉ
+                    </h2>
+
+                    <!-- Name -->
+                    <div class="mb-3">
+                        <label for="Name" class="form-label fw-semibold">
+                            Tên công ty <span class="text-danger">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.Name, new { @class = "form-control", placeholder = "Tên đầy đủ của công ty hoặc doanh nghiệp", maxlength = "255", required = "required" })
+                        @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+
+                    <!-- Website -->
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.Website, new { @class = "form-label fw-semibold" })
+                        @Html.TextBoxFor(m => m.Website, new { @class = "form-control", placeholder = "https://example.com", maxlength = "255" })
+                        <small class="form-text text-muted">Website phải bắt đầu bằng http:// hoặc https://</small>
+                        @Html.ValidationMessageFor(m => m.Website, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- City -->
+                        <div class="col-md-5">
+                            @Html.LabelFor(m => m.City, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.City, new { @class = "form-control", placeholder = "Ví dụ: Hà Nội, TP. HCM...", maxlength = "100" })
+                            @Html.ValidationMessageFor(m => m.City, "", new { @class = "text-danger small d-block mt-1" })
+                        </div>
+
+                        <!-- Address -->
+                        <div class="col-md-7">
+                            @Html.LabelFor(m => m.Address, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.Address, new { @class = "form-control", placeholder = "Địa chỉ trụ sở (số nhà, đường, quận/huyện...)", maxlength = "500" })
+                            @Html.ValidationMessageFor(m => m.Address, "", new { @class = "text-danger small d-block mt-1" })
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="bento-card p-4 mb-4">
+                    <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        Giới thiệu chi tiết
+                    </h2>
+
+                    <div class="mb-2">
+                        @Html.LabelFor(m => m.Description, new { @class = "form-label fw-semibold" })
+                        @Html.TextAreaFor(m => m.Description, new { @class = "form-control", rows = "10", placeholder = "Mô tả môi trường làm việc, văn hóa doanh nghiệp, chế độ đãi ngộ và lịch sử phát triển...", maxlength = "5000", id = "companyDescription" })
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <small class="text-muted">Xuống dòng tự nhiên, tối đa 5000 ký tự.</small>
+                            <small id="companyCharCount" class="text-muted fw-semibold">0 / 5000 ký tự</small>
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Description, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-end gap-2 pt-2">
+                    <a href="@Url.Action("Profile", "Company")" class="btn btn-outline-secondary px-4">
+                        Hủy
+                    </a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1 align-text-bottom" aria-hidden="true">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        Lưu
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section scripts {
+    <script src="~/Scripts/company/company.js"></script>
+}

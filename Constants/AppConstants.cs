@@ -257,6 +257,43 @@ namespace recruitment_website.Constants
         public const string Owner = "owner";
         public const string Recruiter = "recruiter";
         public const string Viewer = "viewer";
+
+        public static bool CanEditCompany(string role)
+        {
+            return role == Owner || role == Recruiter;
+        }
+
+        public static string Label(string value)
+        {
+            switch (value)
+            {
+                case Owner: return "Chủ sở hữu";
+                case Recruiter: return "Nhà tuyển dụng";
+                case Viewer: return "Chỉ xem";
+                default: return value;
+            }
+        }
+    }
+
+    /// <summary>companies.company_size</summary>
+    public static class CompanySizeRange
+    {
+        public const string Size1To10 = "1-10";
+        public const string Size11To50 = "11-50";
+        public const string Size51To200 = "51-200";
+        public const string Size201To500 = "201-500";
+        public const string Size501To1000 = "501-1000";
+        public const string Size1000Plus = "1000+";
+
+        public static readonly string[] All =
+        {
+            Size1To10, Size11To50, Size51To200, Size201To500, Size501To1000, Size1000Plus
+        };
+
+        public static bool IsValid(string value)
+        {
+            return All.Contains(value);
+        }
     }
 
     /// <summary>job_skills.importance</summary>
