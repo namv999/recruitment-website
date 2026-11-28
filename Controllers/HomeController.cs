@@ -17,7 +17,7 @@ namespace recruitment_website.Controllers
             using (var db = new recruitment_dbEntities())
             {
                 IHomeService homeService = new HomeService(db);
-                HomePageViewModel model = homeService.GetStatistics();
+                HomeIndexViewModel model = homeService.GetHomeIndexData();
                 return View(model);
             }
         }

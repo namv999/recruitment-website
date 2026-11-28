@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
 using recruitment_website.Constants;
 using recruitment_website.DAL;
+using recruitment_website.Models.Job;
 using recruitment_website.Models.Home;
 
 namespace recruitment_website.Services
@@ -16,16 +18,110 @@ namespace recruitment_website.Services
             _db = db;
         }
 
-        public HomePageViewModel GetStatistics()
+        public HomeIndexViewModel GetHomeIndexData()
         {
             var now = DateTime.Now;
-            return new HomePageViewModel
+            var latestJobs = _db.jobs
+                .AsNoTracking()
+                .Where(job => job.status == JobStatus.Published
+                    && (!job.expires_at.HasValue || job.expires_at.Value >= now))
+                .OrderByDescending(job => job.published_at)
+                .ThenByDescending(job => job.id)
+                .Take(6)
+                .Select(job => new JobCardViewModel
+                {
+                    Id = job.id,
+                    Title = job.title,
+                    CompanyName = job.companies.name,
+                    CompanyLogoUrl = job.companies.logo_url,
+                    City = job.city,
+                    EmploymentType = job.employment_type,
+                    Level = job.level,
+                    WorkMode = job.work_mode,
+                    SalaryMin = job.salary_min,
+                    SalaryMax = job.salary_max,
+                    Currency = job.currency,
+                    PublishedAt = job.published_at
+                })
+                .ToList();
+
+            // Load the skills for all six cards in one batch, then keep the three highest-weight skills per job.
+            var jobIds = latestJobs.Select(job => job.Id).ToList();
+            var skillRows = jobIds.Count == 0
+                ? new List<HomeJobSkillRow>()
+                : _db.job_skills
+                    .AsNoTracking()
+                    .Where(skill => jobIds.Contains(skill.job_id))
+                    .OrderByDescending(skill => skill.weight)
+                    .ThenBy(skill => skill.skills.name)
+                    .Select(skill => new
+                    {
+                        JobId = skill.job_id,
+                        Name = skill.skills.name
+                    })
+                    .ToList()
+                    .Select(skill => new HomeJobSkillRow { JobId = skill.JobId, Name = skill.Name })
+                    .ToList();
+
+            var skillsByJob = skillRows
+                .GroupBy(skill => skill.JobId)
+                .ToDictionary(group => group.Key, group => group.Take(3).Select(skill => skill.Name).ToList());
+            foreach (var job in latestJobs)
+            {
+                List<string> skillNames;
+                if (skillsByJob.TryGetValue(job.Id, out skillNames))
+                    job.SkillNames = skillNames;
+            }
+
+            var topCategories = _db.jobs
+                .AsNoTracking()
+                .Where(job => job.status == JobStatus.Published
+                    && (!job.expires_at.HasValue || job.expires_at.Value >= now)
+                    && job.category_id.HasValue)
+                .GroupBy(job => new { Id = job.category_id.Value, Name = job.job_categories.name })
+                .Select(group => new HomeCategoryItemViewModel
+                {
+                    Id = group.Key.Id,
+                    Name = group.Key.Name,
+                    JobCount = group.Count()
+                })
+                .OrderByDescending(category => category.JobCount)
+                .ThenBy(category => category.Name)
+                .Take(6)
+                .ToList();
+
+            var featuredCompanies = _db.companies
+                .AsNoTracking()
+                .Where(company => company.is_verified
+                    && company.jobs.Any(job => job.status == JobStatus.Published))
+                .Select(company => new FeaturedCompanyItemViewModel
+                {
+                    Id = company.id,
+                    Name = company.name,
+                    LogoUrl = company.logo_url,
+                    JobCount = company.jobs.Count(job => job.status == JobStatus.Published)
+                })
+                .OrderByDescending(company => company.JobCount)
+                .ThenBy(company => company.Name)
+                .Take(6)
+                .ToList();
+
+            return new HomeIndexViewModel
             {
                 ActiveJobCount = _db.jobs.AsNoTracking().Count(job => job.status == JobStatus.Published
                     && (!job.expires_at.HasValue || job.expires_at.Value >= now)),
                 CompanyCount = _db.companies.AsNoTracking().Count(),
-                CandidateCount = _db.candidates.AsNoTracking().Count()
+                CandidateCount = _db.candidates.AsNoTracking().Count(),
+                LatestJobs = latestJobs,
+                TopCategories = topCategories,
+                FeaturedCompanies = featuredCompanies
             };
+        }
+
+        private class HomeJobSkillRow
+        {
+            public long JobId { get; set; }
+            public string Name { get; set; }
         }
     }
 }

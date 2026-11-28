@@ -262,6 +262,7 @@
     <Compile Include="Models\Company\CompanyContactViewModel.cs" />
     <Compile Include="Models\Company\CompanyProfileViewModel.cs" />
     <Compile Include="Models\Home\HomePageViewModel.cs" />
+    <Compile Include="Models\Home\HomeIndexViewModel.cs" />
     <Compile Include="Models\LoginViewModel.cs" />
     <Compile Include="Models\RegisterViewModel.cs" />
     <Compile Include="Models\SavedJob\SavedJobItemViewModel.cs" />
@@ -370,6 +371,7 @@
     <Content Include="Views\Home\AccessDenied.cshtml" />
     <Content Include="Views\Account\Login.cshtml" />
     <Content Include="Views\Account\Register.cshtml" />
+    <Content Include="Content\css\home\home.css" />
     <Content Include="Content\css\auth\auth.css" />
     <Content Include="Content\css\company\company.css" />
     <Content Include="Content\css\candidate\candidate.css" />

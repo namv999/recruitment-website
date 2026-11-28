@@ -331,8 +331,9 @@ namespace recruitment_website.Constants
         public const string Newest = "newest";
         public const string SalaryDesc = "salary_desc";
         public const string ExpiresSoon = "expires_soon";
+        public const string Match = "match";
 
-        public static readonly string[] All = { Newest, SalaryDesc, ExpiresSoon };
+        public static readonly string[] All = { Newest, SalaryDesc, ExpiresSoon, Match };
 
         public static string Label(string value)
         {
@@ -341,6 +342,7 @@ namespace recruitment_website.Constants
                 case Newest: return "Mới nhất";
                 case SalaryDesc: return "Lương cao nhất";
                 case ExpiresSoon: return "Sắp hết hạn";
+                case Match: return "Phù hợp với tôi";
                 default: return "Mới nhất";
             }
         }

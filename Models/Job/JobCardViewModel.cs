@@ -31,6 +31,8 @@ namespace recruitment_website.Models.Job
         public List<string> SkillNames { get; set; }
         public bool CanSave { get; set; }
         public bool IsSaved { get; set; }
+        public bool ShowMatchBadge { get; set; }
+        public decimal? MatchScore { get; set; }
 
         public string SalaryText { get { return JobDisplayHelper.Salary(SalaryMin, SalaryMax, Currency); } }
         public string PostedAgo { get { return JobDisplayHelper.PostedAgo(PublishedAt); } }

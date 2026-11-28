@@ -1,23 +1,29 @@
 @model recruitment_website.Models.Application.MatchResult
 @if (Model == null)
 {
-    <span class="match-badge match-badge-unscored">Chưa tính</span>
+    <span class="match-badge match-badge-unscored" title="Chưa tính điểm phù hợp">Chưa tính</span>
 }
 else if (!Model.HasCriteria)
 {
-    <span class="match-badge match-badge-empty">Chưa có tiêu chí</span>
+    <span class="match-badge match-badge-empty" title="Tin này chưa thiết lập tiêu chí đánh giá">Chưa có tiêu chí</span>
 }
 else if (!Model.Score.HasValue)
 {
-    <span class="match-badge match-badge-unscored">Chưa tính</span>
+    <span class="match-badge match-badge-unscored" title="Chưa tính điểm phù hợp">Chưa tính</span>
 }
 else
 {
-    <span class="match-badge">
-        @Model.Score.Value.ToString("0.##")%
+    var score = Model.Score.Value;
+    var badgeClass = score >= 75 ? "match-badge-high" : (score >= 40 ? "match-badge-medium" : "match-badge-low");
+    var label = score >= 75 ? "Rất phù hợp" : (score >= 40 ? "Phù hợp" : "Ít phù hợp");
+    <span class="match-badge @badgeClass" title="@label: @score.ToString("0.##")%">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>@score.ToString("0.#")% khớp</span>
         @if (Model.RequiredMatched.HasValue && Model.RequiredTotal.HasValue)
         {
-            <span>(@Model.RequiredMatched/@Model.RequiredTotal bắt buộc)</span>
+            <span class="match-badge-req">(@Model.RequiredMatched/@Model.RequiredTotal bắt buộc)</span>
         }
     </span>
 }

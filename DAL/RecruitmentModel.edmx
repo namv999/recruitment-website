@@ -4,7 +4,7 @@
   <edmx:Runtime>
     <!-- SSDL content -->
     <edmx:StorageModels>
-      <Schema Namespace="recruitment_dbModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+    <Schema Namespace="recruitment_dbModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
         <EntityType Name="application_status_history">
           <Key>
             <PropertyRef Name="id" />
@@ -179,6 +179,24 @@
           <Property Name="published_at" Type="datetime2" Precision="7" />
           <Property Name="expires_at" Type="datetime2" Precision="7" />
           <Property Name="view_count" Type="int" Nullable="false" />
+          <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="updated_at" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="reject_reason" Type="nvarchar" MaxLength="500" />
+          <Property Name="rejected_at" Type="datetime2" Precision="7" />
+          <Property Name="closed_by_admin" Type="bit" Nullable="false" />
+        </EntityType>
+        <EntityType Name="news_articles">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="bigint" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="title" Type="nvarchar" MaxLength="255" Nullable="false" />
+          <Property Name="summary" Type="nvarchar" MaxLength="500" />
+          <Property Name="content" Type="nvarchar(max)" Nullable="false" />
+          <Property Name="cover_image_url" Type="nvarchar" MaxLength="500" />
+          <Property Name="status" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="created_by" Type="bigint" Nullable="false" />
+          <Property Name="published_at" Type="datetime2" Precision="7" />
           <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
           <Property Name="updated_at" Type="datetime2" Precision="7" Nullable="false" />
         </EntityType>
@@ -532,6 +550,18 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_news_users">
+          <End Role="users" Type="Self.users" Multiplicity="1" />
+          <End Role="news_articles" Type="Self.news_articles" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="news_articles">
+              <PropertyRef Name="created_by" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="recruitment_dbModelStoreContainer">
           <EntitySet Name="application_status_history" EntityType="Self.application_status_history" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="applications" EntityType="Self.applications" Schema="dbo" store:Type="Tables" />
@@ -545,6 +575,7 @@
           <EntitySet Name="job_categories" EntityType="Self.job_categories" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="job_skills" EntityType="Self.job_skills" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="jobs" EntityType="Self.jobs" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="news_articles" EntityType="Self.news_articles" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="saved_jobs" EntityType="Self.saved_jobs" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="skill_aliases" EntityType="Self.skill_aliases" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="skill_categories" EntityType="Self.skill_categories" Schema="dbo" store:Type="Tables" />
@@ -639,9 +670,12 @@
             <End Role="skill_categories" EntitySet="skill_categories" />
             <End Role="skills" EntitySet="skills" />
           </AssociationSet>
+          <AssociationSet Name="FK_news_users" Association="Self.FK_news_users">
+            <End Role="users" EntitySet="users" />
+            <End Role="news_articles" EntitySet="news_articles" />
+          </AssociationSet>
         </EntityContainer>
-      </Schema>
-    </edmx:StorageModels>
+      </Schema></edmx:StorageModels>
     <!-- CSDL content -->
     <edmx:ConceptualModels>
       <Schema Namespace="recruitment_dbModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
@@ -853,6 +887,9 @@
           <NavigationProperty Name="job_skills" Relationship="Self.FK__job_skill__job_i__25518C17" FromRole="jobs" ToRole="job_skills" />
           <NavigationProperty Name="users" Relationship="Self.FK__jobs__posted_by__19DFD96B" FromRole="jobs" ToRole="users" />
           <NavigationProperty Name="saved_jobs" Relationship="Self.FK__saved_job__job_i__395884C4" FromRole="jobs" ToRole="saved_jobs" />
+          <Property Name="reject_reason" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="rejected_at" Type="DateTime" Precision="7" />
+          <Property Name="closed_by_admin" Type="Boolean" Nullable="false" />
         </EntityType>
         <EntityType Name="saved_jobs">
           <Key>
@@ -921,6 +958,7 @@
           <NavigationProperty Name="candidates" Relationship="Self.FK__candidate__user___6FE99F9F" FromRole="users" ToRole="candidates" />
           <NavigationProperty Name="company_members" Relationship="Self.FK__company_m__user___5AEE82B9" FromRole="users" ToRole="company_members" />
           <NavigationProperty Name="jobs" Relationship="Self.FK__jobs__posted_by__19DFD96B" FromRole="users" ToRole="jobs" />
+          <NavigationProperty Name="news_articles" Relationship="recruitment_dbModel.FK_news_users" FromRole="users" ToRole="news_articles" />
         </EntityType>
         <Association Name="FK__applicati__appli__339FAB6E">
           <End Role="applications" Type="Self.applications" Multiplicity="1">
@@ -1323,7 +1361,40 @@
             <End Role="skill_categories" EntitySet="skill_categories" />
             <End Role="skills" EntitySet="skills" />
           </AssociationSet>
+          <EntitySet Name="news_articles" EntityType="recruitment_dbModel.news_articles" />
+          <AssociationSet Name="FK_news_users" Association="recruitment_dbModel.FK_news_users">
+            <End Role="users" EntitySet="users" />
+            <End Role="news_articles" EntitySet="news_articles" />
+          </AssociationSet>
         </EntityContainer>
+        <EntityType Name="news_articles">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="Int64" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="title" Type="String" Nullable="false" MaxLength="255" FixedLength="false" Unicode="true" />
+          <Property Name="summary" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="content" Type="String" Nullable="false" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="cover_image_url" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="status" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="created_by" Type="Int64" Nullable="false" />
+          <Property Name="published_at" Type="DateTime" Precision="7" />
+          <Property Name="created_at" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="updated_at" Type="DateTime" Nullable="false" Precision="7" />
+          <NavigationProperty Name="users" Relationship="recruitment_dbModel.FK_news_users" FromRole="news_articles" ToRole="users" />
+        </EntityType>
+        <Association Name="FK_news_users">
+          <End Type="recruitment_dbModel.users" Role="users" Multiplicity="1" />
+          <End Type="recruitment_dbModel.news_articles" Role="news_articles" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="news_articles">
+              <PropertyRef Name="created_by" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
       </Schema>
     </edmx:ConceptualModels>
     <!-- C-S mapping content -->
@@ -1486,6 +1557,9 @@
           <EntitySetMapping Name="jobs">
             <EntityTypeMapping TypeName="recruitment_dbModel.jobs">
               <MappingFragment StoreEntitySet="jobs">
+                <ScalarProperty Name="closed_by_admin" ColumnName="closed_by_admin" />
+                <ScalarProperty Name="rejected_at" ColumnName="rejected_at" />
+                <ScalarProperty Name="reject_reason" ColumnName="reject_reason" />
                 <ScalarProperty Name="id" ColumnName="id" />
                 <ScalarProperty Name="company_id" ColumnName="company_id" />
                 <ScalarProperty Name="posted_by" ColumnName="posted_by" />
@@ -1574,6 +1648,22 @@
                 <ScalarProperty Name="last_login_at" ColumnName="last_login_at" />
                 <ScalarProperty Name="created_at" ColumnName="created_at" />
                 <ScalarProperty Name="updated_at" ColumnName="updated_at" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="news_articles">
+            <EntityTypeMapping TypeName="recruitment_dbModel.news_articles">
+              <MappingFragment StoreEntitySet="news_articles">
+                <ScalarProperty Name="updated_at" ColumnName="updated_at" />
+                <ScalarProperty Name="created_at" ColumnName="created_at" />
+                <ScalarProperty Name="published_at" ColumnName="published_at" />
+                <ScalarProperty Name="created_by" ColumnName="created_by" />
+                <ScalarProperty Name="status" ColumnName="status" />
+                <ScalarProperty Name="cover_image_url" ColumnName="cover_image_url" />
+                <ScalarProperty Name="content" ColumnName="content" />
+                <ScalarProperty Name="summary" ColumnName="summary" />
+                <ScalarProperty Name="title" ColumnName="title" />
+                <ScalarProperty Name="id" ColumnName="id" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>

@@ -1,199 +1,357 @@
-@model recruitment_website.Models.Home.HomePageViewModel
+@model recruitment_website.Models.Home.HomeIndexViewModel
 @{
     ViewBag.Title = "Trang chủ - Cổng Tuyển Dụng & Tìm Kiếm Việc Làm";
+    var isLoggedIn = Session["UserId"] != null;
+    var userRole = Session["UserRole"]?.ToString() ?? "";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/home/home.css" />
+    <link rel="stylesheet" href="~/Content/css/job/job.css" />
 }
 
 <div class="container py-2">
-    <!-- HERO SECTION -->
-    <div class="row align-items-center mb-5 g-4">
-        <div class="col-lg-7">
-            <div class="pe-lg-4">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold mb-3">
-                    🚀 Nền tảng kết nối nhân sự thời đại số
-                </span>
-                <h1 class="display-5 fw-extrabold text-dark mb-3 tracking-tight">
-                    Tìm kiếm cơ hội việc làm <span class="text-primary">lý tưởng</span> cho tương lai của bạn
-                </h1>
-                <p class="lead text-muted mb-4 fs-6">
-                    Khám phá hàng ngàn việc làm chất lượng cao từ các doanh nghiệp hàng đầu. Kết nối thông minh, ứng tuyển dễ dàng và nâng tầm sự nghiệp ngay hôm nay.
-                </p>
+    <!-- 1. HERO SECTION -->
+    <section class="home-hero mb-4" aria-label="Tìm kiếm việc làm">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="pe-lg-3">
+                    <div class="home-hero-badge mb-3">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                        <span>Nền tảng kết nối nhân sự thời đại số</span>
+                    </div>
 
-                <!-- QUICK SEARCH BAR -->
-                <div class="bento-card bento-card-compact p-3 border shadow-sm">
-                    @using (Html.BeginForm("Index", "Job", FormMethod.Get, new { @class = "row g-2 align-items-center" }))
-                    {
-                        <div class="col-md-5">
-                            <div class="input-group">
-                                <span class="input-group-text bg-transparent border-0 text-muted ps-2">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <h1 class="home-hero-title mb-3">
+                        Tìm kiếm cơ hội việc làm <span class="text-primary">lý tưởng</span> cho tương lai của bạn
+                    </h1>
+                    
+                    <p class="home-hero-subtitle mb-4">
+                        Khám phá hàng ngàn việc làm chất lượng cao từ các doanh nghiệp hàng đầu. Kết nối thông minh, ứng tuyển dễ dàng và nâng tầm sự nghiệp ngay hôm nay.
+                    </p>
+
+                    <!-- QUICK SEARCH BAR -->
+                    <div class="home-search-bar mb-3">
+                        @using (Html.BeginForm("Index", "Job", FormMethod.Get, new { @class = "row g-2 align-items-center m-0", role = "search" }))
+                        {
+                            <div class="col-md-5">
+                                <div class="home-search-input-group">
+                                    <svg class="home-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <circle cx="11" cy="11" r="8"></circle>
                                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                                     </svg>
-                                </span>
-                                <input type="text" name="keyword" class="form-control border-0 shadow-none ps-1" placeholder="Vị trí, chức danh hoặc từ khóa..." />
+                                    <input type="text" name="Keyword" class="home-search-input" placeholder="Vị trí, chức danh hoặc từ khóa..." />
+                                </div>
                             </div>
-                        </div>
-                        <div class="col-md-4 border-start-md">
-                            <div class="input-group">
-                                <span class="input-group-text bg-transparent border-0 text-muted ps-2">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <div class="col-md-4 d-flex align-items-center">
+                                <div class="home-search-divider d-none d-md-block"></div>
+                                <div class="home-search-input-group flex-grow-1">
+                                    <svg class="home-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                                         <circle cx="12" cy="10" r="3"></circle>
                                     </svg>
-                                </span>
-                                <select name="City" class="form-select border-0 shadow-none ps-1 text-muted">
-                                    <option value="">Tất cả địa điểm</option>
-                                    <option value="Hà Nội">Hà Nội</option>
-                                    <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                                    <option value="Đà Nẵng">Đà Nẵng</option>
-                                    <option value="Remote">Làm việc từ xa (Remote)</option>
-                                </select>
+                                    <select name="City" class="form-select border-0 shadow-none bg-transparent ps-1 text-secondary" style="font-size: 0.95rem;">
+                                        <option value="">Tất cả địa điểm</option>
+                                        <option value="Hà Nội">Hà Nội</option>
+                                        <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                                        <option value="Đà Nẵng">Đà Nẵng</option>
+                                        <option value="Remote">Làm việc từ xa (Remote)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-primary home-search-btn w-100 py-2">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    </svg>
+                                    <span>Tìm kiếm</span>
+                                </button>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- HOT KEYWORDS -->
+                    <div class="home-hot-keywords">
+                        <span class="fw-semibold text-secondary">Từ khóa hot:</span>
+                        <a href="@Url.Action("Index", "Job", new { Keyword = ".NET" })" class="home-hot-keyword">ASP.NET MVC</a>
+                        <a href="@Url.Action("Index", "Job", new { Keyword = "React" })" class="home-hot-keyword">Frontend</a>
+                        <a href="@Url.Action("Index", "Job", new { Keyword = "Java" })" class="home-hot-keyword">Java Backend</a>
+                        <a href="@Url.Action("Index", "Job", new { Keyword = "SQL" })" class="home-hot-keyword">Database</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HERO RIGHT: BENTO STATS & HIGHLIGHTS -->
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="home-stat-card home-stat-primary">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="badge bg-white text-primary fw-bold px-3 py-1 rounded-pill">Đang mở tuyển</span>
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                            </div>
+                            <div class="home-stat-number mb-1">@Model.ActiveJobCount.ToString("N0")</div>
+                            <p class="home-stat-label mb-0">Tin đang tuyển và chưa hết hạn</p>
+                        </div>
+                    </div>
+
+                    <div class="col-6">
+                        <div class="home-stat-card">
+                            <div class="text-primary mb-2">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                </svg>
+                            </div>
+                            <div class="h3 fw-bold mb-1 text-dark">@Model.CompanyCount.ToString("N0")</div>
+                            <div class="home-stat-label">Công ty đối tác</div>
+                        </div>
+                    </div>
+
+                    <div class="col-6">
+                        <div class="home-stat-card">
+                            <div class="text-success mb-2">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="8.5" cy="7" r="4"></circle>
+                                    <polyline points="17 11 19 13 23 9"></polyline>
+                                </svg>
+                            </div>
+                            <div class="h3 fw-bold mb-1 text-dark">@Model.CandidateCount.ToString("N0")</div>
+                            <div class="home-stat-label">Ứng viên đã đăng ký</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. NGÀNH NGHỀ NỔI BẬT (TOP CATEGORIES) -->
+    @if (Model.TopCategories != null && Model.TopCategories.Count > 0)
+    {
+        var topCats = Model.TopCategories.Take(6).ToList();
+        <section class="mb-5" aria-labelledby="home-top-categories-title">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                    <h2 id="home-top-categories-title" class="h4 fw-bold mb-1">Ngành nghề nổi bật</h2>
+                    <p class="text-muted mb-0 small">Khám phá các cơ hội nghề nghiệp theo lĩnh vực bạn quan tâm</p>
+                </div>
+            </div>
+
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+                @foreach (var category in topCats)
+                {
+                    <div class="col">
+                        <a href="@Url.Action("Index", "Job", new { CategoryId = category.Id })" class="home-category-card">
+                            <div class="home-category-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                                </svg>
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="home-category-name text-truncate">@category.Name</div>
+                                <div class="home-category-count">@category.JobCount việc làm</div>
+                            </div>
+                            <svg class="text-muted flex-shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <!-- 3. VIỆC LÀM MỚI NHẤT (LATEST JOBS) -->
+    @if (Model.LatestJobs != null && Model.LatestJobs.Count > 0)
+    {
+        var latestJobs = Model.LatestJobs.Take(6).ToList();
+        <section class="mb-5" aria-labelledby="home-latest-jobs-title">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                    <h2 id="home-latest-jobs-title" class="h4 fw-bold mb-1">Việc làm mới nhất</h2>
+                    <p class="text-muted mb-0 small">Cơ hội nghề nghiệp hấp dẫn vừa được đăng tải</p>
+                </div>
+                <a href="@Url.Action("Index", "Job")" class="btn btn-sm btn-outline-primary fw-semibold">
+                    Xem tất cả việc làm &rarr;
+                </a>
+            </div>
+
+            <div class="row row-cols-1 row-cols-lg-2 g-3">
+                @foreach (var job in latestJobs)
+                {
+                    <div class="col">
+                        @Html.Partial("_JobCard", job)
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <!-- 4. CÔNG TY NỔI BẬT (FEATURED COMPANIES) -->
+    @if (Model.FeaturedCompanies != null && Model.FeaturedCompanies.Count > 0)
+    {
+        var featuredCompanies = Model.FeaturedCompanies.Take(6).ToList();
+        <section class="mb-5" aria-labelledby="home-featured-companies-title">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                    <h2 id="home-featured-companies-title" class="h4 fw-bold mb-1">Công ty nổi bật</h2>
+                    <p class="text-muted mb-0 small">Các nhà tuyển dụng uy tín đang tích cực chiêu mộ nhân tài</p>
+                </div>
+                <a href="@Url.Action("Index", "Company")" class="btn btn-sm btn-outline-primary fw-semibold">
+                    Xem tất cả công ty &rarr;
+                </a>
+            </div>
+
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                @foreach (var company in featuredCompanies)
+                {
+                    <div class="col">
+                        <div class="home-company-card">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel
+                                {
+                                    LogoUrl = company.LogoUrl,
+                                    CompanyName = company.Name,
+                                    Size = "medium"
+                                })
+                                <div class="flex-grow-1 min-w-0">
+                                    <a href="@Url.Action("Details", "Company", new { id = company.Id })" class="home-company-name mb-1">
+                                        @company.Name
+                                    </a>
+                                    <span class="company-badge-verified">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                        Đã xác minh
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light-subtle">
+                                <span class="home-company-count">@company.JobCount tin tuyển dụng</span>
+                                <a href="@Url.Action("Details", "Company", new { id = company.Id })" class="small text-primary text-decoration-none fw-semibold">
+                                    Chi tiết &rarr;
+                                </a>
                             </div>
                         </div>
-                        <div class="col-md-3">
-                            <button type="submit" class="btn btn-primary w-100 py-2">
-                                <span>Tìm kiếm</span>
-                            </button>
-                        </div>
-                    }
-                </div>
-
-                <div class="d-flex flex-wrap align-items-center gap-2 mt-3 text-muted fs-7">
-                    <span class="fw-semibold text-secondary">Từ khóa hot:</span>
-                    <a href="@Url.Action("Index", "Job", new { Keyword = ".NET" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">ASP.NET MVC</a>
-                    <a href="@Url.Action("Index", "Job", new { Keyword = "React" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Frontend</a>
-                    <a href="@Url.Action("Index", "Job", new { Keyword = "Java" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Java Backend</a>
-                    <a href="@Url.Action("Index", "Job", new { Keyword = "SQL" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Database</a>
-                </div>
+                    </div>
+                }
             </div>
-        </div>
+        </section>
+    }
 
-        <!-- HERO RIGHT: BENTO STATS & HIGHLIGHTS -->
-        <div class="col-lg-5">
-            <div class="row g-3">
-                <div class="col-12">
-                    <div class="bento-card p-4 bg-primary text-white border-0 shadow">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="badge bg-white text-primary fw-bold px-3 py-1 rounded-pill">Đang mở tuyển</span>
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <polyline points="12 6 12 12 16 14"></polyline>
-                            </svg>
-                        </div>
-                        <h3 class="display-6 fw-bold mb-1 text-white">@Model.ActiveJobCount.ToString("N0")</h3>
-                        <p class="mb-0 text-white-50">Tin đang tuyển và chưa hết hạn.</p>
-                    </div>
-                </div>
-
-                <div class="col-6">
-                    <div class="bento-card p-3">
-                        <div class="text-primary mb-2">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                            </svg>
-                        </div>
-                        <h4 class="fw-bold mb-1">@Model.CompanyCount.ToString("N0")</h4>
-                        <div class="text-muted small">Công ty</div>
-                    </div>
-                </div>
-
-                <div class="col-6">
-                    <div class="bento-card p-3">
-                        <div class="text-success mb-2">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="8.5" cy="7" r="4"></circle>
-                                <polyline points="17 11 19 13 23 9"></polyline>
-                            </svg>
-                        </div>
-                        <h4 class="fw-bold mb-1">@Model.CandidateCount.ToString("N0")</h4>
-                        <div class="text-muted small">Ứng viên đã đăng ký</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- BENTO GRID: RECRUITMENT ECOSYSTEM -->
-    <div class="mb-5">
+    <!-- 5. HỆ SINH THÁI RECRUITHUB -->
+    <section class="mb-5" aria-labelledby="home-ecosystem-title">
         <div class="d-flex justify-content-between align-items-end mb-4">
             <div>
-                <h2 class="h3 fw-bold mb-1">Hệ sinh thái tuyển dụng RecruitHub</h2>
-                <p class="text-muted mb-0">Giải pháp toàn diện đáp ứng trọn vẹn cả nhu cầu ứng viên lẫn nhà tuyển dụng</p>
+                <h2 id="home-ecosystem-title" class="h4 fw-bold mb-1">Hệ sinh thái tuyển dụng RecruitHub</h2>
+                <p class="text-muted mb-0 small">Giải pháp toàn diện đáp ứng trọn vẹn cả nhu cầu ứng viên lẫn nhà tuyển dụng</p>
             </div>
         </div>
 
         <div class="row g-4">
-            <!-- Bento Box 1: Ứng viên -->
+            <!-- Box Ứng viên -->
             <div class="col-md-6">
-                <div class="bento-card h-100 p-4">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="rounded-circle bg-primary-subtle text-primary p-3 d-inline-flex">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="12" cy="7" r="4"></circle>
-                            </svg>
-                        </div>
-                        <div>
-                            <h4 class="h5 fw-bold mb-1">Dành Cho Ứng Viên</h4>
-                            <p class="text-muted small mb-0">Bứt phá nấc thang sự nghiệp của chính bạn</p>
-                        </div>
+                <div class="home-ecosystem-card">
+                    <div class="home-ecosystem-icon home-ecosystem-icon-candidate">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
                     </div>
-                    <ul class="list-unstyled text-secondary small mb-4">
-                        <li class="mb-2 d-flex align-items-center gap-2">
-                            <svg class="text-primary flex-shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Tạo và lưu trữ hồ sơ CV trực tuyến chuyên nghiệp.
+                    <h3 class="home-ecosystem-title">Dành Cho Ứng Viên</h3>
+                    <p class="home-ecosystem-subtitle">Bứt phá nấc thang sự nghiệp của chính bạn</p>
+                    
+                    <ul class="home-ecosystem-list">
+                        <li>
+                            <svg class="text-primary" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Tạo và lưu trữ hồ sơ CV trực tuyến chuyên nghiệp.</span>
                         </li>
-                        <li class="mb-2 d-flex align-items-center gap-2">
-                            <svg class="text-primary flex-shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Theo dõi trạng thái duyệt hồ sơ & phỏng vấn minh bạch.
+                        <li>
+                            <svg class="text-primary" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Theo dõi trạng thái duyệt hồ sơ & phỏng vấn minh bạch.</span>
                         </li>
-                        <li class="mb-2 d-flex align-items-center gap-2">
-                            <svg class="text-primary flex-shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Lưu việc làm yêu thích để nộp nhanh khi sẵn sàng.
+                        <li>
+                            <svg class="text-primary" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Lưu việc làm yêu thích để nộp nhanh khi sẵn sàng.</span>
                         </li>
                     </ul>
-                    <a href="@Url.Action("Register", "Account")" class="btn btn-outline-primary btn-sm">
-                        Đăng ký tài khoản ứng viên &raquo;
-                    </a>
+
+                    @if (!isLoggedIn)
+                    {
+                        <a href="@Url.Action("Register", "Account")" class="home-ecosystem-btn btn btn-outline-primary">
+                            Đăng ký tài khoản ứng viên &rarr;
+                        </a>
+                    }
+                    else if (userRole == recruitment_website.Constants.UserRole.Candidate)
+                    {
+                        <a href="@Url.Action("Index", "Job")" class="home-ecosystem-btn btn btn-primary">
+                            Tìm kiếm việc làm ngay &rarr;
+                        </a>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("Index", "Job")" class="home-ecosystem-btn btn btn-outline-primary">
+                            Khám phá danh sách việc làm &rarr;
+                        </a>
+                    }
                 </div>
             </div>
 
-            <!-- Bento Box 2: Nhà tuyển dụng -->
+            <!-- Box Nhà tuyển dụng -->
             <div class="col-md-6">
-                <div class="bento-card h-100 p-4">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="rounded-circle bg-success-subtle text-success p-3 d-inline-flex">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                            </svg>
-                        </div>
-                        <div>
-                            <h4 class="h5 fw-bold mb-1">Dành Cho Nhà Tuyển Dụng</h4>
-                            <p class="text-muted small mb-0">Tiếp cận nhân tài chất lượng nhanh chóng</p>
-                        </div>
+                <div class="home-ecosystem-card">
+                    <div class="home-ecosystem-icon home-ecosystem-icon-employer">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
                     </div>
-                    <ul class="list-unstyled text-secondary small mb-4">
-                        <li class="mb-2 d-flex align-items-center gap-2">
-                            <svg class="text-success flex-shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Đăng tin tuyển dụng không giới hạn vị trí và danh mục.
+                    <h3 class="home-ecosystem-title">Dành Cho Nhà Tuyển Dụng</h3>
+                    <p class="home-ecosystem-subtitle">Tiếp cận nhân tài chất lượng nhanh chóng và hiệu quả</p>
+                    
+                    <ul class="home-ecosystem-list">
+                        <li>
+                            <svg class="text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Đăng tin tuyển dụng không giới hạn vị trí và danh mục.</span>
                         </li>
-                        <li class="mb-2 d-flex align-items-center gap-2">
-                            <svg class="text-success flex-shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Quản lý hồ sơ ứng viên ứng tuyển theo luồng chuyên nghiệp.
+                        <li>
+                            <svg class="text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Quản lý hồ sơ ứng viên ứng tuyển theo luồng chuyên nghiệp.</span>
                         </li>
-                        <li class="mb-2 d-flex align-items-center gap-2">
-                            <svg class="text-success flex-shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Quảng bá thương hiệu nhà tuyển dụng đến cộng đồng.
+                        <li>
+                            <svg class="text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Quảng bá thương hiệu nhà tuyển dụng đến cộng đồng.</span>
                         </li>
                     </ul>
-                    <a href="@Url.Action("Register", "Account")" class="btn btn-outline-secondary btn-sm">
-                        Đăng ký tài khoản doanh nghiệp &raquo;
-                    </a>
+
+                    @if (!isLoggedIn)
+                    {
+                        <a href="@Url.Action("Register", "Account")" class="home-ecosystem-btn btn btn-outline-success">
+                            Đăng ký tài khoản doanh nghiệp &rarr;
+                        </a>
+                    }
+                    else if (userRole == recruitment_website.Constants.UserRole.Employer)
+                    {
+                        <a href="@Url.Action("Create", "Job")" class="home-ecosystem-btn btn btn-success text-white">
+                            Đăng tin tuyển dụng mới &rarr;
+                        </a>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("Register", "Account")" class="home-ecosystem-btn btn btn-outline-success">
+                            Trang thông tin doanh nghiệp &rarr;
+                        </a>
+                    }
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 </div>

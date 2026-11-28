@@ -4,6 +4,6 @@ namespace recruitment_website.Services
 {
     public interface IHomeService
     {
-        HomePageViewModel GetStatistics();
+        HomeIndexViewModel GetHomeIndexData();
     }
 }

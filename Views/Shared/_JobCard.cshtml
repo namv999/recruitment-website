@@ -1,59 +1,102 @@
 @model recruitment_website.Models.Job.JobCardViewModel
 @* Thẻ 1 tin tuyển dụng trong danh sách. Model: JobCardViewModel *@
-<article class="job-card">
-    <div class="d-flex align-items-start gap-3 mb-3">
-        @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel { LogoUrl = Model.CompanyLogoUrl, CompanyName = Model.CompanyName, Size = "small" })
+<article class="job-card position-relative">
+    <div class="d-flex align-items-start gap-3">
+        @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel {
+            LogoUrl = Model.CompanyLogoUrl,
+            CompanyName = Model.CompanyName,
+            Size = "job"
+        })
 
         <div class="flex-grow-1 min-w-0">
-            <h3 class="h5 fw-bold mb-1">
-                <a class="job-manage-title" href="@Url.Action("Details", "Job", new { id = Model.Id })">@Model.Title</a>
-            </h3>
-            <div class="text-secondary mb-2">@Model.CompanyName</div>
-            <div class="job-meta">
+            <!-- Hàng 1: Tiêu đề (tối đa 2 dòng, cắt...) + (MatchBadge nếu có) + Badge lương bên phải -->
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <h3 class="job-card-title mb-0">
+                    <a class="job-card-title-link stretched-link" href="@Url.Action("Details", "Job", new { id = Model.Id })">
+                        @(string.IsNullOrWhiteSpace(Model.Title) ? "Tin tuyển dụng" : Model.Title)
+                    </a>
+                </h3>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-2">
+                    @if (Model.ShowMatchBadge)
+                    {
+                        @Html.Partial("_MatchBadge", new recruitment_website.Models.Application.MatchResult
+                        {
+                            HasCriteria = Model.MatchScore.HasValue,
+                            Score = Model.MatchScore
+                        })
+                    }
+                    <span class="job-salary-tag">@(string.IsNullOrWhiteSpace(Model.SalaryText) ? "Thương lượng" : Model.SalaryText)</span>
+                </div>
+            </div>
+
+            <!-- Hàng 2: Công ty, địa điểm, loại hình, cấp bậc, thời gian đăng -->
+            <div class="job-card-meta mb-2">
+                <span class="job-card-company">
+                    @(string.IsNullOrWhiteSpace(Model.CompanyName) ? "Công ty chưa cập nhật" : Model.CompanyName)
+                </span>
                 @if (!string.IsNullOrWhiteSpace(Model.City))
                 {
-                    <span class="job-meta-item">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                    <span class="job-card-meta-dot">&bull;</span>
+                    <span class="job-card-meta-item">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                         @Model.City
                     </span>
                 }
-                <span class="job-meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                    @Model.EmploymentTypeLabel &middot; @Model.LevelLabel
-                </span>
+                @if (!string.IsNullOrWhiteSpace(Model.EmploymentTypeLabel))
+                {
+                    <span class="job-card-meta-dot">&bull;</span>
+                    <span class="job-card-meta-item">@Model.EmploymentTypeLabel</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.LevelLabel))
+                {
+                    <span class="job-card-meta-dot">&bull;</span>
+                    <span class="job-card-meta-item">@Model.LevelLabel</span>
+                }
                 @if (!string.IsNullOrEmpty(Model.PostedAgo))
                 {
-                    <span class="job-meta-item">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                        @Model.PostedAgo
-                    </span>
+                    <span class="job-card-meta-dot">&bull;</span>
+                    <span class="job-card-meta-item text-muted">@Model.PostedAgo</span>
+                }
+            </div>
+
+            <!-- Hàng 3: Tối đa 3 chip kỹ năng & Nút Lưu tin ở góc phải dưới -->
+            <div class="d-flex justify-content-between align-items-center gap-2 pt-1">
+                <div class="d-flex flex-wrap gap-1 align-items-center">
+                    @if (Model.SkillNames != null && Model.SkillNames.Count > 0)
+                    {
+                        var displaySkills = Model.SkillNames.Take(3).ToList();
+                        foreach (var skill in displaySkills)
+                        {
+                            <span class="job-skill-pill">@skill</span>
+                        }
+                        if (Model.SkillNames.Count > 3)
+                        {
+                            <span class="job-skill-pill-more">+@(Model.SkillNames.Count - 3)</span>
+                        }
+                    }
+                </div>
+
+                @if (Model.CanSave)
+                {
+                    <div class="job-card-save-wrapper">
+                        @using (Html.BeginForm("Toggle", "SavedJob", FormMethod.Post, new { @class = "job-card-save-form m-0" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="jobId" value="@Model.Id" />
+                            <input type="hidden" name="returnUrl" value="@Request.Url.PathAndQuery" />
+                            <button type="submit" class="job-card-save-btn @(Model.IsSaved ? "is-saved" : "")"
+                                    title="@(Model.IsSaved ? "Bỏ lưu tin" : "Lưu tin này")"
+                                    aria-label="@(Model.IsSaved ? "Bỏ lưu tin" : "Lưu tin này")"
+                                    aria-pressed="@(Model.IsSaved ? "true" : "false")">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="@(Model.IsSaved ? "currentColor" : "none")" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                                </svg>
+                                <span class="d-none d-sm-inline ms-1 small">@(Model.IsSaved ? "Đã lưu" : "Lưu tin")</span>
+                            </button>
+                        }
+                    </div>
                 }
             </div>
         </div>
-
-        <span class="job-salary-tag">@Model.SalaryText</span>
     </div>
-
-    @if (Model.CanSave)
-    {
-        using (Html.BeginForm("Toggle", "SavedJob", FormMethod.Post, new { @class = "job-card-save-form mb-3" }))
-        {
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="jobId" value="@Model.Id" />
-            <input type="hidden" name="returnUrl" value="@Request.Url.PathAndQuery" />
-            <button type="submit" class="btn btn-sm btn-outline-secondary job-card-save-btn" aria-pressed="@Model.IsSaved">
-                @(Model.IsSaved ? "Bỏ lưu tin" : "Lưu tin")
-            </button>
-        }
-    }
-
-    @if (Model.SkillNames.Count > 0)
-    {
-        <div class="d-flex flex-wrap gap-2">
-            @foreach (var skill in Model.SkillNames)
-            {
-                <span class="job-skill-pill">@skill</span>
-            }
-        </div>
-    }
 </article>

@@ -18,11 +18,11 @@ namespace recruitment_website.Services
 
         public MatchResult Calculate(long jobId, long candidateId)
         {
-            // Score = 100 × đáp ứng weight / tổng weight; required được đếm riêng theo cùng tiêu chí proficiency và years.
             var jobSkills = _db.job_skills.AsNoTracking()
                 .Where(skill => skill.job_id == jobId)
                 .Select(skill => new
                 {
+                    skill.job_id,
                     skill.skill_id,
                     skill.importance,
                     skill.weight,
@@ -30,12 +30,22 @@ namespace recruitment_website.Services
                     skill.min_years,
                     SkillName = skill.skills.name
                 })
-                .ToList();
+                .ToList()
+                .Select(skill => new JobSkillData
+                {
+                    JobId = skill.job_id,
+                    SkillId = skill.skill_id,
+                    Importance = skill.importance,
+                    Weight = skill.weight,
+                    MinProficiency = skill.min_proficiency,
+                    MinYears = skill.min_years,
+                    SkillName = skill.SkillName
+                }).ToList();
 
             if (jobSkills.Count == 0)
-                return new MatchResult { HasCriteria = false };
+                return CalculateResult(jobSkills, new Dictionary<int, CandidateSkillData>());
 
-            var skillIds = jobSkills.Select(skill => skill.skill_id).ToList();
+            var skillIds = jobSkills.Select(skill => skill.SkillId).Distinct().ToList();
             var candidateSkills = _db.candidate_skills.AsNoTracking()
                 .Where(skill => skill.candidate_id == candidateId && skillIds.Contains(skill.skill_id))
                 .Select(skill => new
@@ -45,7 +55,88 @@ namespace recruitment_website.Services
                     skill.years_experience
                 })
                 .ToList()
-                .ToDictionary(skill => skill.skill_id);
+                .Select(skill => new CandidateSkillData
+                {
+                    SkillId = skill.skill_id,
+                    Proficiency = skill.proficiency,
+                    YearsExperience = skill.years_experience
+                })
+                .ToDictionary(skill => skill.SkillId);
+
+            return CalculateResult(jobSkills, candidateSkills);
+        }
+
+        public IDictionary<long, decimal?> CalculateScores(long candidateId, IReadOnlyCollection<long> jobIds)
+        {
+            bool candidateHasSkills;
+            return CalculateScores(candidateId, jobIds, out candidateHasSkills);
+        }
+
+        public IDictionary<long, decimal?> CalculateScores(long candidateId, IReadOnlyCollection<long> jobIds, out bool candidateHasSkills)
+        {
+            var ids = (jobIds ?? new long[0]).Distinct().ToList();
+
+            // Batch query 1: load criteria for the requested jobs.
+            var jobSkills = _db.job_skills.AsNoTracking()
+                .Where(skill => ids.Contains(skill.job_id))
+                .Select(skill => new
+                {
+                    skill.job_id,
+                    skill.skill_id,
+                    skill.importance,
+                    skill.weight,
+                    skill.min_proficiency,
+                    skill.min_years,
+                    SkillName = skill.skills.name
+                })
+                .ToList()
+                .Select(skill => new JobSkillData
+                {
+                    JobId = skill.job_id,
+                    SkillId = skill.skill_id,
+                    Importance = skill.importance,
+                    Weight = skill.weight,
+                    MinProficiency = skill.min_proficiency,
+                    MinYears = skill.min_years,
+                    SkillName = skill.SkillName
+                }).ToList();
+
+            // Batch query 2: read this candidate's skills once; also tells the UI when their profile has none.
+            var candidateSkillRows = _db.candidate_skills.AsNoTracking()
+                .Where(skill => skill.candidate_id == candidateId)
+                .Select(skill => new
+                {
+                    skill.skill_id,
+                    skill.proficiency,
+                    skill.years_experience
+                })
+                .ToList()
+                .Select(skill => new CandidateSkillData
+                {
+                    SkillId = skill.skill_id,
+                    Proficiency = skill.proficiency,
+                    YearsExperience = skill.years_experience
+                }).ToList();
+            candidateHasSkills = candidateSkillRows.Count > 0;
+            var candidateSkills = candidateSkillRows.ToDictionary(skill => skill.SkillId);
+
+            var scores = new Dictionary<long, decimal?>();
+            foreach (var group in jobSkills.GroupBy(skill => skill.JobId))
+                scores[group.Key] = CalculateResult(group.ToList(), candidateSkills).Score;
+
+            foreach (var jobId in ids)
+            {
+                if (!scores.ContainsKey(jobId))
+                    scores[jobId] = null;
+            }
+
+            return scores;
+        }
+
+        private static MatchResult CalculateResult(IReadOnlyCollection<JobSkillData> jobSkills, IDictionary<int, CandidateSkillData> candidateSkills)
+        {
+            if (jobSkills == null || jobSkills.Count == 0)
+                return new MatchResult { HasCriteria = false };
 
             decimal totalWeight = 0m;
             decimal matchedWeight = 0m;
@@ -55,18 +146,16 @@ namespace recruitment_website.Services
 
             foreach (var jobSkill in jobSkills)
             {
-                totalWeight += jobSkill.weight;
-                var candidateSkill = candidateSkills.ContainsKey(jobSkill.skill_id)
-                    ? candidateSkills[jobSkill.skill_id]
-                    : null;
-                var isMatched = candidateSkill != null
-                    && candidateSkill.proficiency >= jobSkill.min_proficiency
-                    && candidateSkill.years_experience >= jobSkill.min_years;
+                totalWeight += jobSkill.Weight;
+                CandidateSkillData candidateSkill;
+                var isMatched = candidateSkills.TryGetValue(jobSkill.SkillId, out candidateSkill)
+                    && candidateSkill.Proficiency >= jobSkill.MinProficiency
+                    && candidateSkill.YearsExperience >= jobSkill.MinYears;
 
                 if (isMatched)
-                    matchedWeight += jobSkill.weight;
+                    matchedWeight += jobSkill.Weight;
 
-                if (jobSkill.importance == SkillImportance.Required)
+                if (jobSkill.Importance == SkillImportance.Required)
                 {
                     requiredTotal++;
                     if (isMatched)
@@ -84,6 +173,24 @@ namespace recruitment_website.Services
                 RequiredTotal = requiredTotal,
                 MissingRequiredSkillNames = missingRequiredSkills
             };
+        }
+
+        private sealed class JobSkillData
+        {
+            public long JobId { get; set; }
+            public int SkillId { get; set; }
+            public string Importance { get; set; }
+            public byte Weight { get; set; }
+            public byte MinProficiency { get; set; }
+            public decimal MinYears { get; set; }
+            public string SkillName { get; set; }
+        }
+
+        private sealed class CandidateSkillData
+        {
+            public int SkillId { get; set; }
+            public byte Proficiency { get; set; }
+            public decimal YearsExperience { get; set; }
         }
     }
 }

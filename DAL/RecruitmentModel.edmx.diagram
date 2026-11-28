@@ -4,7 +4,7 @@
   <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
     <!-- Diagram content (shape and connector positions) -->
     <edmx:Diagrams>
-      <Diagram DiagramId="a24c2f1177084179ad227ca3419abdfc" Name="Diagram1" ZoomLevel="37">
+      <Diagram DiagramId="a24c2f1177084179ad227ca3419abdfc" Name="Diagram1" ZoomLevel="79">
         <EntityTypeShape EntityType="recruitment_dbModel.application_status_history" Width="1.5" PointX="10.5" PointY="10.5" IsExpanded="true" />
         <EntityTypeShape EntityType="recruitment_dbModel.applications" Width="1.5" PointX="7.5" PointY="26.375" IsExpanded="true" />
         <EntityTypeShape EntityType="recruitment_dbModel.candidate_educations" Width="1.5" PointX="20.125" PointY="23.375" IsExpanded="true" />
@@ -45,6 +45,8 @@
         <AssociationConnector Association="recruitment_dbModel.FK__saved_job__job_i__395884C4" ManuallyRouted="false" />
         <AssociationConnector Association="recruitment_dbModel.FK__skill_ali__skill__66603565" ManuallyRouted="false" />
         <AssociationConnector Association="recruitment_dbModel.FK__skills__category__628FA481" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="recruitment_dbModel.news_articles" Width="1.5" PointX="3" PointY="16.5" />
+        <AssociationConnector Association="recruitment_dbModel.FK_news_users" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

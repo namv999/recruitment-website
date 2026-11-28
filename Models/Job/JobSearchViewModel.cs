@@ -16,6 +16,7 @@ namespace recruitment_website.Models.Job
     public class JobSearchViewModel
     {
         public const int DefaultPageSize = 10;
+        public static readonly int[] AllowedMinMatchValues = { 0, 25, 50, 75 };
 
         public JobSearchViewModel()
         {
@@ -48,6 +49,9 @@ namespace recruitment_website.Models.Job
         [Display(Name = "Sắp xếp")]
         public string Sort { get; set; }
 
+        [Display(Name = "Điểm phù hợp tối thiểu")]
+        public int? MinMatch { get; set; }
+
         [Display(Name = "Lương từ (VND)")]
         public int? SalaryMin { get; set; }
 
@@ -59,6 +63,9 @@ namespace recruitment_website.Models.Job
         // ---- Kết quả ----
         public List<JobCardViewModel> Jobs { get; set; }
         public int TotalItems { get; set; }
+        public bool CanUseMatchSort { get; set; }
+        public bool HasCandidateSkills { get; set; }
+        public bool MatchSortCapped { get; set; }
 
         public int PageSize { get { return DefaultPageSize; } }
         public int TotalPages { get { return (int)Math.Ceiling(TotalItems / (double)PageSize); } }
@@ -72,7 +79,7 @@ namespace recruitment_website.Models.Job
                 return !string.IsNullOrWhiteSpace(Keyword) || CategoryId.HasValue
                     || !string.IsNullOrWhiteSpace(City) || !string.IsNullOrWhiteSpace(Level)
                     || !string.IsNullOrWhiteSpace(EmploymentType) || !string.IsNullOrWhiteSpace(WorkMode)
-                    || SalaryMin.HasValue || SalaryMax.HasValue || Sort != JobSort.Newest;
+                    || SalaryMin.HasValue || SalaryMax.HasValue || Sort != JobSort.Newest || MinMatch.HasValue;
             }
         }
 
@@ -89,6 +96,7 @@ namespace recruitment_website.Models.Job
                 if (!string.IsNullOrWhiteSpace(EmploymentType)) route["EmploymentType"] = EmploymentType;
                 if (!string.IsNullOrWhiteSpace(WorkMode)) route["WorkMode"] = WorkMode;
                 if (Sort != JobSort.Newest) route["Sort"] = Sort;
+                if (MinMatch.HasValue) route["MinMatch"] = MinMatch.Value;
                 if (SalaryMin.HasValue) route["SalaryMin"] = SalaryMin.Value;
                 if (SalaryMax.HasValue) route["SalaryMax"] = SalaryMax.Value;
 
@@ -109,6 +117,34 @@ namespace recruitment_website.Models.Job
         public List<SelectListItem> LevelOptions { get { return JobSelectLists.Levels(Level); } }
         public List<SelectListItem> EmploymentTypeOptions { get { return JobSelectLists.EmploymentTypes(EmploymentType); } }
         public List<SelectListItem> WorkModeOptions { get { return JobSelectLists.WorkModes(WorkMode); } }
-        public List<SelectListItem> SortOptions { get { return JobSelectLists.SortOrders(Sort); } }
+        public List<SelectListItem> SortOptions
+        {
+            get
+            {
+                var options = JobSelectLists.SortOrders(Sort);
+                return CanUseMatchSort ? options : options.Where(option => option.Value != JobSort.Match).ToList();
+            }
+        }
+
+        public List<SelectListItem> MinMatchOptions
+        {
+            get
+            {
+                var options = new List<SelectListItem>
+                {
+                    new SelectListItem { Value = "", Text = "Tất cả mức điểm", Selected = !MinMatch.HasValue }
+                };
+                foreach (var value in AllowedMinMatchValues)
+                {
+                    options.Add(new SelectListItem
+                    {
+                        Value = value.ToString(),
+                        Text = value + "% trở lên",
+                        Selected = MinMatch == value
+                    });
+                }
+                return options;
+            }
+        }
     }
 }

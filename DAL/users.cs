@@ -21,6 +21,7 @@ namespace recruitment_website.DAL
             this.candidates = new HashSet<candidates>();
             this.company_members = new HashSet<company_members>();
             this.jobs = new HashSet<jobs>();
+            this.news_articles = new HashSet<news_articles>();
         }
     
         public long id { get; set; }
@@ -40,5 +41,7 @@ namespace recruitment_website.DAL
         public virtual ICollection<company_members> company_members { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<jobs> jobs { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<news_articles> news_articles { get; set; }
     }
 }

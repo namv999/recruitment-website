@@ -9,11 +9,12 @@
 
 @section styles {
     <link rel="stylesheet" href="~/Content/css/job/job.css" />
+    <link rel="stylesheet" href="~/Content/css/application/application.css" />
 }
 
 <div class="container py-2">
     <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
+        <ol class="breadcrumb mb-3">
             <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Trang chủ</a></li>
             <li class="breadcrumb-item active" aria-current="page">Việc làm</li>
         </ol>
@@ -22,7 +23,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h3 fw-bold mb-1">Việc làm đang tuyển</h1>
-            <p class="text-muted mb-0">Tìm vị trí phù hợp với kỹ năng và mong muốn của bạn.</p>
+            <p class="text-muted mb-0 small">Khám phá các vị trí tuyển dụng phù hợp với định hướng và kỹ năng của bạn</p>
         </div>
 
         @if (isEmployer)
@@ -35,74 +36,136 @@
     </div>
 
     <div class="row g-4">
-        <!-- BỘ LỌC -->
+        <!-- SIDEBAR BỘ LỌC -->
         <aside class="col-md-4 col-lg-3">
-            @using (Html.BeginForm("Index", "Job", FormMethod.Get, new { @class = "bento-card p-3 job-filter-panel", role = "search" }))
+            @using (Html.BeginForm("Index", "Job", FormMethod.Get, new { @class = "job-filter-panel p-3", role = "search", id = "jobFilterForm" }))
             {
-                <div class="mb-3">
-                    @Html.LabelFor(m => m.Keyword, new { @class = "form-label fw-semibold text-secondary" })
-                    @Html.TextBoxFor(m => m.Keyword, new { @class = "form-control", placeholder = "Tên công việc...", maxlength = 100 })
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <span class="fw-bold text-dark d-flex align-items-center gap-2">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                        Bộ lọc tìm kiếm
+                    </span>
+                    @if (Model.HasFilter)
+                    {
+                        <a href="@Url.Action("Index", "Job")" class="small text-decoration-none text-danger fw-semibold">Xóa lọc</a>
+                    }
                 </div>
+
                 <div class="mb-3">
-                    @Html.LabelFor(m => m.CategoryId, new { @class = "form-label fw-semibold text-secondary" })
-                    @Html.DropDownListFor(m => m.CategoryId, Model.CategoryOptions, "Tất cả ngành nghề", new { @class = "form-select" })
+                    @Html.LabelFor(m => m.Keyword, new { @class = "form-label fw-semibold text-secondary small mb-1" })
+                    @Html.TextBoxFor(m => m.Keyword, new { @class = "form-control form-control-sm", placeholder = "Tên công việc, vị trí...", maxlength = 100 })
                 </div>
+
                 <div class="mb-3">
-                    @Html.LabelFor(m => m.City, new { @class = "form-label fw-semibold text-secondary" })
-                    @Html.DropDownListFor(m => m.City, Model.CityOptions, "Tất cả thành phố", new { @class = "form-select" })
+                    @Html.LabelFor(m => m.CategoryId, new { @class = "form-label fw-semibold text-secondary small mb-1" })
+                    @Html.DropDownListFor(m => m.CategoryId, Model.CategoryOptions, "Tất cả ngành nghề", new { @class = "form-select form-select-sm" })
                 </div>
+
                 <div class="mb-3">
-                    @Html.LabelFor(m => m.Level, new { @class = "form-label fw-semibold text-secondary" })
-                    @Html.DropDownListFor(m => m.Level, Model.LevelOptions, "Tất cả cấp bậc", new { @class = "form-select" })
+                    @Html.LabelFor(m => m.City, new { @class = "form-label fw-semibold text-secondary small mb-1" })
+                    @Html.DropDownListFor(m => m.City, Model.CityOptions, "Tất cả thành phố", new { @class = "form-select form-select-sm" })
                 </div>
+
                 <div class="mb-3">
-                    @Html.LabelFor(m => m.EmploymentType, new { @class = "form-label fw-semibold text-secondary" })
-                    @Html.DropDownListFor(m => m.EmploymentType, Model.EmploymentTypeOptions, "Tất cả hình thức", new { @class = "form-select" })
+                    @Html.LabelFor(m => m.Level, new { @class = "form-label fw-semibold text-secondary small mb-1" })
+                    @Html.DropDownListFor(m => m.Level, Model.LevelOptions, "Tất cả cấp bậc", new { @class = "form-select form-select-sm" })
                 </div>
+
                 <div class="mb-3">
-                    @Html.LabelFor(m => m.WorkMode, new { @class = "form-label fw-semibold text-secondary" })
-                    @Html.DropDownListFor(m => m.WorkMode, Model.WorkModeOptions, "Tất cả nơi làm việc", new { @class = "form-select" })
+                    @Html.LabelFor(m => m.EmploymentType, new { @class = "form-label fw-semibold text-secondary small mb-1" })
+                    @Html.DropDownListFor(m => m.EmploymentType, Model.EmploymentTypeOptions, "Tất cả hình thức", new { @class = "form-select form-select-sm" })
                 </div>
+
                 <div class="mb-3">
-                    @Html.LabelFor(m => m.Sort, new { @class = "form-label fw-semibold text-secondary" })
-                    @Html.DropDownListFor(m => m.Sort, Model.SortOptions, new { @class = "form-select" })
+                    @Html.LabelFor(m => m.WorkMode, new { @class = "form-label fw-semibold text-secondary small mb-1" })
+                    @Html.DropDownListFor(m => m.WorkMode, Model.WorkModeOptions, "Tất cả nơi làm việc", new { @class = "form-select form-select-sm" })
                 </div>
+
                 <div class="mb-3">
-                    <span class="form-label fw-semibold text-secondary d-block">Mức lương (VND)</span>
+                    <span class="form-label fw-semibold text-secondary small mb-1 d-block">Mức lương (VND)</span>
                     <div class="row g-2">
                         <div class="col-6">
-                            @Html.TextBoxFor(m => m.SalaryMin, new { @class = "form-control", type = "number", min = 0, step = 1000000, placeholder = "Từ", aria_label = "Lương từ" })
+                            @Html.TextBoxFor(m => m.SalaryMin, new { @class = "form-control form-control-sm", type = "number", min = 0, step = 1000000, placeholder = "Từ", aria_label = "Lương từ" })
                         </div>
                         <div class="col-6">
-                            @Html.TextBoxFor(m => m.SalaryMax, new { @class = "form-control", type = "number", min = 0, step = 1000000, placeholder = "Đến", aria_label = "Lương đến" })
+                            @Html.TextBoxFor(m => m.SalaryMax, new { @class = "form-control form-control-sm", type = "number", min = 0, step = 1000000, placeholder = "Đến", aria_label = "Lương đến" })
                         </div>
                     </div>
                 </div>
 
-                <div class="d-grid gap-2">
-                    <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                <div class="d-grid gap-2 pt-2 border-top">
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                        Áp dụng bộ lọc
+                    </button>
                     @if (Model.HasFilter)
                     {
-                        <a class="btn btn-outline-secondary" href="@Url.Action("Index", "Job")">Xóa bộ lọc</a>
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Index", "Job")">
+                            Xóa bộ lọc
+                        </a>
                     }
                 </div>
             }
         </aside>
 
-        <!-- KẾT QUẢ -->
-        <section class="col-md-8 col-lg-9" aria-label="Kết quả tìm kiếm">
-            <p class="text-muted mb-3">Tìm thấy <strong class="text-dark">@Model.TotalItems</strong> việc làm</p>
+        <!-- KẾT QUẢ TÌM KIẾM -->
+        <section class="col-md-8 col-lg-9" aria-label="Kết quả tìm kiếm việc làm">
+            <!-- THANH CÔNG CỤ TRÊN DANH SÁCH (SẮP XẾP & KẾT QUẢ) -->
+            <div class="job-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="text-muted">Tìm thấy <strong class="text-dark fs-6">@Model.TotalItems</strong> việc làm</span>
+                    @if (Model.MatchSortCapped)
+                    {
+                        <div class="small text-muted">Xếp hạng dựa trên 200 tin mới nhất khớp bộ lọc</div>
+                    }
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <label for="Sort" class="form-label mb-0 fw-semibold text-secondary small">Sắp xếp:</label>
+                    @Html.DropDownListFor(m => m.Sort, Model.SortOptions, new { @class = "form-select form-select-sm w-auto", id = "Sort", form = "jobFilterForm", onchange = "document.getElementById('jobFilterForm').submit()" })
+                    @if (Model.CanUseMatchSort && Model.Sort == JobSort.Match)
+                    {
+                        <label for="MinMatch" class="form-label mb-0 fw-semibold text-secondary small ms-1">Độ phù hợp:</label>
+                        @Html.DropDownListFor(m => m.MinMatch, Model.MinMatchOptions, new { @class = "form-select form-select-sm w-auto", id = "MinMatch", form = "jobFilterForm", onchange = "document.getElementById('jobFilterForm').submit()" })
+                    }
+                </div>
+            </div>
+
+            @if (Model.CanUseMatchSort && !Model.HasCandidateSkills)
+            {
+                <div class="alert alert-info py-2 mb-3 d-flex align-items-center gap-2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <div>
+                        <span>Hồ sơ chưa có kỹ năng nên các tin có tiêu chí sẽ được tính 0 điểm.</span>
+                        <a class="alert-link ms-1 fw-semibold" href="@Url.Action("Skills", "Candidate")">Thêm kỹ năng vào hồ sơ &rarr;</a>
+                    </div>
+                </div>
+            }
 
             @if (Model.Jobs.Count == 0)
             {
-                <div class="bento-card p-5 text-center">
-                    <h2 class="h5 fw-bold">Không tìm thấy việc làm phù hợp</h2>
-                    <p class="text-muted mb-3">
-                        @(Model.HasFilter ? "Hãy thử bỏ bớt điều kiện lọc hoặc dùng từ khóa khác." : "Hiện chưa có tin tuyển dụng nào đang mở.")
+                <div class="job-empty-state">
+                    <div class="job-empty-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            <line x1="8" y1="11" x2="14" y2="11"></line>
+                        </svg>
+                    </div>
+                    <h2 class="h5 fw-bold mb-2">Không tìm thấy việc làm phù hợp</h2>
+                    <p class="text-muted mb-3" style="max-width: 450px; margin: 0 auto;">
+                        @(Model.HasFilter ? "Hãy thử bỏ bớt điều kiện lọc hoặc tìm kiếm với từ khóa khác để có nhiều kết quả hơn." : "Hiện chưa có tin tuyển dụng nào đang mở.")
                     </p>
                     @if (Model.HasFilter)
                     {
-                        <div><a class="btn btn-outline-primary" href="@Url.Action("Index", "Job")">Xem tất cả việc làm</a></div>
+                        <div>
+                            <a class="btn btn-outline-primary" href="@Url.Action("Index", "Job")">Xóa bộ lọc</a>
+                        </div>
                     }
                 </div>
             }

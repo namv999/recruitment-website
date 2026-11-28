@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Content/css/home/home.css
+   Module: Home Page Design System
+   Design Direction: Modern Minimalism + Bento Grid
+   Rules: Prefix classes with .home- (CONVENTIONS.md & UI-GUIDE-1)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. HERO SECTION
+   -------------------------------------------------------------------------- */
+.home-hero {
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+}
+
+.home-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    background-color: var(--color-primary-light);
+    border: 1px solid var(--color-primary-border);
+    border-radius: var(--radius-full);
+}
+
+.home-hero-title {
+    font-size: clamp(2rem, 3.5vw + 1rem, 3rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--color-text);
+}
+
+.home-hero-subtitle {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+/* Quick Search Container */
+.home-search-bar {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 0.75rem;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.home-search-bar:focus-within {
+    border-color: var(--color-primary-border);
+    box-shadow: var(--shadow-card-hover);
+}
+
+.home-search-input-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.home-search-icon {
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+}
+
+.home-search-input {
+    border: none !important;
+    background: transparent !important;
+    font-size: 0.95rem;
+    color: var(--color-text);
+    padding: 0.4rem 0.25rem;
+    width: 100%;
+}
+
+.home-search-input:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.home-search-divider {
+    width: 1px;
+    height: 32px;
+    background-color: var(--color-border);
+}
+
+.home-search-btn {
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    padding: 0.65rem 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+/* Hot Keywords */
+.home-hot-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.home-hot-keyword {
+    color: var(--color-text-secondary);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    padding: 0.25rem 0.75rem;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all var(--transition-fast);
+}
+
+.home-hot-keyword:hover {
+    color: var(--color-primary);
+    border-color: var(--color-primary-border);
+    background-color: var(--color-primary-light);
+}
+
+/* Hero Stats Cards (Bento style) */
+.home-stat-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    height: 100%;
+    transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.home-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+}
+
+.home-stat-primary {
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.35);
+}
+
+.home-stat-number {
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+.home-stat-label {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
+.home-stat-primary .home-stat-label {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* --------------------------------------------------------------------------
+   2. CATEGORIES SECTION (Ngành nghề nổi bật)
+   -------------------------------------------------------------------------- */
+.home-category-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.15rem 1.25rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    color: var(--color-text);
+    transition: all var(--transition-normal);
+    height: 100%;
+}
+
+.home-category-card:hover {
+    border-color: var(--color-primary-border);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-3px);
+    color: var(--color-primary);
+}
+
+.home-category-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+    border-radius: var(--radius-md);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.home-category-card:hover .home-category-icon {
+    background-color: var(--color-primary);
+    color: #ffffff;
+}
+
+.home-category-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.2rem;
+    line-height: 1.35;
+    transition: color var(--transition-fast);
+}
+
+.home-category-card:hover .home-category-name {
+    color: var(--color-primary);
+}
+
+.home-category-count {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   3. FEATURED COMPANIES (Công ty nổi bật)
+   -------------------------------------------------------------------------- */
+.home-company-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    transition: all var(--transition-normal);
+    height: 100%;
+}
+
+.home-company-card:hover {
+    border-color: var(--color-primary-border);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-3px);
+}
+
+.home-company-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-text);
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color var(--transition-fast);
+}
+
+.home-company-card:hover .home-company-name {
+    color: var(--color-primary);
+}
+
+.home-company-count {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   4. RECRUITHUB ECOSYSTEM (Hệ sinh thái tuyển dụng)
+   -------------------------------------------------------------------------- */
+.home-ecosystem-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.home-ecosystem-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+}
+
+.home-ecosystem-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+}
+
+.home-ecosystem-icon-candidate {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+}
+
+.home-ecosystem-icon-employer {
+    background-color: var(--color-success-light);
+    color: var(--color-success);
+}
+
+.home-ecosystem-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.35rem;
+}
+
+.home-ecosystem-subtitle {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1.25rem;
+}
+
+.home-ecosystem-list {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+}
+
+.home-ecosystem-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    line-height: 1.5;
+}
+
+.home-ecosystem-list svg {
+    flex-shrink: 0;
+    margin-top: 3px;
+}
+
+.home-ecosystem-btn {
+    margin-top: auto;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.6rem 1.25rem;
+    border-radius: var(--radius-md);
+    text-align: center;
+    text-decoration: none;
+    transition: all var(--transition-fast);
+}
+
+/* --------------------------------------------------------------------------
+   5. RESPONSIVE BREAKPOINTS (375px, 768px, 1280px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+    .home-hero {
+        padding-top: 1rem;
+        padding-bottom: 1.5rem;
+    }
+    .home-hero-title {
+        font-size: 1.85rem;
+    }
+    .home-search-divider {
+        display: none;
+    }
+    .home-search-bar {
+        padding: 0.5rem;
+    }
+}

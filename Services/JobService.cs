@@ -15,21 +15,30 @@ namespace recruitment_website.Services
     {
         private const int MaxKeywordLength = 100;
         private const int MaxSkillsPerCard = 5;
+        // Bound in-memory ranking work while ensuring the candidate sees the newest relevant opportunities.
+        private const int MatchSortCap = 200;
 
         // Sửa tin đang công khai thì đưa về "chờ duyệt" để Admin duyệt lại (tránh qua mặt khâu duyệt bằng cách sửa sau khi được duyệt).
         // Muốn cho sửa tin đang công khai mà không cần duyệt lại: đổi thành false.
         private const bool RequireReapprovalOnEdit = true;
 
         private readonly recruitment_dbEntities _db;
+        private readonly IMatchingService _matchingService;
 
         public JobService(recruitment_dbEntities db)
         {
             _db = db;
+            _matchingService = new MatchingService(db);
         }
 
         public void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole)
         {
             NormalizeFilter(model);
+            model.CanUseMatchSort = currentUserId.HasValue && currentUserRole == UserRole.Candidate;
+            if (!model.CanUseMatchSort && model.Sort == JobSort.Match)
+                model.Sort = JobSort.Newest;
+            if (!model.CanUseMatchSort || model.Sort != JobSort.Match)
+                model.MinMatch = null;
 
             // 1. Query gốc: chỉ tin đang công khai và chưa hết hạn
             var now = DateTime.Now;
@@ -89,72 +98,135 @@ namespace recruitment_website.Services
                 query = query.Where(j => (j.salary_min ?? j.salary_max) <= salaryMax);
             }
 
-            // 3. Đếm + phân trang
-            model.TotalItems = query.Count();
-
-            if (model.Page > model.TotalPages) model.Page = model.TotalPages;
-            if (model.Page < 1) model.Page = 1;
-
-            IOrderedQueryable<jobs> orderedQuery;
-            switch (model.Sort)
+            // 3. Get the candidate profile once; the same ID is used for ranking and saved-job state.
+            long? candidateId = null;
+            if (model.CanUseMatchSort)
             {
-                case JobSort.SalaryDesc:
-                    orderedQuery = query.OrderBy(j => j.salary_min.HasValue ? 0 : 1)
-                        .ThenByDescending(j => j.salary_min)
-                        .ThenByDescending(j => j.published_at)
-                        .ThenByDescending(j => j.id);
-                    break;
-                case JobSort.ExpiresSoon:
-                    orderedQuery = query.OrderBy(j => j.expires_at.HasValue ? 0 : 1)
-                        .ThenBy(j => j.expires_at)
-                        .ThenByDescending(j => j.published_at)
-                        .ThenByDescending(j => j.id);
-                    break;
-                default:
-                    orderedQuery = query.OrderByDescending(j => j.published_at)
-                        .ThenByDescending(j => j.id);
-                    break;
-            }
-
-            var rows = orderedQuery
-                .Skip((model.Page - 1) * model.PageSize)
-                .Take(model.PageSize)
-                .Select(j => new
-                {
-                    j.id,
-                    j.title,
-                    CompanyName = j.companies.name,
-                    CompanyLogoUrl = j.companies.logo_url,
-                    j.city,
-                    j.employment_type,
-                    j.level,
-                    j.work_mode,
-                    j.salary_min,
-                    j.salary_max,
-                    j.currency,
-                    j.published_at
-                })
-                .ToList();
-
-            // 4. Kỹ năng của các tin trong trang (1 query riêng, tránh N+1)
-            var jobIds = rows.Select(r => r.id).ToList();
-            bool canSave = false;
-            var savedJobIds = new HashSet<long>();
-            if (currentUserId.HasValue && currentUserRole == UserRole.Candidate && jobIds.Count > 0)
-            {
-                long? candidateId = _db.candidates.AsNoTracking()
+                candidateId = _db.candidates.AsNoTracking()
                     .Where(candidate => candidate.user_id == currentUserId.Value)
                     .Select(candidate => (long?)candidate.id)
                     .FirstOrDefault();
+            }
 
-                if (candidateId.HasValue)
+            int filteredItemCount = query.Count();
+            List<JobCardViewModel> rows;
+            IDictionary<long, decimal?> matchScores = null;
+
+            if (model.Sort == JobSort.Match && model.CanUseMatchSort)
+            {
+                var newestJobs = query.OrderByDescending(j => j.published_at).ThenByDescending(j => j.id)
+                    .Take(MatchSortCap)
+                    .Select(j => new { j.id, j.published_at })
+                    .ToList();
+                var newestIds = newestJobs.Select(j => j.id).ToList();
+                bool candidateHasSkills;
+                matchScores = _matchingService.CalculateScores(candidateId ?? 0L, newestIds, out candidateHasSkills);
+                model.HasCandidateSkills = candidateHasSkills;
+                model.MatchSortCapped = filteredItemCount > MatchSortCap;
+
+                var rankedJobs = newestJobs
+                    .Select(job => new
+                    {
+                        job.id,
+                        job.published_at,
+                        Score = matchScores[job.id]
+                    })
+                    .Where(job => !model.MinMatch.HasValue
+                        || (job.Score.HasValue && job.Score.Value >= model.MinMatch.Value))
+                    .OrderBy(job => job.Score.HasValue ? 0 : 1)
+                    .ThenByDescending(job => job.Score)
+                    .ThenByDescending(job => job.published_at)
+                    .ThenByDescending(job => job.id)
+                    .ToList();
+
+                model.TotalItems = rankedJobs.Count;
+                ClampPage(model);
+                var pageIds = rankedJobs.Skip((model.Page - 1) * model.PageSize)
+                    .Take(model.PageSize)
+                    .Select(job => job.id)
+                    .ToList();
+
+                // One projection query fetches only the current page's cards; order is restored below.
+                var pageRows = query.Where(job => pageIds.Contains(job.id))
+                    .Select(j => new JobCardViewModel
+                    {
+                        Id = j.id,
+                        Title = j.title,
+                        CompanyName = j.companies.name,
+                        CompanyLogoUrl = j.companies.logo_url,
+                        City = j.city,
+                        EmploymentType = j.employment_type,
+                        Level = j.level,
+                        WorkMode = j.work_mode,
+                        SalaryMin = j.salary_min,
+                        SalaryMax = j.salary_max,
+                        Currency = j.currency,
+                        PublishedAt = j.published_at
+                    }).ToList().ToDictionary(job => job.Id);
+                rows = pageIds.Where(pageRows.ContainsKey).Select(id => pageRows[id]).ToList();
+            }
+            else
+            {
+                model.TotalItems = filteredItemCount;
+                ClampPage(model);
+
+                IOrderedQueryable<jobs> orderedQuery;
+                switch (model.Sort)
                 {
-                    canSave = true;
-                    savedJobIds = new HashSet<long>(_db.saved_jobs.AsNoTracking()
-                        .Where(saved => saved.candidate_id == candidateId.Value && jobIds.Contains(saved.job_id))
-                        .Select(saved => saved.job_id)
-                        .ToList());
+                    case JobSort.SalaryDesc:
+                        orderedQuery = query.OrderBy(j => j.salary_min.HasValue ? 0 : 1)
+                            .ThenByDescending(j => j.salary_min)
+                            .ThenByDescending(j => j.published_at)
+                            .ThenByDescending(j => j.id);
+                        break;
+                    case JobSort.ExpiresSoon:
+                        orderedQuery = query.OrderBy(j => j.expires_at.HasValue ? 0 : 1)
+                            .ThenBy(j => j.expires_at)
+                            .ThenByDescending(j => j.published_at)
+                            .ThenByDescending(j => j.id);
+                        break;
+                    default:
+                        orderedQuery = query.OrderByDescending(j => j.published_at)
+                            .ThenByDescending(j => j.id);
+                        break;
                 }
+
+                rows = orderedQuery.Skip((model.Page - 1) * model.PageSize).Take(model.PageSize)
+                    .Select(j => new JobCardViewModel
+                    {
+                        Id = j.id,
+                        Title = j.title,
+                        CompanyName = j.companies.name,
+                        CompanyLogoUrl = j.companies.logo_url,
+                        City = j.city,
+                        EmploymentType = j.employment_type,
+                        Level = j.level,
+                        WorkMode = j.work_mode,
+                        SalaryMin = j.salary_min,
+                        SalaryMax = j.salary_max,
+                        Currency = j.currency,
+                        PublishedAt = j.published_at
+                    }).ToList();
+
+                if (model.CanUseMatchSort)
+                {
+                    bool candidateHasSkills;
+                    matchScores = _matchingService.CalculateScores(candidateId ?? 0L, rows.Select(job => job.Id).ToList(), out candidateHasSkills);
+                    model.HasCandidateSkills = candidateHasSkills;
+                }
+            }
+
+            // 4. Kỹ năng của các tin trong trang (1 query riêng, tránh N+1)
+            var jobIds = rows.Select(r => r.Id).ToList();
+            bool canSave = false;
+            var savedJobIds = new HashSet<long>();
+            if (candidateId.HasValue && jobIds.Count > 0)
+            {
+                canSave = true;
+                savedJobIds = new HashSet<long>(_db.saved_jobs.AsNoTracking()
+                    .Where(saved => saved.candidate_id == candidateId.Value && jobIds.Contains(saved.job_id))
+                    .Select(saved => saved.job_id)
+                    .ToList());
             }
 
             var skillRows = jobIds.Count == 0
@@ -166,27 +238,18 @@ namespace recruitment_website.Services
                     .Select(js => new JobSkillName { JobId = js.job_id, Name = js.skills.name })
                     .ToList();
 
-            model.Jobs = rows.Select(r => new JobCardViewModel
+            model.Jobs = rows.Select(r =>
             {
-                Id = r.id,
-                Title = r.title,
-                CompanyName = r.CompanyName,
-                CompanyLogoUrl = r.CompanyLogoUrl,
-                City = r.city,
-                EmploymentType = r.employment_type,
-                Level = r.level,
-                WorkMode = r.work_mode,
-                SalaryMin = r.salary_min,
-                SalaryMax = r.salary_max,
-                Currency = r.currency,
-                PublishedAt = r.published_at,
-                CanSave = canSave,
-                IsSaved = savedJobIds.Contains(r.id),
-                SkillNames = skillRows
-                    .Where(s => s.JobId == r.id)
+                r.CanSave = canSave;
+                r.IsSaved = savedJobIds.Contains(r.Id);
+                r.ShowMatchBadge = model.CanUseMatchSort;
+                r.MatchScore = matchScores != null && matchScores.ContainsKey(r.Id) ? matchScores[r.Id] : null;
+                r.SkillNames = skillRows
+                    .Where(s => s.JobId == r.Id)
                     .Select(s => s.Name)
                     .Take(MaxSkillsPerCard)
-                    .ToList()
+                    .ToList();
+                return r;
             }).ToList();
 
             // 5. Dữ liệu cho dropdown bộ lọc
@@ -715,6 +778,8 @@ namespace recruitment_website.Services
             if (!EmploymentType.All.Contains(model.EmploymentType)) model.EmploymentType = null;
             if (!WorkMode.All.Contains(model.WorkMode)) model.WorkMode = null;
             if (!JobSort.All.Contains(model.Sort)) model.Sort = JobSort.Newest;
+            if (model.MinMatch.HasValue && !JobSearchViewModel.AllowedMinMatchValues.Contains(model.MinMatch.Value))
+                model.MinMatch = null;
 
             if (model.SalaryMin.HasValue && model.SalaryMin.Value < 0) model.SalaryMin = null;
             if (model.SalaryMax.HasValue && model.SalaryMax.Value < 0) model.SalaryMax = null;
@@ -726,6 +791,12 @@ namespace recruitment_website.Services
                 model.SalaryMin = model.SalaryMax;
                 model.SalaryMax = tmp;
             }
+        }
+
+        private static void ClampPage(JobSearchViewModel model)
+        {
+            if (model.Page > model.TotalPages) model.Page = model.TotalPages;
+            if (model.Page < 1) model.Page = 1;
         }
 
         private void LoadFilterOptions(JobSearchViewModel model)

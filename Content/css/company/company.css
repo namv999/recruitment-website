@@ -38,11 +38,12 @@
     text-transform: uppercase;
 }
 
-.company-logo-small { width: 40px; height: 40px; font-size: 1rem; }
-.company-logo-medium { width: 64px; height: 64px; font-size: 1.5rem; }
-.company-logo-large { width: 88px; height: 88px; font-size: 2rem; border-radius: var(--radius-lg); }
+.company-logo-small { width: 40px !important; height: 40px !important; min-width: 40px !important; font-size: 1rem !important; border-radius: var(--radius-md) !important; }
+.company-logo-job { width: 56px !important; height: 56px !important; min-width: 56px !important; font-size: 1.25rem !important; border-radius: var(--radius-md) !important; }
+.company-logo-medium { width: 64px !important; height: 64px !important; min-width: 64px !important; font-size: 1.5rem !important; border-radius: var(--radius-md) !important; }
+.company-logo-large { width: 88px !important; height: 88px !important; min-width: 88px !important; font-size: 2rem !important; border-radius: var(--radius-lg) !important; }
 .company-logo-image { width: 100%; height: 100%; object-fit: contain; padding: 0.25rem; }
-.company-logo-fallback { align-items: center; justify-content: center; width: 100%; height: 100%; background: var(--color-primary-light); }
+.company-logo-fallback { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: var(--color-primary-light); color: var(--color-primary); font-weight: 700; user-select: none; }
 .company-logo-fallback:not([hidden]) { display: inline-flex; }
 
 .company-logo {
