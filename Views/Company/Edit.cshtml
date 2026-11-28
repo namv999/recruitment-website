@@ -63,7 +63,9 @@
                         @if (!string.IsNullOrWhiteSpace(Model.CurrentLogoUrl))
                         {
                             <div class="mb-2">
-                                <img src="@Url.Content(Model.CurrentLogoUrl)" id="currentLogoImg" alt="Logo hiện tại" class="company-logo company-logo-preview mx-auto d-block" />
+                                <span id="currentLogoImg" class="d-inline-block">
+                                    @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel { LogoUrl = Model.CurrentLogoUrl, CompanyName = Model.Name, Size = "medium" })
+                                </span>
                             </div>
                             <div class="form-check d-inline-block text-start">
                                 @Html.CheckBoxFor(m => m.RemoveLogo, new { @class = "form-check-input", id = "RemoveLogo" })
@@ -72,9 +74,7 @@
                         }
                         else
                         {
-                            <div class="company-logo company-logo-preview company-logo-initial mx-auto d-flex align-items-center justify-content-center mb-2" aria-hidden="true">
-                                @(!string.IsNullOrWhiteSpace(Model.Name) ? Model.Name.Trim().Substring(0, 1).ToUpperInvariant() : "C")
-                            </div>
+                            @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel { LogoUrl = null, CompanyName = Model.Name, Size = "medium" })
                             <small class="text-muted d-block">Chưa có logo đại diện</small>
                         }
                     </div>

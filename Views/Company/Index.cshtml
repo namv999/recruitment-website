@@ -116,16 +116,7 @@
                 <div class="col-md-6 col-lg-4">
                     <article class="company-card">
                         <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                            @if (!string.IsNullOrWhiteSpace(company.LogoUrl))
-                            {
-                                <img src="@Url.Content(company.LogoUrl)" alt="Logo @company.Name" class="company-logo" loading="lazy" />
-                            }
-                            else
-                            {
-                                <div class="company-logo company-logo-initial" aria-hidden="true">
-                                    @JobDisplayHelper.Initial(company.Name)
-                                </div>
-                            }
+                            @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel { LogoUrl = company.LogoUrl, CompanyName = company.Name, Size = "medium" })
 
                             @if (company.IsVerified)
                             {

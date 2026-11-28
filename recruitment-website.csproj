@@ -241,6 +241,7 @@
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="Infrastructure\InvariantDecimalModelBinder.cs" />
     <Compile Include="Models\Application\ApplicationApplyViewModel.cs" />
     <Compile Include="Models\Application\ApplicationEmployerViewModels.cs" />
     <Compile Include="Models\Application\MatchResult.cs" />
@@ -257,6 +258,7 @@
     <Compile Include="Models\Company\CompanyIndexViewModel.cs" />
     <Compile Include="Models\Company\CompanyJobItemViewModel.cs" />
     <Compile Include="Models\Company\CompanyListItemViewModel.cs" />
+    <Compile Include="Models\Company\CompanyLogoViewModel.cs" />
     <Compile Include="Models\Company\CompanyProfileViewModel.cs" />
     <Compile Include="Models\Home\HomePageViewModel.cs" />
     <Compile Include="Models\LoginViewModel.cs" />
@@ -399,6 +401,7 @@
     <Content Include="Views\Company\Index.cshtml" />
     <Content Include="Views\Company\Profile.cshtml" />
     <Content Include="Views\Shared\_JobCard.cshtml" />
+    <Content Include="Views\Shared\_CompanyLogo.cshtml" />
     <Content Include="Views\Shared\_Pagination.cshtml" />
     <Content Include="Views\Shared\_SkillSelector.cshtml" />
     <Content Include="Content\css\admin\admin.css" />
@@ -410,6 +413,7 @@
     <Content Include="Views\Admin\Skills.cshtml" />
     <Content Include="Views\Admin\Categories.cshtml" />
     <Content Include="Views\Admin\PendingJobs.cshtml" />
+    <Content Include="Views\Admin\Jobs.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

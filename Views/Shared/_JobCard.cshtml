@@ -2,14 +2,7 @@
 @* Thẻ 1 tin tuyển dụng trong danh sách. Model: JobCardViewModel *@
 <article class="job-card">
     <div class="d-flex align-items-start gap-3 mb-3">
-        @if (!string.IsNullOrWhiteSpace(Model.CompanyLogoUrl))
-        {
-            <img class="job-company-logo" src="@Model.CompanyLogoUrl" alt="Logo @Model.CompanyName" loading="lazy" />
-        }
-        else
-        {
-            <div class="job-company-logo job-company-logo-initial" aria-hidden="true">@Model.CompanyInitial</div>
-        }
+        @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel { LogoUrl = Model.CompanyLogoUrl, CompanyName = Model.CompanyName, Size = "small" })
 
         <div class="flex-grow-1 min-w-0">
             <h3 class="h5 fw-bold mb-1">

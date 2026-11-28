@@ -329,7 +329,26 @@ namespace recruitment_website.Services
                 return false;
             }
 
-            var criteria = model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>();
+            var selectedIds = model.SelectedSkillIds ?? new List<int>();
+            var submittedCriteria = model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>();
+            // Keep posting resilient when the browser does not run job.js: every selected skill gets defaults.
+            var criteria = submittedCriteria.Where(item => item != null).ToList();
+            var criteriaIds = new HashSet<int>(criteria.Select(item => item.SkillId));
+            foreach (var skillId in selectedIds.Distinct())
+            {
+                if (!criteriaIds.Contains(skillId))
+                {
+                    criteria.Add(new JobSkillCriteriaViewModel
+                    {
+                        SkillId = skillId,
+                        Importance = SkillImportance.Required,
+                        Weight = 5,
+                        MinProficiency = 1,
+                        MinYears = 0
+                    });
+                }
+            }
+            model.SkillCriteria = criteria;
             if (criteria.Any(item => item == null))
             {
                 error = "Danh sách tiêu chí kỹ năng không hợp lệ.";
@@ -352,7 +371,6 @@ namespace recruitment_website.Services
                 return false;
             }
 
-            var selectedIds = model.SelectedSkillIds ?? new List<int>();
             if (selectedIds.Distinct().Count() != selectedIds.Count
                 || !selectedIds.OrderBy(id => id).SequenceEqual(ids.OrderBy(id => id)))
             {

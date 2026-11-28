@@ -273,6 +273,60 @@ namespace recruitment_website.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public ActionResult Jobs(string status, string keyword, int page = 1)
+        {
+            var allowedStatuses = new[] { JobStatus.Published, JobStatus.Paused, JobStatus.Closed, JobStatus.Pending };
+            IQueryable<jobs> query = _db.jobs.AsNoTracking().Where(j => allowedStatuses.Contains(j.status));
+            if (allowedStatuses.Contains(status)) query = query.Where(j => j.status == status);
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                keyword = keyword.Trim();
+                query = query.Where(j => j.title.Contains(keyword) || j.companies.name.Contains(keyword));
+            }
+
+            int total = query.Count();
+            int totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+            int currentPage = Math.Min(Math.Max(1, page), totalPages);
+            return View(new AdminJobsViewModel
+            {
+                Status = status,
+                Keyword = keyword,
+                Page = currentPage,
+                TotalPages = totalPages,
+                TotalItems = total,
+                Jobs = query.OrderByDescending(j => j.created_at).ThenByDescending(j => j.id)
+                    .Skip((currentPage - 1) * PageSize).Take(PageSize)
+                    .Select(j => new AdminJobItemViewModel
+                    {
+                        Id = j.id,
+                        Title = j.title,
+                        CompanyName = j.companies.name,
+                        CreatedAt = j.created_at,
+                        ApplicationCount = j.applications.Count(),
+                        Status = j.status
+                    }).ToList()
+            });
+        }
+
+        [HttpPost, AuthorizeRole(UserRole.Admin), ValidateAntiForgeryToken]
+        public ActionResult CloseJob(long id)
+        {
+            var job = _db.jobs.Find(id);
+            if (job == null) return HttpNotFound();
+            if (job.status != JobStatus.Published && job.status != JobStatus.Paused)
+            {
+                TempData["Error"] = "Chỉ có thể đóng tin đang tuyển hoặc tạm dừng.";
+                return RedirectToAction("Jobs");
+            }
+
+            job.status = JobStatus.Closed;
+            job.updated_at = DateTime.Now;
+            _db.SaveChanges();
+            TempData["Success"] = "Đã đóng tin tuyển dụng.";
+            return RedirectToAction("Jobs");
+        }
+
         [HttpPost, ValidateAntiForgeryToken]
         public ActionResult ApproveJob(long id)
         {

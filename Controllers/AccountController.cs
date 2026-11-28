@@ -46,11 +46,20 @@ namespace recruitment_website.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        [HttpGet]
+        [ActionName("Logout")]
+        public ActionResult LogoutGet()
+        {
+            return RedirectToAction("Index", "Home");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult Logout()
         {
             Session.Clear();
             Session.Abandon();
-            return RedirectToAction("Login");
+            return RedirectToAction("Index", "Home");
         }
 
         private string GetFullName(users user)
