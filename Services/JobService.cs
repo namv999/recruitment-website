@@ -390,6 +390,9 @@ namespace recruitment_website.Services
                 .FirstOrDefault();
         }
 
+        /// <summary>
+        /// Shared public-job filter for MVC pages and the session-independent Web API.
+        /// </summary>
         public IQueryable<jobs> PublicJobsQuery(DateTime now)
         {
             return _db.jobs.AsNoTracking().Where(job => job.status == JobStatus.Published

@@ -162,6 +162,8 @@
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\AdminController.cs" />
     <Compile Include="Controllers\ApplicationController.cs" />
+    <Compile Include="Controllers\Api\CompaniesApiController.cs" />
+    <Compile Include="Controllers\Api\JobsApiController.cs" />
     <Compile Include="Controllers\BaseController.cs" />
     <Compile Include="Controllers\CandidateController.cs" />
     <Compile Include="Controllers\CompanyController.cs" />
@@ -202,6 +204,9 @@
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="DAL\job_skills.cs">
+      <DependentUpon>RecruitmentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="DAL\news_articles.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="DAL\RecruitmentModel.Context.cs">
@@ -245,6 +250,11 @@
     <Compile Include="Models\Application\ApplicationApplyViewModel.cs" />
     <Compile Include="Models\Application\ApplicationEmployerViewModels.cs" />
     <Compile Include="Models\Application\MatchResult.cs" />
+    <Compile Include="Models\Api\CompanyDetailDto.cs" />
+    <Compile Include="Models\Api\CompanyListItemDto.cs" />
+    <Compile Include="Models\Api\JobDetailDto.cs" />
+    <Compile Include="Models\Api\JobListItemDto.cs" />
+    <Compile Include="Models\Api\PagedResultDto.cs" />
     <Compile Include="Models\Admin\AdminViewModels.cs" />
     <Compile Include="Models\Application\ApplicationListViewModels.cs" />
     <Compile Include="Models\Candidate\CandidateEditViewModel.cs" />
@@ -289,6 +299,7 @@
     <Compile Include="Services\MatchingService.cs" />
     <Compile Include="Services\CompanyLogoStorage.cs" />
     <Compile Include="Services\JobService.cs" />
+    <Compile Include="Services\PublicApiService.cs" />
     <Compile Include="Services\SlugHelper.cs" />
     <Compile Include="Services\StatusChangeResult.cs" />
   </ItemGroup>
@@ -418,6 +429,7 @@
     <Content Include="Views\Admin\Categories.cshtml" />
     <Content Include="Views\Admin\PendingJobs.cshtml" />
     <Content Include="Views\Admin\Jobs.cshtml" />
+    <Content Include="docs\API.md" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
