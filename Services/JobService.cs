@@ -5,6 +5,7 @@ using System.Linq;
 using System.Web.Mvc;
 using recruitment_website.Constants;
 using recruitment_website.DAL;
+using recruitment_website.Models.Company;
 using recruitment_website.Models.Job;
 using recruitment_website.Models.Shared;
 
@@ -233,6 +234,19 @@ namespace recruitment_website.Services
                 .ToList();
 
             var company = job.companies;
+            var companyContact = _db.company_members.AsNoTracking()
+                .Where(m => m.company_id == job.company_id
+                    && (m.member_role == CompanyMemberRole.Owner || m.member_role == CompanyMemberRole.Recruiter))
+                .OrderBy(m => m.user_id == job.posted_by ? 0 : 1)
+                .ThenBy(m => m.member_role == CompanyMemberRole.Owner ? 0 : 1)
+                .ThenBy(m => m.user_id)
+                .Select(m => new CompanyContactViewModel
+                {
+                    FullName = m.full_name,
+                    Position = m.position,
+                    Phone = m.phone
+                })
+                .FirstOrDefault();
 
             // ---- Trạng thái của ứng viên đang xem (module C) ----
             bool isCandidate = currentUserRole == UserRole.Candidate && currentUserId.HasValue;
@@ -294,8 +308,10 @@ namespace recruitment_website.Services
                 CompanySize = company.company_size,
                 CompanyCity = company.city,
                 CompanyWebsite = company.website,
+                CompanyAddress = company.address,
                 CompanyDescription = company.description,
                 CompanyIsVerified = company.is_verified,
+                CompanyContact = companyContact,
                 IsOwner = isOwner,
                 IsLoggedIn = currentUserId.HasValue,
                 IsCandidate = isCandidate,

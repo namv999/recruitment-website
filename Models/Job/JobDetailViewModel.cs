@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using recruitment_website.Constants;
+using recruitment_website.Models.Company;
 
 namespace recruitment_website.Models.Job
 {
@@ -59,8 +60,10 @@ namespace recruitment_website.Models.Job
         public string CompanySize { get; set; }
         public string CompanyCity { get; set; }
         public string CompanyWebsite { get; set; }
+        public string CompanyAddress { get; set; }
         public string CompanyDescription { get; set; }
         public bool CompanyIsVerified { get; set; }
+        public CompanyContactViewModel CompanyContact { get; set; }
 
         // ---- Quyền xem ----
         /// <summary>True nếu người đang xem thuộc công ty đăng tin (được sửa / tạm dừng / đóng).</summary>
@@ -116,14 +119,7 @@ namespace recruitment_website.Models.Job
         /// <summary>Chỉ trả về link http/https hợp lệ (chặn javascript: ...), null nếu không dùng được.</summary>
         public string CompanyWebsiteUrl
         {
-            get
-            {
-                if (string.IsNullOrWhiteSpace(CompanyWebsite)) return null;
-                string w = CompanyWebsite.Trim();
-                if (w.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || w.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return w;
-                if (w.Contains(":")) return null;
-                return "https://" + w;
-            }
+            get { return CompanyContactViewModel.SafeWebsiteUrl(CompanyWebsite); }
         }
     }
 }
