@@ -108,6 +108,12 @@ namespace recruitment_website.Controllers
             var model = _jobService.GetForEdit(id, CurrentUserId.Value);
             if (model == null) return HttpNotFound(); // không tồn tại hoặc không thuộc công ty của bạn
 
+            if (model.ClosedByAdmin)
+            {
+                TempData["Error"] = "Tin đã bị quản trị viên đóng, vui lòng liên hệ Admin";
+                return RedirectToAction("MyJobs");
+            }
+
             if (!JobStatus.IsEditable(model.CurrentStatus))
             {
                 TempData["Error"] = "Tin đã đóng hoặc hết hạn nên không thể chỉnh sửa.";
@@ -129,6 +135,12 @@ namespace recruitment_website.Controllers
             var current = _jobService.GetForEdit(model.Id, userId);
             if (current == null) return HttpNotFound();
 
+            if (current.ClosedByAdmin)
+            {
+                TempData["Error"] = "Tin đã bị quản trị viên đóng, vui lòng liên hệ Admin";
+                return RedirectToAction("MyJobs");
+            }
+
             if (!JobStatus.IsEditable(current.CurrentStatus))
             {
                 TempData["Error"] = "Tin đã đóng hoặc hết hạn nên không thể chỉnh sửa.";
@@ -137,6 +149,8 @@ namespace recruitment_website.Controllers
 
             model.CurrentStatus = current.CurrentStatus;
             model.WillBeReviewedAgain = current.WillBeReviewedAgain;
+            model.RejectReason = current.RejectReason;
+            model.ClosedByAdmin = current.ClosedByAdmin;
 
             if (model.CategoryId.HasValue && !_jobService.CategoryExists(model.CategoryId.Value))
                 ModelState.AddModelError("CategoryId", "Ngành nghề không tồn tại.");
@@ -214,6 +228,10 @@ namespace recruitment_website.Controllers
 
                 case StatusChangeResult.InvalidState:
                     TempData["Error"] = "Không thể thực hiện thao tác này với trạng thái hiện tại của tin.";
+                    break;
+
+                case StatusChangeResult.AdminClosed:
+                    TempData["Error"] = "Tin đã bị quản trị viên đóng, vui lòng liên hệ Admin";
                     break;
 
                 default:

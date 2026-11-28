@@ -15,13 +15,15 @@ namespace recruitment_website.Models.Job
         public DateTime CreatedAt { get; set; }
         public DateTime? PublishedAt { get; set; }
         public DateTime? ExpiresAt { get; set; }
+        public string RejectReason { get; set; }
+        public bool ClosedByAdmin { get; set; }
 
         public string StatusLabel { get { return JobStatus.Label(Status); } }
 
         // Quyết định nút nào hiện ở View (View không tự so sánh chuỗi trạng thái)
-        public bool CanResume { get { return Status == JobStatus.Paused; } }
-        public bool CanPause { get { return Status == JobStatus.Published; } }
-        public bool CanClose { get { return Status == JobStatus.Published || Status == JobStatus.Paused || Status == JobStatus.Pending; } }
-        public bool CanEdit { get { return JobStatus.IsEditable(Status); } }
+        public bool CanResume { get { return !ClosedByAdmin && Status == JobStatus.Paused; } }
+        public bool CanPause { get { return !ClosedByAdmin && Status == JobStatus.Published; } }
+        public bool CanClose { get { return !ClosedByAdmin && (Status == JobStatus.Published || Status == JobStatus.Paused || Status == JobStatus.Pending); } }
+        public bool CanEdit { get { return !ClosedByAdmin && JobStatus.IsEditable(Status); } }
     }
 }

@@ -12,6 +12,10 @@ namespace recruitment_website.Models.Job
         /// <summary>True nếu lưu thay đổi sẽ đưa tin về trạng thái chờ duyệt lại (để View hiện cảnh báo).</summary>
         public bool WillBeReviewedAgain { get; set; }
 
+        public string RejectReason { get; set; }
+
+        public bool ClosedByAdmin { get; set; }
+
         public string CurrentStatusLabel { get { return JobStatus.Label(CurrentStatus); } }
     }
 }

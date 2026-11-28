@@ -103,6 +103,23 @@
                                                 <i class="bi bi-check-circle-fill me-1"></i>Duyệt tin
                                             </button>
                                         }
+
+                                        <button class="btn btn-sm btn-outline-danger" type="button"
+                                                data-bs-toggle="collapse" data-bs-target="#reject-job-@job.Id"
+                                                aria-expanded="false" aria-controls="reject-job-@job.Id">
+                                            Từ chối
+                                        </button>
+                                    </div>
+                                    <div class="collapse mt-2 text-start" id="reject-job-@job.Id">
+                                        @using (Html.BeginForm("RejectJob", "Admin", FormMethod.Post, new { @class = "border rounded p-2 bg-light" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@job.Id" />
+                                            <label class="form-label small" for="reject-reason-@job.Id">Lý do từ chối (10–500 ký tự)</label>
+                                            <textarea class="form-control form-control-sm mb-2" id="reject-reason-@job.Id"
+                                                      name="reason" rows="3" minlength="10" maxlength="500" required></textarea>
+                                            <button type="submit" class="btn btn-sm btn-danger">Xác nhận từ chối</button>
+                                        }
                                     </div>
                                 </td>
                             </tr>

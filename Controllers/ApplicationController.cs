@@ -552,7 +552,9 @@ namespace recruitment_website.Controllers
         {
             return job != null
                 && job.status == JobStatus.Published
-                && (!job.expires_at.HasValue || job.expires_at.Value > DateTime.Now);
+                && (!job.expires_at.HasValue || job.expires_at.Value > DateTime.Now)
+                && !job.closed_by_admin
+                && (job.reject_reason == null || job.reject_reason == string.Empty);
         }
 
         private static List<string> MissingProfileFields(candidates c)

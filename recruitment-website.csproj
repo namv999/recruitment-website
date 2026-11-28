@@ -282,6 +282,7 @@
     <Compile Include="Services\IJobService.cs" />
     <Compile Include="Services\IApplicationService.cs" />
     <Compile Include="Services\ApplicationService.cs" />
+    <Compile Include="Services\AdminJobService.cs" />
     <Compile Include="Services\IHomeService.cs" />
     <Compile Include="Services\HomeService.cs" />
     <Compile Include="Services\IMatchingService.cs" />

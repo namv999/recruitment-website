@@ -5,6 +5,7 @@ namespace recruitment_website.Services
     {
         Success,
         NotFound,      // tin không tồn tại hoặc không thuộc công ty của người thao tác
-        InvalidState   // trạng thái hiện tại không cho phép thao tác này
+        InvalidState,  // trạng thái hiện tại không cho phép thao tác này
+        AdminClosed    // tin đã bị Admin đóng
     }
 }

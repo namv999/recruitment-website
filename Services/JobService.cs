@@ -42,10 +42,7 @@ namespace recruitment_website.Services
 
             // 1. Query gốc: chỉ tin đang công khai và chưa hết hạn
             var now = DateTime.Now;
-            IQueryable<jobs> query = _db.jobs
-                .AsNoTracking()
-                .Where(j => j.status == JobStatus.Published
-                         && (j.expires_at == null || j.expires_at >= now));
+            IQueryable<jobs> query = PublicJobsQuery(now);
 
             // 2. Nối điều kiện lọc — chỉ nối khi có giá trị
             if (!string.IsNullOrEmpty(model.Keyword))
@@ -271,8 +268,7 @@ namespace recruitment_website.Services
                 && _db.company_members.Any(m => m.company_id == job.company_id && m.user_id == currentUserId.Value);
             bool isAdmin = currentUserRole == UserRole.Admin;
 
-            bool isPublic = job.status == JobStatus.Published
-                && (job.expires_at == null || job.expires_at >= DateTime.Now);
+            bool isPublic = IsPublicJob(job, DateTime.Now);
 
             // Tin chưa công khai (draft/pending/paused/closed/expired): chỉ chủ tin hoặc Admin xem được
             if (!isPublic && !isOwner && !isAdmin) return null;
@@ -392,6 +388,22 @@ namespace recruitment_website.Services
                 .Where(m => m.user_id == userId && m.member_role != CompanyMemberRole.Viewer)
                 .Select(m => (long?)m.company_id)
                 .FirstOrDefault();
+        }
+
+        public IQueryable<jobs> PublicJobsQuery(DateTime now)
+        {
+            return _db.jobs.AsNoTracking().Where(job => job.status == JobStatus.Published
+                && (job.expires_at == null || job.expires_at >= now)
+                && !job.closed_by_admin
+                && (job.reject_reason == null || job.reject_reason == string.Empty));
+        }
+
+        public static bool IsPublicJob(jobs job, DateTime now)
+        {
+            return job != null && job.status == JobStatus.Published
+                && (!job.expires_at.HasValue || job.expires_at.Value >= now)
+                && !job.closed_by_admin
+                && (job.reject_reason == null || job.reject_reason == string.Empty);
         }
 
         public bool CategoryExists(int categoryId)
@@ -563,6 +575,8 @@ namespace recruitment_website.Services
                 Id = job.id,
                 CurrentStatus = job.status,
                 WillBeReviewedAgain = NeedsReapproval(job.status),
+                RejectReason = job.reject_reason,
+                ClosedByAdmin = job.closed_by_admin,
                 CategoryId = job.category_id,
                 Title = job.title,
                 Description = job.description,
@@ -602,12 +616,20 @@ namespace recruitment_website.Services
                 .Include(j => j.job_skills)
                 .FirstOrDefault(j => j.id == model.Id);
 
-            if (job == null) return null;
+            if (job == null || job.closed_by_admin) return null;
             if (!JobStatus.IsEditable(job.status)) return null;
 
+            bool wasRejected = job.status == JobStatus.Draft && !string.IsNullOrWhiteSpace(job.reject_reason);
             ApplyFormFields(job, model); // slug giữ nguyên để link cũ không hỏng
 
-            if (NeedsReapproval(job.status))
+            if (wasRejected)
+            {
+                job.status = JobStatus.Pending;
+                job.reject_reason = null;
+                job.rejected_at = null;
+                job.published_at = null;
+            }
+            else if (NeedsReapproval(job.status))
             {
                 job.status = JobStatus.Pending;
                 job.published_at = null;
@@ -657,7 +679,9 @@ namespace recruitment_website.Services
                     ApplicationCount = j.applications.Count(),
                     j.created_at,
                     j.published_at,
-                    j.expires_at
+                    j.expires_at,
+                    j.reject_reason,
+                    j.closed_by_admin
                 })
                 .ToList();
 
@@ -671,7 +695,9 @@ namespace recruitment_website.Services
                 ApplicationCount = r.ApplicationCount,
                 CreatedAt = r.created_at,
                 PublishedAt = r.published_at,
-                ExpiresAt = r.expires_at
+                ExpiresAt = r.expires_at,
+                RejectReason = r.reject_reason,
+                ClosedByAdmin = r.closed_by_admin
             }).ToList();
         }
 
@@ -696,9 +722,11 @@ namespace recruitment_website.Services
         {
             var job = ManageableJobs(userId).FirstOrDefault(j => j.id == id);
             if (job == null) return StatusChangeResult.NotFound;
+            if (job.closed_by_admin) return StatusChangeResult.AdminClosed;
             if (!allowedFrom.Contains(job.status)) return StatusChangeResult.InvalidState;
 
             job.status = newStatus;
+            if (newStatus == JobStatus.Closed) job.closed_by_admin = false;
             job.updated_at = DateTime.Now;
             _db.SaveChanges();
 
@@ -818,6 +846,8 @@ namespace recruitment_website.Services
                 .AsNoTracking()
                 .Where(j => j.status == JobStatus.Published
                          && (j.expires_at == null || j.expires_at >= now)
+                         && !j.closed_by_admin
+                         && (j.reject_reason == null || j.reject_reason == string.Empty)
                          && j.city != null && j.city != "")
                 .Select(j => j.city)
                 .Distinct()
