@@ -257,6 +257,7 @@
     <Compile Include="Models\Company\CompanyIndexViewModel.cs" />
     <Compile Include="Models\Company\CompanyJobItemViewModel.cs" />
     <Compile Include="Models\Company\CompanyListItemViewModel.cs" />
+    <Compile Include="Models\Company\CompanyContactViewModel.cs" />
     <Compile Include="Models\Company\CompanyProfileViewModel.cs" />
     <Compile Include="Models\Home\HomePageViewModel.cs" />
     <Compile Include="Models\LoginViewModel.cs" />

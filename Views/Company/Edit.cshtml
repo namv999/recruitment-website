@@ -195,6 +195,25 @@
                     </div>
                 </div>
 
+                <div class="bento-card p-4 mb-4">
+                    <h2 class="h5 fw-bold mb-3">Người liên hệ tuyển dụng</h2>
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.MemberFullName, new { @class = "form-label fw-semibold" })
+                        @Html.TextBoxFor(m => m.MemberFullName, new { @class = "form-control", maxlength = "150", autocomplete = "name" })
+                        @Html.ValidationMessageFor(m => m.MemberFullName, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.MemberPosition, new { @class = "form-label fw-semibold" })
+                        @Html.TextBoxFor(m => m.MemberPosition, new { @class = "form-control", maxlength = "100", placeholder = "Ví dụ: Chuyên viên tuyển dụng" })
+                        @Html.ValidationMessageFor(m => m.MemberPosition, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+                    <div class="mb-0">
+                        @Html.LabelFor(m => m.MemberPhone, new { @class = "form-label fw-semibold" })
+                        @Html.TextBoxFor(m => m.MemberPhone, new { @class = "form-control", maxlength = "20", type = "tel", autocomplete = "tel", placeholder = "Ví dụ: +84901234567" })
+                        @Html.ValidationMessageFor(m => m.MemberPhone, "", new { @class = "text-danger small d-block mt-1" })
+                    </div>
+                </div>
+
                 <!-- Description -->
                 <div class="bento-card p-4 mb-4">
                     <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">

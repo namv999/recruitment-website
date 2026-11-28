@@ -12,6 +12,8 @@ namespace recruitment_website.Models.Company
         public string CompanySizeText { get; set; }
         public string Address { get; set; }
         public string City { get; set; }
+        public CompanyContactViewModel Contact { get; set; }
+        public string WebsiteUrl { get { return CompanyContactViewModel.SafeWebsiteUrl(Website); } }
         public string Description { get; set; }
         public bool IsVerified { get; set; }
         public bool CanEdit { get; set; }

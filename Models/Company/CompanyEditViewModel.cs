@@ -36,6 +36,19 @@ namespace recruitment_website.Models.Company
         [Display(Name = "Giới thiệu công ty")]
         public string Description { get; set; }
 
+        [StringLength(150, ErrorMessage = "Họ tên tối đa 150 ký tự")]
+        [Display(Name = "Họ và tên")]
+        public string MemberFullName { get; set; }
+
+        [StringLength(100, ErrorMessage = "Chức vụ tối đa 100 ký tự")]
+        [Display(Name = "Chức vụ")]
+        public string MemberPosition { get; set; }
+
+        [StringLength(20, ErrorMessage = "Số điện thoại tối đa 20 ký tự")]
+        [RegularExpression(@"^\+?[0-9]{9,11}$", ErrorMessage = "Số điện thoại phải có 9–11 chữ số, có thể bắt đầu bằng dấu +.")]
+        [Display(Name = "Số điện thoại")]
+        public string MemberPhone { get; set; }
+
         public bool RemoveLogo { get; set; }
         public string CurrentLogoUrl { get; set; }
         public bool TaxCodeLocked { get; set; }

@@ -227,20 +227,53 @@
                     {
                         <div class="job-overview-row"><dt>Quy mô</dt><dd>@Model.CompanySize nhân viên</dd></div>
                     }
-                    @if (!string.IsNullOrWhiteSpace(Model.CompanyCity))
-                    {
-                        <div class="job-overview-row"><dt>Địa điểm</dt><dd>@Model.CompanyCity</dd></div>
-                    }
-                    @if (Model.CompanyWebsiteUrl != null)
-                    {
-                        <div class="job-overview-row"><dt>Website</dt><dd><a href="@Model.CompanyWebsiteUrl" target="_blank" rel="noopener noreferrer">Truy cập</a></dd></div>
-                    }
                 </dl>
                 @if (!string.IsNullOrWhiteSpace(Model.CompanyDescription))
                 {
                     <p class="job-text-block small mt-3">@Model.CompanyDescription</p>
                 }
             </div>
+
+            @if ((Model.CompanyContact != null && (!string.IsNullOrWhiteSpace(Model.CompanyContact.FullName)
+                || !string.IsNullOrWhiteSpace(Model.CompanyContact.Position)
+                || !string.IsNullOrWhiteSpace(Model.CompanyContact.Phone)))
+                || Model.CompanyWebsiteUrl != null
+                || !string.IsNullOrWhiteSpace(Model.CompanyAddress)
+                || !string.IsNullOrWhiteSpace(Model.CompanyCity))
+            {
+                <div class="bento-card p-4 mt-4">
+                    <h2 class="job-section-title">Liên hệ tuyển dụng</h2>
+                    <dl class="job-overview-list mb-0">
+                    @if (Model.CompanyContact != null && !string.IsNullOrWhiteSpace(Model.CompanyContact.FullName))
+                    {
+                        <div class="job-overview-row"><dt>Người liên hệ</dt><dd>@Model.CompanyContact.FullName</dd></div>
+                    }
+                    @if (Model.CompanyContact != null && !string.IsNullOrWhiteSpace(Model.CompanyContact.Position))
+                    {
+                        <div class="job-overview-row"><dt>Chức vụ</dt><dd>@Model.CompanyContact.Position</dd></div>
+                    }
+                    @if (Model.CompanyContact != null && !string.IsNullOrWhiteSpace(Model.CompanyContact.Phone))
+                    {
+                        <div class="job-overview-row"><dt>Điện thoại</dt><dd><a href="tel:@Model.CompanyContact.Phone">@Model.CompanyContact.Phone</a></dd></div>
+                    }
+                    @if (Model.CompanyWebsiteUrl != null)
+                    {
+                        <div class="job-overview-row"><dt>Website</dt><dd><a href="@Model.CompanyWebsiteUrl" target="_blank" rel="noopener noreferrer">@Model.CompanyWebsiteUrl</a></dd></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.CompanyAddress) || !string.IsNullOrWhiteSpace(Model.CompanyCity))
+                    {
+                        <div class="job-overview-row">
+                            <dt>Địa chỉ</dt>
+                            <dd>
+                                @if (!string.IsNullOrWhiteSpace(Model.CompanyAddress)) { @Model.CompanyAddress }
+                                @if (!string.IsNullOrWhiteSpace(Model.CompanyAddress) && !string.IsNullOrWhiteSpace(Model.CompanyCity)) { <span>, </span> }
+                                @if (!string.IsNullOrWhiteSpace(Model.CompanyCity)) { @Model.CompanyCity }
+                            </dd>
+                        </div>
+                    }
+                    </dl>
+                </div>
+            }
         </aside>
     </div>
 </div>

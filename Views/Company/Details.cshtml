@@ -214,91 +214,70 @@
 
         <!-- Right: Overview & Contact Info -->
         <div class="col-lg-4">
-            <div class="bento-card p-4">
+            @if ((Model.Contact != null && (!string.IsNullOrWhiteSpace(Model.Contact.FullName)
+                || !string.IsNullOrWhiteSpace(Model.Contact.Position)
+                || !string.IsNullOrWhiteSpace(Model.Contact.Phone)))
+                || Model.WebsiteUrl != null
+                || !string.IsNullOrWhiteSpace(Model.Address)
+                || !string.IsNullOrWhiteSpace(Model.City))
+            {
+                <div class="bento-card p-4 mb-4">
                 <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="12" y1="16" x2="12" y2="12"></line>
                         <line x1="12" y1="8" x2="12.01" y2="8"></line>
                     </svg>
-                    Thông tin liên hệ
+                    Liên hệ tuyển dụng
                 </h2>
 
-                <div class="company-info-row">
-                    <div class="company-info-label">Website</div>
-                    <div class="company-info-value">
-                        @if (!string.IsNullOrWhiteSpace(Model.Website))
-                        {
-                            var hasHttp = Model.Website.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                                       || Model.Website.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-                            if (hasHttp)
-                            {
-                                <a href="@Model.Website" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none">
-                                    @Model.Website
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ms-1" aria-hidden="true">
-                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                        <polyline points="15 3 21 3 21 9"></polyline>
-                                        <line x1="10" y1="14" x2="21" y2="3"></line>
-                                    </svg>
-                                </a>
-                            }
-                            else
-                            {
-                                <span>@Model.Website</span>
-                            }
-                        }
-                        else
-                        {
-                            <span class="text-muted">Chưa cập nhật</span>
-                        }
-                    </div>
+                    @if (Model.Contact != null && !string.IsNullOrWhiteSpace(Model.Contact.FullName))
+                    {
+                        <div class="company-info-row"><div class="company-info-label">Người liên hệ</div><div class="company-info-value">@Model.Contact.FullName</div></div>
+                    }
+                    @if (Model.Contact != null && !string.IsNullOrWhiteSpace(Model.Contact.Position))
+                    {
+                        <div class="company-info-row"><div class="company-info-label">Chức vụ</div><div class="company-info-value">@Model.Contact.Position</div></div>
+                    }
+                    @if (Model.Contact != null && !string.IsNullOrWhiteSpace(Model.Contact.Phone))
+                    {
+                        <div class="company-info-row"><div class="company-info-label">Điện thoại</div><div class="company-info-value"><a href="tel:@Model.Contact.Phone">@Model.Contact.Phone</a></div></div>
+                    }
+                    @if (Model.WebsiteUrl != null)
+                    {
+                        <div class="company-info-row"><div class="company-info-label">Website</div><div class="company-info-value"><a href="@Model.WebsiteUrl" target="_blank" rel="noopener noreferrer">@Model.WebsiteUrl</a></div></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Address) || !string.IsNullOrWhiteSpace(Model.City))
+                    {
+                        <div class="company-info-row">
+                            <div class="company-info-label">Địa chỉ</div>
+                            <div class="company-info-value">
+                                @if (!string.IsNullOrWhiteSpace(Model.Address)) { @Model.Address }
+                                @if (!string.IsNullOrWhiteSpace(Model.Address) && !string.IsNullOrWhiteSpace(Model.City)) { <span>, </span> }
+                                @if (!string.IsNullOrWhiteSpace(Model.City)) { @Model.City }
+                            </div>
+                        </div>
+                    }
                 </div>
+            }
 
-                <div class="company-info-row">
-                    <div class="company-info-label">Lĩnh vực</div>
-                    <div class="company-info-value">
-                        @(!string.IsNullOrWhiteSpace(Model.Industry) ? Model.Industry : "Chưa cập nhật")
-                    </div>
-                </div>
-
-                <div class="company-info-row">
-                    <div class="company-info-label">Quy mô</div>
-                    <div class="company-info-value">
-                        @(!string.IsNullOrWhiteSpace(Model.CompanySizeText) ? Model.CompanySizeText : "Chưa cập nhật")
-                    </div>
-                </div>
-
-                <div class="company-info-row">
-                    <div class="company-info-label">Khu vực</div>
-                    <div class="company-info-value">
-                        @(!string.IsNullOrWhiteSpace(Model.City) ? Model.City : "Chưa cập nhật")
-                    </div>
-                </div>
-
-                <div class="company-info-row">
-                    <div class="company-info-label">Địa chỉ</div>
-                    <div class="company-info-value">
-                        @(!string.IsNullOrWhiteSpace(Model.Address) ? Model.Address : "Chưa cập nhật")
-                    </div>
-                </div>
-
+            <div class="bento-card p-4">
+                <h2 class="h5 fw-bold mb-3">Thông tin công ty</h2>
+                @if (!string.IsNullOrWhiteSpace(Model.Industry))
+                {
+                    <div class="company-info-row"><div class="company-info-label">Lĩnh vực</div><div class="company-info-value">@Model.Industry</div></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.CompanySizeText))
+                {
+                    <div class="company-info-row"><div class="company-info-label">Quy mô</div><div class="company-info-value">@Model.CompanySizeText</div></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.City))
+                {
+                    <div class="company-info-row"><div class="company-info-label">Khu vực</div><div class="company-info-value">@Model.City</div></div>
+                }
                 <div class="company-info-row">
                     <div class="company-info-label">Xác minh</div>
-                    <div class="company-info-value">
-                        @if (Model.IsVerified)
-                        {
-                            <span class="text-success fw-semibold">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                Doanh nghiệp đã xác minh
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="text-muted">Chưa xác minh</span>
-                        }
-                    </div>
+                    <div class="company-info-value">@(Model.IsVerified ? "Doanh nghiệp đã xác minh" : "Chưa xác minh")</div>
                 </div>
             </div>
         </div>

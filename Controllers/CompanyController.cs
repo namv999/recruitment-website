@@ -67,7 +67,7 @@ namespace recruitment_website.Controllers
         [AllowAnonymous]
         public ActionResult Details(long id)
         {
-            var c = _db.companies.FirstOrDefault(x => x.id == id);
+            var c = _db.companies.AsNoTracking().FirstOrDefault(x => x.id == id);
             if (c == null) return HttpNotFound();
 
             var now = DateTime.Now;
@@ -105,6 +105,7 @@ namespace recruitment_website.Controllers
                 CompanySizeText = SizeText(c.company_size),
                 Address = c.address,
                 City = c.city,
+                Contact = GetPublicContact(id),
                 Description = c.description,
                 IsVerified = c.is_verified,
                 CanEdit = canEdit,
@@ -168,7 +169,10 @@ namespace recruitment_website.Controllers
                 CompanySize = company.company_size,
                 City = company.city,
                 Address = company.address,
-                Description = company.description
+                Description = company.description,
+                MemberFullName = membership.full_name,
+                MemberPosition = membership.position,
+                MemberPhone = membership.phone
             };
             FillReadOnlyParts(vm, company);
             return View(vm);
@@ -218,6 +222,9 @@ namespace recruitment_website.Controllers
             company.city = NullIfEmpty(model.City);
             company.address = NullIfEmpty(model.Address);
             company.description = NullIfEmpty(model.Description);
+            membership.full_name = (model.MemberFullName ?? "").Trim();
+            membership.position = NullIfEmpty(model.MemberPosition);
+            membership.phone = NullIfEmpty(model.MemberPhone);
             if (newLogo != null) company.logo_url = newLogo;
             else if (model.RemoveLogo) company.logo_url = null;
             company.updated_at = DateTime.Now;
@@ -245,6 +252,24 @@ namespace recruitment_website.Controllers
                 .Include(x => x.companies)
                 .Where(x => x.user_id == userId)
                 .OrderBy(x => x.company_id)
+                .FirstOrDefault();
+        }
+
+        private CompanyContactViewModel GetPublicContact(long companyId)
+        {
+            return _db.company_members.AsNoTracking()
+                .Where(m => m.company_id == companyId
+                    && (m.member_role == CompanyMemberRole.Owner || m.member_role == CompanyMemberRole.Recruiter))
+                .OrderBy(m => string.IsNullOrEmpty(m.phone) ? 1 : 0)
+                .ThenBy(m => string.IsNullOrEmpty(m.position) ? 1 : 0)
+                .ThenBy(m => m.member_role == CompanyMemberRole.Owner ? 0 : 1)
+                .ThenBy(m => m.user_id)
+                .Select(m => new CompanyContactViewModel
+                {
+                    FullName = m.full_name,
+                    Position = m.position,
+                    Phone = m.phone
+                })
                 .FirstOrDefault();
         }
 
