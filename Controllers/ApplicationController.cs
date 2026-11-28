@@ -10,12 +10,19 @@ using recruitment_website.DAL;
 using recruitment_website.Filters;
 using recruitment_website.Models.Application;
 using recruitment_website.Models.Candidate;
+using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
 {
     public class ApplicationController : BaseController
     {
         private readonly recruitment_dbEntities _db = new recruitment_dbEntities();
+        private readonly IApplicationService _applicationService;
+
+        public ApplicationController()
+        {
+            _applicationService = new ApplicationService(_db);
+        }
 
         private static readonly string[] AllStatuses =
         {
@@ -207,14 +214,11 @@ namespace recruitment_website.Controllers
             var app = _db.applications.FirstOrDefault(a => a.id == id && a.candidate_id == candidateId);
             if (app == null) return HttpNotFound();
 
-            if (!ApplicationStatus.CanWithdraw(app.status))
+            if (_applicationService.Withdraw(app, CurrentUserId) == ApplicationStatusChangeResult.InvalidTransition)
             {
                 TempData["Error"] = "Đơn này không thể rút ở trạng thái hiện tại.";
                 return RedirectToAction("Details", new { id });
             }
-
-            ApplyStatus(app, ApplicationStatus.Withdrawn, null);
-            _db.SaveChanges();
 
             TempData["Success"] = "Đã rút đơn ứng tuyển.";
             return RedirectToAction("Index");
@@ -429,17 +433,14 @@ namespace recruitment_website.Controllers
             var app = FindEmployerApplication(id, companyId.Value);
             if (app == null) return HttpNotFound();
 
-            // Luật chuyển trạng thái kiểm tra trên status HIỆN TẠI trong DB, không tin dữ liệu form
-            if (!ApplicationStatus.CanEmployerChange(app.status, newStatus))
+            // Service kiểm tra transition trên status hiện tại trong DB và lưu history cùng application.
+            if (_applicationService.ChangeEmployerStatus(app, newStatus, CurrentUserId)
+                == ApplicationStatusChangeResult.InvalidTransition)
             {
                 TempData["Error"] = "Không thể chuyển từ \"" + ApplicationStatus.Label(app.status)
                                   + "\" sang trạng thái này.";
                 return RedirectToAction("Review", new { id });
             }
-
-            // note = null: ghi chú nội bộ chỉ đi qua SaveNote, tránh rò sang phía ứng viên qua lịch sử
-            ApplyStatus(app, newStatus, null);
-            _db.SaveChanges();
 
             TempData["Success"] = "Đã chuyển hồ sơ sang \"" + ApplicationStatus.Label(newStatus) + "\".";
             return RedirectToAction("Review", new { id });
@@ -475,30 +476,6 @@ namespace recruitment_website.Controllers
         // =====================================================================
         // HELPER DÙNG CHUNG
         // =====================================================================
-
-        /// <summary>
-        /// Đổi trạng thái + chuẩn bị dòng lịch sử. CHƯA gọi SaveChanges: nơi gọi tự SaveChanges
-        /// để đơn và lịch sử lưu cùng 1 lần.
-        /// </summary>
-        private void ApplyStatus(applications app, string newStatus, string note)
-        {
-            var from = app.status; // đọc status cũ TRƯỚC khi gán
-            if (from == newStatus) return;
-
-            var now = DateTime.Now;
-            app.status = newStatus;
-            app.updated_at = now;
-
-            _db.application_status_history.Add(new application_status_history
-            {
-                application_id = app.id,
-                from_status = from,
-                to_status = newStatus,
-                changed_by = CurrentUserId,
-                note = note,
-                changed_at = now
-            });
-        }
 
         // ---- helper phía ứng viên ----
 

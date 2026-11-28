@@ -9,7 +9,7 @@ namespace recruitment_website.Services
         /// Tìm kiếm + lọc tin công khai. Đọc điều kiện từ model, ghi kết quả (Jobs, TotalItems, Page)
         /// và dữ liệu dropdown (CategoryOptions, CityOptions) ngược vào chính model đó.
         /// </summary>
-        void Search(JobSearchViewModel model);
+        void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole);
 
         /// <summary>
         /// Lấy chi tiết 1 tin. Trả về null nếu không tồn tại hoặc người xem không có quyền xem

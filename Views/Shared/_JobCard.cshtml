@@ -41,6 +41,19 @@
         <span class="job-salary-tag">@Model.SalaryText</span>
     </div>
 
+    @if (Model.CanSave)
+    {
+        using (Html.BeginForm("Toggle", "SavedJob", FormMethod.Post, new { @class = "job-card-save-form mb-3" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="jobId" value="@Model.Id" />
+            <input type="hidden" name="returnUrl" value="@Request.Url.PathAndQuery" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary job-card-save-btn" aria-pressed="@Model.IsSaved">
+                @(Model.IsSaved ? "Bỏ lưu tin" : "Lưu tin")
+            </button>
+        }
+    }
+
     @if (Model.SkillNames.Count > 0)
     {
         <div class="d-flex flex-wrap gap-2">

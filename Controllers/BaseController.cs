@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
 
 namespace recruitment_website.Controllers
 {
@@ -13,6 +16,59 @@ namespace recruitment_website.Controllers
     */
     public class BaseController : Controller
     {
+        private const string ActiveUserCheckItemKey = "__RecruitmentActiveUserChecked";
+
+        /// <summary>
+        /// Checks the signed-in user's current database status once per request. Shared by this
+        /// base controller and AuthorizeRoleAttribute so a locked session cannot pass either path.
+        /// </summary>
+        internal static bool EnsureActiveUserSession(ActionExecutingContext filterContext)
+        {
+            var items = filterContext.HttpContext.Items;
+            if (items.Contains(ActiveUserCheckItemKey))
+                return (bool)items[ActiveUserCheckItemKey];
+
+            var session = filterContext.HttpContext.Session;
+            var userId = session["UserId"] as long?;
+            if (!userId.HasValue)
+            {
+                items[ActiveUserCheckItemKey] = true;
+                return true;
+            }
+
+            string status;
+            using (var db = new recruitment_dbEntities())
+            {
+                status = db.users.AsNoTracking()
+                    .Where(user => user.id == userId.Value)
+                    .Select(user => user.status)
+                    .FirstOrDefault();
+            }
+
+            bool isActive = status == UserStatus.Active;
+            if (isActive)
+            {
+                items[ActiveUserCheckItemKey] = true;
+                return true;
+            }
+
+            session.Clear();
+            filterContext.Controller.TempData["Error"] = "Tài khoản đã bị khóa";
+
+            bool isLoginAction =
+                string.Equals(filterContext.ActionDescriptor.ControllerDescriptor.ControllerName, "Account", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(filterContext.ActionDescriptor.ActionName, "Login", StringComparison.OrdinalIgnoreCase);
+            if (isLoginAction)
+            {
+                items[ActiveUserCheckItemKey] = true;
+                return true;
+            }
+
+            items[ActiveUserCheckItemKey] = false;
+            filterContext.Result = new RedirectResult("~/Account/Login");
+            return false;
+        }
+
         protected long? CurrentUserId
         {
             get { return Session["UserId"] as long?; }
@@ -30,6 +86,8 @@ namespace recruitment_website.Controllers
 
         protected override void OnActionExecuting(ActionExecutingContext filterContext)
         {
+            if (!EnsureActiveUserSession(filterContext)) return;
+
             bool allowAnonymous =
                 filterContext.ActionDescriptor.IsDefined(typeof(AllowAnonymousAttribute), true) ||
                 filterContext.ActionDescriptor.ControllerDescriptor.IsDefined(typeof(AllowAnonymousAttribute), true);

@@ -29,6 +29,8 @@ namespace recruitment_website.Models.Job
 
         public DateTime? PublishedAt { get; set; }
         public List<string> SkillNames { get; set; }
+        public bool CanSave { get; set; }
+        public bool IsSaved { get; set; }
 
         public string SalaryText { get { return JobDisplayHelper.Salary(SalaryMin, SalaryMax, Currency); } }
         public string PostedAgo { get { return JobDisplayHelper.PostedAgo(PublishedAt); } }

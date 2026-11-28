@@ -27,7 +27,7 @@ namespace recruitment_website.Controllers
         {
             if (model == null) model = new JobSearchViewModel();
 
-            _jobService.Search(model);
+            _jobService.Search(model, CurrentUserId, CurrentUserRole);
             return View(model);
         }
 
