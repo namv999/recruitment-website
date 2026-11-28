@@ -1,0 +1,23 @@
+@model recruitment_website.Models.Application.MatchResult
+@if (Model == null)
+{
+    <span class="match-badge match-badge-unscored">Chưa tính</span>
+}
+else if (!Model.HasCriteria)
+{
+    <span class="match-badge match-badge-empty">Chưa có tiêu chí</span>
+}
+else if (!Model.Score.HasValue)
+{
+    <span class="match-badge match-badge-unscored">Chưa tính</span>
+}
+else
+{
+    <span class="match-badge">
+        @Model.Score.Value.ToString("0.##")%
+        @if (Model.RequiredMatched.HasValue && Model.RequiredTotal.HasValue)
+        {
+            <span>(@Model.RequiredMatched/@Model.RequiredTotal bắt buộc)</span>
+        }
+    </span>
+}

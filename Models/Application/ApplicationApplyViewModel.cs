@@ -20,6 +20,7 @@ namespace recruitment_website.Models.Application
         public string JobTitle { get; set; }
         public string CompanyName { get; set; }
         public List<CvOptionViewModel> Cvs { get; set; } = new List<CvOptionViewModel>();
+        public bool HasCandidateSkills { get; set; }
 
         [Required(ErrorMessage = "Vui lòng chọn một CV.")]
         [Display(Name = "CV ứng tuyển")]

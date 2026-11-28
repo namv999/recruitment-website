@@ -5,23 +5,29 @@ using System.Data.Entity.Infrastructure;
 using System.IO;
 using System.Linq;
 using System.Web.Mvc;
+using System.Web.Routing;
 using recruitment_website.Constants;
 using recruitment_website.DAL;
 using recruitment_website.Filters;
 using recruitment_website.Models.Application;
 using recruitment_website.Models.Candidate;
+using recruitment_website.Models.Shared;
 using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
 {
     public class ApplicationController : BaseController
     {
+        private const int ApplicationPageSize = 20;
+
         private readonly recruitment_dbEntities _db = new recruitment_dbEntities();
         private readonly IApplicationService _applicationService;
+        private readonly IMatchingService _matchingService;
 
         public ApplicationController()
         {
             _applicationService = new ApplicationService(_db);
+            _matchingService = new MatchingService(_db);
         }
 
         private static readonly string[] AllStatuses =
@@ -90,6 +96,11 @@ namespace recruitment_website.Controllers
                 applied_at = now,
                 updated_at = now
             };
+            var match = _matchingService.Calculate(job.id, candidate.id);
+            app.match_score = match.Score;
+            app.required_matched = match.RequiredMatched.HasValue ? (byte?)match.RequiredMatched.Value : null;
+            app.required_total = match.RequiredTotal.HasValue ? (byte?)match.RequiredTotal.Value : null;
+
             // Thêm qua navigation để đơn + dòng lịch sử đầu tiên lưu trong cùng 1 SaveChanges (atomic)
             app.application_status_history.Add(new application_status_history
             {
@@ -115,19 +126,27 @@ namespace recruitment_website.Controllers
             return RedirectToAction("Details", new { id = app.id });
         }
 
+        [HttpGet]
         [AuthorizeRole(UserRole.Candidate)]
-        public ActionResult Index(string status)
+        public ActionResult Index(string status, int page = 1)
         {
             var candidate = GetCurrentCandidate();
             if (candidate == null) return RedirectToAction("Edit", "Candidate");
 
             long candidateId = candidate.id;
-            var query = _db.applications.Where(a => a.candidate_id == candidateId);
+            var query = _db.applications.AsNoTracking().Where(a => a.candidate_id == candidateId);
             if (!string.IsNullOrEmpty(status))
                 query = query.Where(a => a.status == status);
 
+            int totalItems = query.Count();
+            int totalPages = (int)Math.Ceiling(totalItems / (double)ApplicationPageSize);
+            page = Math.Max(1, Math.Min(page, Math.Max(totalPages, 1)));
+
             var rows = query
                 .OrderByDescending(a => a.applied_at)
+                .ThenByDescending(a => a.id)
+                .Skip((page - 1) * ApplicationPageSize)
+                .Take(ApplicationPageSize)
                 .Select(a => new
                 {
                     ApplicationId = a.id,
@@ -145,6 +164,7 @@ namespace recruitment_website.Controllers
             {
                 StatusFilter = status,
                 StatusOptions = BuildStatusOptions(status),
+                Pagination = BuildPagination("Index", null, status, null, page, totalPages),
                 Items = rows.Select(r => new ApplicationListItemViewModel
                 {
                     ApplicationId = r.ApplicationId,
@@ -189,6 +209,13 @@ namespace recruitment_website.Controllers
                 AppliedAt = app.applied_at,
                 UpdatedAt = app.updated_at,
                 CanWithdraw = ApplicationStatus.CanWithdraw(app.status),
+                Match = new MatchResult
+                {
+                    Score = app.match_score,
+                    RequiredMatched = app.required_matched.HasValue ? (int?)app.required_matched.Value : null,
+                    RequiredTotal = app.required_total.HasValue ? (int?)app.required_total.Value : null,
+                    HasCriteria = _db.job_skills.AsNoTracking().Any(skill => skill.job_id == app.job_id)
+                },
                 // Cố ý KHÔNG đưa recruiter_note và note của lịch sử: đó là ghi chú nội bộ của nhà tuyển dụng
                 History = app.application_status_history
                     .OrderByDescending(h => h.changed_at)
@@ -228,9 +255,9 @@ namespace recruitment_website.Controllers
         // PHÍA NHÀ TUYỂN DỤNG
         // =====================================================================
 
-        // GET: Application/ByJob?jobId=5&status=applied
+        // GET: Application/ByJob?jobId=5&status=applied&sort=match_desc&page=1
         [AuthorizeRole(UserRole.Employer)]
-        public ActionResult ByJob(long jobId, string status = null)
+        public ActionResult ByJob(long jobId, string status = null, string sort = null, int page = 1)
         {
             long? companyId = GetEmployerCompanyId();
             if (companyId == null) return RedirectNoCompany();
@@ -240,28 +267,46 @@ namespace recruitment_website.Controllers
             if (job == null) return HttpNotFound();
 
             if (!AllStatuses.Contains(status)) status = null;
+            if (!ApplicationSort.All.Contains(sort)) sort = ApplicationSort.Newest;
 
-            var all = _db.applications.Where(a => a.job_id == jobId);
+            var all = _db.applications.AsNoTracking().Where(a => a.job_id == jobId);
             var counts = all.GroupBy(a => a.status)
                             .Select(g => new { Status = g.Key, Count = g.Count() })
                             .ToList();
 
             var query = status == null ? all : all.Where(a => a.status == status);
-            var items = query
-                .OrderByDescending(a => a.applied_at)
+            int filteredCount = query.Count();
+            int totalPages = (int)Math.Ceiling(filteredCount / (double)ApplicationPageSize);
+            page = Math.Max(1, Math.Min(page, Math.Max(totalPages, 1)));
+
+            IOrderedQueryable<applications> orderedQuery = sort == ApplicationSort.MatchScoreDesc
+                ? query.OrderBy(a => a.match_score.HasValue ? 0 : 1)
+                    .ThenByDescending(a => a.match_score)
+                    .ThenByDescending(a => a.applied_at)
+                    .ThenByDescending(a => a.id)
+                : query.OrderByDescending(a => a.applied_at)
+                    .ThenByDescending(a => a.id);
+
+            var rows = orderedQuery
+                .Skip((page - 1) * ApplicationPageSize)
+                .Take(ApplicationPageSize)
                 .Select(a => new
                 {
                     a.id,
                     a.status,
                     a.applied_at,
+                    a.match_score,
+                    a.required_matched,
+                    a.required_total,
                     HasNote = a.recruiter_note != null,
                     a.candidates.full_name,
                     a.candidates.headline,
                     a.candidates.city,
                     a.candidates.total_experience_years
-                })
-                .ToList()
-                .Select(x => new ApplicantListItemViewModel
+                }).ToList();
+
+            bool hasJobCriteria = _db.job_skills.AsNoTracking().Any(skill => skill.job_id == jobId);
+            var items = rows.Select(x => new ApplicantListItemViewModel
                 {
                     ApplicationId = x.id,
                     CandidateName = x.full_name,
@@ -271,7 +316,14 @@ namespace recruitment_website.Controllers
                     Status = x.status,
                     StatusLabel = ApplicationStatus.Label(x.status),
                     AppliedAt = x.applied_at,
-                    HasNote = x.HasNote
+                    HasNote = x.HasNote,
+                    Match = new MatchResult
+                    {
+                        Score = x.match_score,
+                        RequiredMatched = x.required_matched.HasValue ? (int?)x.required_matched.Value : null,
+                        RequiredTotal = x.required_total.HasValue ? (int?)x.required_total.Value : null,
+                        HasCriteria = hasJobCriteria
+                    }
                 }).ToList();
 
             var vm = new JobApplicantsViewModel
@@ -280,6 +332,8 @@ namespace recruitment_website.Controllers
                 JobTitle = job.title,
                 TotalCount = counts.Sum(c => c.Count),
                 CurrentStatus = status ?? "",
+                SortFilter = sort,
+                Pagination = BuildPagination("ByJob", jobId, status, sort, page, totalPages),
                 Items = items
             };
             vm.StatusFilters.Add(new ApplicantStatusFilterViewModel
@@ -313,6 +367,7 @@ namespace recruitment_website.Controllers
             if (app == null) return HttpNotFound();
 
             var c = app.candidates;
+            var calculatedMatch = _matchingService.Calculate(app.job_id, c.id);
 
             var skills = _db.candidate_skills
                 .Where(cs => cs.candidate_id == c.id)
@@ -387,6 +442,14 @@ namespace recruitment_website.Controllers
                 Skills = skills,
                 Experiences = experiences,
                 Educations = educations,
+                Match = new MatchResult
+                {
+                    Score = app.match_score,
+                    RequiredMatched = app.required_matched.HasValue ? (int?)app.required_matched.Value : null,
+                    RequiredTotal = app.required_total.HasValue ? (int?)app.required_total.Value : null,
+                    HasCriteria = calculatedMatch.HasCriteria,
+                    MissingRequiredSkillNames = calculatedMatch.MissingRequiredSkillNames
+                },
                 NextStatuses = ApplicationStatus.NextOptions(app.status)
                     .Select(s => new ApplicantNextStatusViewModel
                     {
@@ -539,6 +602,7 @@ namespace recruitment_website.Controllers
             model.JobId = job.id;
             model.JobTitle = job.title;
             model.CompanyName = job.companies.name;
+            model.HasCandidateSkills = _db.candidate_skills.AsNoTracking().Any(skill => skill.candidate_id == candidateId);
             model.Cvs = _db.cvs
                 .Where(c => c.candidate_id == candidateId)
                 .OrderByDescending(c => c.is_default)
@@ -566,6 +630,23 @@ namespace recruitment_website.Controllers
                 Text = ApplicationStatus.Label(s),
                 Selected = s == selected
             }).ToList();
+        }
+
+        private static PaginationViewModel BuildPagination(string action, long? jobId, string status, string sort, int page, int totalPages)
+        {
+            var routeValues = new RouteValueDictionary();
+            if (jobId.HasValue) routeValues["jobId"] = jobId.Value;
+            if (!string.IsNullOrEmpty(status)) routeValues["status"] = status;
+            if (!string.IsNullOrEmpty(sort)) routeValues["sort"] = sort;
+
+            return new PaginationViewModel
+            {
+                Action = action,
+                Controller = "Application",
+                Page = page,
+                TotalPages = totalPages,
+                RouteValues = routeValues
+            };
         }
 
         // ---- helper phía nhà tuyển dụng ----

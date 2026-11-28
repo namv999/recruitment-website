@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using recruitment_website.Models.Candidate;
+using recruitment_website.Models.Shared;
 
 namespace recruitment_website.Models.Application
 {
@@ -23,6 +24,7 @@ namespace recruitment_website.Models.Application
         public string StatusLabel { get; set; }
         public DateTime AppliedAt { get; set; }
         public bool HasNote { get; set; }
+        public MatchResult Match { get; set; }
     }
 
     public class JobApplicantsViewModel
@@ -31,8 +33,10 @@ namespace recruitment_website.Models.Application
         public string JobTitle { get; set; }
         public int TotalCount { get; set; }
         public string CurrentStatus { get; set; }
+        public string SortFilter { get; set; }
         public List<ApplicantStatusFilterViewModel> StatusFilters { get; set; } = new List<ApplicantStatusFilterViewModel>();
         public List<ApplicantListItemViewModel> Items { get; set; } = new List<ApplicantListItemViewModel>();
+        public PaginationViewModel Pagination { get; set; }
     }
 
     public class ApplicantSkillViewModel
@@ -84,5 +88,6 @@ namespace recruitment_website.Models.Application
         public List<ApplicantNextStatusViewModel> NextStatuses { get; set; } = new List<ApplicantNextStatusViewModel>();
         public string RecruiterNote { get; set; }
         public List<ApplicantHistoryRowViewModel> History { get; set; } = new List<ApplicantHistoryRowViewModel>();
+        public MatchResult Match { get; set; }
     }
 }

@@ -243,6 +243,7 @@
     </Compile>
     <Compile Include="Models\Application\ApplicationApplyViewModel.cs" />
     <Compile Include="Models\Application\ApplicationEmployerViewModels.cs" />
+    <Compile Include="Models\Application\MatchResult.cs" />
     <Compile Include="Models\Admin\AdminViewModels.cs" />
     <Compile Include="Models\Application\ApplicationListViewModels.cs" />
     <Compile Include="Models\Candidate\CandidateEditViewModel.cs" />
@@ -275,6 +276,8 @@
     <Compile Include="Services\IJobService.cs" />
     <Compile Include="Services\IApplicationService.cs" />
     <Compile Include="Services\ApplicationService.cs" />
+    <Compile Include="Services\IMatchingService.cs" />
+    <Compile Include="Services\MatchingService.cs" />
     <Compile Include="Services\CompanyLogoStorage.cs" />
     <Compile Include="Services\JobService.cs" />
     <Compile Include="Services\SlugHelper.cs" />
@@ -373,6 +376,7 @@
     <Content Include="Views\Candidate\Edit.cshtml" />
     <Content Include="Views\Candidate\Cvs.cshtml" />
     <Content Include="Views\Shared\_ApplicationStatusBadge.cshtml" />
+    <Content Include="Views\Shared\_MatchBadge.cshtml" />
     <Content Include="Views\Application\Apply.cshtml" />
     <Content Include="Views\Application\Index.cshtml" />
     <Content Include="Views\Application\Details.cshtml" />

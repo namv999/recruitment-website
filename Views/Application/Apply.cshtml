@@ -26,6 +26,12 @@
                     <i class="bi bi-info-circle me-1"></i>
                     Vui lòng chọn CV và kiểm tra kỹ thông tin trước khi nộp đơn ứng tuyển.
                 </div>
+                @if (!Model.HasCandidateSkills)
+                {
+                    <div class="alert alert-warning small mt-3 mb-0">
+                        Hồ sơ chưa có kỹ năng. Bạn vẫn có thể ứng tuyển; hãy <a class="alert-link" href="@Url.Action("Skills", "Candidate")">bổ sung kỹ năng</a> để tăng điểm phù hợp cho các đơn sau.
+                    </div>
+                }
             </div>
         </div>
 
