@@ -1,4 +1,5 @@
 ﻿@model string
+@using recruitment_website.Constants
 @{
     var status = Model ?? "";
     var label = ViewBag.StatusLabel as string ?? status;
@@ -6,26 +7,26 @@
     string badgeClass = "app-status-badge ";
     switch (status.ToLower())
     {
-        case "applied":
+        case ApplicationStatus.Applied:
             badgeClass += "app-status-applied";
             break;
-        case "screening":
-        case "shortlisted":
+        case ApplicationStatus.Screening:
+        case ApplicationStatus.Shortlisted:
             badgeClass += "app-status-reviewing";
             break;
-        case "interview":
+        case ApplicationStatus.Interview:
             badgeClass += "app-status-interview";
             break;
-        case "offer":
+        case ApplicationStatus.Offer:
             badgeClass += "app-status-offer";
             break;
-        case "hired":
+        case ApplicationStatus.Hired:
             badgeClass += "app-status-hired";
             break;
-        case "rejected":
+        case ApplicationStatus.Rejected:
             badgeClass += "app-status-rejected";
             break;
-        case "withdrawn":
+        case ApplicationStatus.Withdrawn:
             badgeClass += "app-status-withdrawn";
             break;
         default:

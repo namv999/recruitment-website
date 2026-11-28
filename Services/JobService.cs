@@ -26,7 +26,7 @@ namespace recruitment_website.Services
             _db = db;
         }
 
-        public void Search(JobSearchViewModel model)
+        public void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole)
         {
             NormalizeFilter(model);
 
@@ -112,6 +112,25 @@ namespace recruitment_website.Services
 
             // 4. Kỹ năng của các tin trong trang (1 query riêng, tránh N+1)
             var jobIds = rows.Select(r => r.id).ToList();
+            bool canSave = false;
+            var savedJobIds = new HashSet<long>();
+            if (currentUserId.HasValue && currentUserRole == UserRole.Candidate && jobIds.Count > 0)
+            {
+                long? candidateId = _db.candidates.AsNoTracking()
+                    .Where(candidate => candidate.user_id == currentUserId.Value)
+                    .Select(candidate => (long?)candidate.id)
+                    .FirstOrDefault();
+
+                if (candidateId.HasValue)
+                {
+                    canSave = true;
+                    savedJobIds = new HashSet<long>(_db.saved_jobs.AsNoTracking()
+                        .Where(saved => saved.candidate_id == candidateId.Value && jobIds.Contains(saved.job_id))
+                        .Select(saved => saved.job_id)
+                        .ToList());
+                }
+            }
+
             var skillRows = jobIds.Count == 0
                 ? new List<JobSkillName>()
                 : _db.job_skills
@@ -135,6 +154,8 @@ namespace recruitment_website.Services
                 SalaryMax = r.salary_max,
                 Currency = r.currency,
                 PublishedAt = r.published_at,
+                CanSave = canSave,
+                IsSaved = savedJobIds.Contains(r.id),
                 SkillNames = skillRows
                     .Where(s => s.JobId == r.id)
                     .Select(s => s.Name)

@@ -5,11 +5,12 @@ using System.Linq;
 using System.Web;
 using System.Web.Helpers;
 using System.Web.Mvc;
+using recruitment_website.Constants;
 using recruitment_website.Models;
 
 namespace recruitment_website.Controllers
 {
-    public class AccountController : Controller
+    public class AccountController : BaseController
     {
         private readonly recruitment_dbEntities db = new recruitment_dbEntities();
 
@@ -27,7 +28,7 @@ namespace recruitment_website.Controllers
         {
             if (!ModelState.IsValid) return View(model);
 
-            var user = db.users.FirstOrDefault(u => u.email == model.Email && u.status == "active");
+            var user = db.users.FirstOrDefault(u => u.email == model.Email && u.status == UserStatus.Active);
 
             if (user == null || !BCrypt.Net.BCrypt.Verify(model.Password, user.password_hash))
             {
@@ -54,7 +55,7 @@ namespace recruitment_website.Controllers
 
         private string GetFullName(users user)
         {
-            if (user.role == "candidate")
+            if (user.role == UserRole.Candidate)
                 return user.candidates.FirstOrDefault()?.full_name ?? user.email;
             return user.company_members.FirstOrDefault()?.full_name ?? user.email;
         }
@@ -74,7 +75,7 @@ namespace recruitment_website.Controllers
             if (!ModelState.IsValid) return View(model);
 
             // Role chỉ được chọn từ các loại tài khoản công khai; không tin giá trị do client gửi.
-            if (model.Role != "candidate" && model.Role != "employer")
+            if (model.Role != UserRole.Candidate && model.Role != UserRole.Employer)
             {
                 ModelState.AddModelError("Role", "Vai trò tài khoản không hợp lệ.");
                 return View(model);
@@ -86,12 +87,12 @@ namespace recruitment_website.Controllers
                 return View(model);
             }
 
-            if (model.Role == "candidate" && string.IsNullOrWhiteSpace(model.FullName))
+            if (model.Role == UserRole.Candidate && string.IsNullOrWhiteSpace(model.FullName))
             {
                 ModelState.AddModelError("FullName", "Vui lòng nhập họ tên.");
                 return View(model);
             }
-            if (model.Role == "employer")
+            if (model.Role == UserRole.Employer)
             {
                 if (string.IsNullOrWhiteSpace(model.CompanyName))
                 {
@@ -114,14 +115,14 @@ namespace recruitment_website.Controllers
                         email = model.Email,
                         password_hash = BCrypt.Net.BCrypt.HashPassword(model.Password),
                         role = model.Role,
-                        status = "active",
+                        status = UserStatus.Active,
                         created_at = DateTime.Now,
                         updated_at = DateTime.Now
                     };
                     db.users.Add(newUser);
                     db.SaveChanges();
 
-                    if (model.Role == "candidate")
+                    if (model.Role == UserRole.Candidate)
                     {
                         db.candidates.Add(new candidates
                         {
@@ -151,7 +152,7 @@ namespace recruitment_website.Controllers
                             company_id = newCompany.id,
                             user_id = newUser.id,
                             full_name = model.FullName ?? model.Email,
-                            member_role = "owner"
+                            member_role = CompanyMemberRole.Owner
                         });
                     }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using recruitment_website.Controllers;
 
 namespace recruitment_website.Filters
 {
@@ -14,6 +15,8 @@ namespace recruitment_website.Filters
 
         public override void OnActionExecuting(ActionExecutingContext filterContext)
         {
+            if (!BaseController.EnsureActiveUserSession(filterContext)) return;
+
             var role = filterContext.HttpContext.Session["UserRole"] as string;
             if (role == null || !_roles.Contains(role))
             {
