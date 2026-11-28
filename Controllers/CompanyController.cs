@@ -127,7 +127,7 @@ namespace recruitment_website.Controllers
         }
 
         [AuthorizeRole(UserRole.Employer)]
-        public ActionResult Profile()
+        public new ActionResult Profile()
         {
             var membership = GetMembership();
             if (membership == null) return NoCompany();

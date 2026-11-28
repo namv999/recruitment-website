@@ -26,7 +26,7 @@ namespace recruitment_website.Controllers
         // ===================== HỒ SƠ CƠ BẢN =====================
 
         // GET: Candidate/Profile
-        public ActionResult Profile()
+        public new ActionResult Profile()
         {
             var candidate = GetCurrentCandidate(withDetails: true);
             if (candidate == null) return RedirectToAction("Edit"); // chưa có hồ sơ -> tạo mới

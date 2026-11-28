@@ -5,7 +5,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Web.Mvc;
 using static recruitment_website.Constants.ApplicationStatus;
-using recruitment_website.Constants;
 
 namespace recruitment_website.Models.Candidate
 {
@@ -64,4 +63,4 @@ namespace recruitment_website.Models.Candidate
             }
         }
     }
-}   
+}
