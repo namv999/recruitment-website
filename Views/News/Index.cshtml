@@ -1,0 +1,44 @@
+@model recruitment_website.Models.News.NewsIndexViewModel
+@{
+    ViewBag.Title = "Tin tức thị trường lao động";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/news/news.css" />
+}
+
+<div class="container py-4">
+    <header class="news-page-header mb-4">
+        <p class="news-eyebrow">Cập nhật nghề nghiệp</p>
+        <h1 class="h2 fw-bold mb-2">Tin tức thị trường lao động</h1>
+        <p class="text-muted mb-0">Thông tin và xu hướng mới nhất dành cho người lao động và nhà tuyển dụng.</p>
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="news-empty-state">Chưa có bài viết được xuất bản.</div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @foreach (var item in Model.Items)
+            {
+                <div class="col">
+                    <article class="news-card h-100">
+                        @Html.Partial("_NewsCover", item)
+                        <div class="news-card-body">
+                            <p class="news-date">@(item.PublishedAt.HasValue ? item.PublishedAt.Value.ToString("dd/MM/yyyy") : "")</p>
+                            <h2 class="h5 news-card-title"><a href="@Url.Action("Details", "News", new { id = item.Id })">@item.Title</a></h2>
+                            @if (!string.IsNullOrWhiteSpace(item.Summary))
+                            {
+                                <p class="news-card-summary">@item.Summary</p>
+                            }
+                            <a class="news-read-link" href="@Url.Action("Details", "News", new { id = item.Id })">Đọc bài viết <span aria-hidden="true">→</span></a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+        @Html.Partial("_Pagination", Model.Pagination)
+    }
+</div>
