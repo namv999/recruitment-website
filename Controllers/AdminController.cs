@@ -1,11 +1,14 @@
 using System;
 using System.Data.Entity;
+using System.Data.Entity.Infrastructure;
+using System.IO;
 using System.Linq;
 using System.Web.Mvc;
 using recruitment_website.Constants;
 using recruitment_website.DAL;
 using recruitment_website.Filters;
 using recruitment_website.Models.Admin;
+using recruitment_website.Models.News;
 using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
@@ -16,10 +19,12 @@ namespace recruitment_website.Controllers
         private const int PageSize = 20;
         private readonly recruitment_dbEntities _db = new recruitment_dbEntities();
         private readonly AdminJobService _adminJobService;
+        private readonly INewsService _newsService;
 
         public AdminController()
         {
             _adminJobService = new AdminJobService(_db);
+            _newsService = new NewsService(_db);
         }
 
         [HttpGet]
@@ -369,6 +374,123 @@ namespace recruitment_website.Controllers
                     break;
             }
             return RedirectToAction("Jobs");
+        }
+
+        [HttpGet]
+        public ActionResult News(string status, string keyword, int page = 1)
+        {
+            ViewBag.ActiveTab = "News";
+            ViewBag.Title = "Quản lý tin tức";
+            ViewBag.Subtitle = "Tạo, cập nhật và quản lý trạng thái bài viết thị trường lao động.";
+            return View(_newsService.GetAdminNews(status, keyword, page));
+        }
+
+        [HttpGet]
+        public ActionResult CreateNews()
+        {
+            ViewBag.Title = "Tạo bài viết";
+            return View("NewsForm", new NewsFormViewModel());
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult CreateNews(NewsFormViewModel model)
+        {
+            AddCoverImageValidation(model);
+            if (!ModelState.IsValid)
+            {
+                ViewBag.Title = "Tạo bài viết";
+                return View("NewsForm", model);
+            }
+
+            string coverUrl = null;
+            try
+            {
+                if (model.CoverImage != null && model.CoverImage.ContentLength > 0)
+                    coverUrl = NewsCoverStorage.Save(model.CoverImage, Server);
+                _newsService.Create(model, CurrentUserId.Value, coverUrl);
+                TempData["Success"] = "Đã tạo bài viết ở trạng thái bản nháp.";
+                return RedirectToAction("News");
+            }
+            catch (DbUpdateException)
+            {
+                if (coverUrl != null) NewsCoverStorage.DeleteOwned(coverUrl, Server);
+                ModelState.AddModelError("", "Không thể lưu bài viết, vui lòng thử lại.");
+            }
+            catch (IOException)
+            {
+                ModelState.AddModelError("CoverImage", "Không thể lưu ảnh bìa.");
+            }
+
+            ViewBag.Title = "Tạo bài viết";
+            return View("NewsForm", model);
+        }
+
+        [HttpGet]
+        public ActionResult EditNews(long id)
+        {
+            var model = _newsService.GetForEdit(id);
+            if (model == null) return HttpNotFound();
+            ViewBag.Title = "Sửa bài viết";
+            return View("NewsForm", model);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult EditNews(long id, NewsFormViewModel model)
+        {
+            var existing = _newsService.GetForEdit(id);
+            if (existing == null) return HttpNotFound();
+            model.Id = id;
+            model.CoverImageUrl = existing.CoverImageUrl;
+            AddCoverImageValidation(model);
+            if (!ModelState.IsValid)
+            {
+                ViewBag.Title = "Sửa bài viết";
+                return View("NewsForm", model);
+            }
+
+            string coverUrl = null;
+            try
+            {
+                if (model.CoverImage != null && model.CoverImage.ContentLength > 0)
+                    coverUrl = NewsCoverStorage.Save(model.CoverImage, Server);
+                if (!_newsService.Update(model, coverUrl))
+                {
+                    if (coverUrl != null) NewsCoverStorage.DeleteOwned(coverUrl, Server);
+                    return HttpNotFound();
+                }
+                TempData["Success"] = "Đã cập nhật bài viết.";
+                return RedirectToAction("News");
+            }
+            catch (DbUpdateException)
+            {
+                if (coverUrl != null) NewsCoverStorage.DeleteOwned(coverUrl, Server);
+                ModelState.AddModelError("", "Không thể lưu bài viết, vui lòng thử lại.");
+            }
+            catch (IOException)
+            {
+                ModelState.AddModelError("CoverImage", "Không thể lưu ảnh bìa.");
+            }
+
+            ViewBag.Title = "Sửa bài viết";
+            return View("NewsForm", model);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult ChangeNewsStatus(long id, string newStatus)
+        {
+            var result = _newsService.ChangeStatus(id, newStatus);
+            if (result == NewsActionResult.NotFound) return HttpNotFound();
+            if (result == NewsActionResult.InvalidStatus)
+                TempData["Error"] = "Trạng thái bài viết không hợp lệ.";
+            else
+                TempData["Success"] = "Đã cập nhật trạng thái bài viết.";
+            return RedirectToAction("News");
+        }
+
+        private void AddCoverImageValidation(NewsFormViewModel model)
+        {
+            string error = NewsCoverStorage.Validate(model.CoverImage);
+            if (error != null) ModelState.AddModelError("CoverImage", error);
         }
 
         [HttpPost, ValidateAntiForgeryToken]

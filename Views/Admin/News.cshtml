@@ -1,0 +1,117 @@
+@model recruitment_website.Models.News.AdminNewsIndexViewModel
+@using recruitment_website.Constants
+@{
+    ViewBag.Title = "Quản lý tin tức";
+    ViewBag.Subtitle = "Tạo, cập nhật và quản lý trạng thái bài viết thị trường lao động.";
+    ViewBag.ActiveTab = "News";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/news/news.css" />
+}
+
+<div class="container py-3">
+    @Html.Partial("_AdminNav")
+    <div class="news-admin-toolbar">
+        @using (Html.BeginForm("News", "Admin", FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <div class="col-md-6">
+                <label class="form-label" for="news-keyword">Tìm tiêu đề</label>
+                <input class="form-control" id="news-keyword" name="keyword" value="@Model.Keyword" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="news-status">Trạng thái</label>
+                <select class="form-select" id="news-status" name="status">
+                    <option value="">Tất cả</option>
+                    @foreach (var status in Model.Statuses)
+                    {
+                        if (Model.Status == status)
+                        {
+                            <option value="@status" selected="selected">@NewsStatus.Label(status)</option>
+                        }
+                        else
+                        {
+                            <option value="@status">@NewsStatus.Label(status)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-grow-1">Lọc</button>
+                <a class="btn btn-primary" href="@Url.Action("CreateNews", "Admin")">Tạo bài</a>
+            </div>
+        }
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="news-empty-state">Không tìm thấy bài viết.</div>
+    }
+    else
+    {
+        <div class="table-responsive news-admin-table-wrap">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Tiêu đề</th><th>Trạng thái</th><th>Ngày tạo</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@item.Title</strong>
+                                @if (!string.IsNullOrWhiteSpace(item.Summary))
+                                {
+                                    <div class="small text-muted">@item.Summary</div>
+                                }
+                            </td>
+                            <td><span class="news-status-badge">@NewsStatus.Label(item.Status)</span></td>
+                            <td>@item.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end flex-wrap gap-2">
+                                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditNews", "Admin", new { id = item.Id })">Sửa</a>
+                                    @if (item.Status != NewsStatus.Draft)
+                                    {
+                                        using (Html.BeginForm("ChangeNewsStatus", "Admin", new { id = item.Id }, FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="newStatus" value="@NewsStatus.Draft" />
+                                            <button class="btn btn-sm btn-outline-secondary" type="submit">Bản nháp</button>
+                                        }
+                                    }
+                                    @if (item.Status != NewsStatus.Published)
+                                    {
+                                        using (Html.BeginForm("ChangeNewsStatus", "Admin", new { id = item.Id }, FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="newStatus" value="@NewsStatus.Published" />
+                                            <button class="btn btn-sm btn-outline-success" type="submit">Xuất bản</button>
+                                        }
+                                    }
+                                    @if (item.Status != NewsStatus.Archived)
+                                    {
+                                        using (Html.BeginForm("ChangeNewsStatus", "Admin", new { id = item.Id }, FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="newStatus" value="@NewsStatus.Archived" />
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Lưu trữ</button>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-3" aria-label="Phân trang tin tức">
+                <ul class="pagination justify-content-end">
+                    @for (var page = 1; page <= Model.TotalPages; page++)
+                    {
+                        <li class="page-item @(page == Model.Page ? "active" : "")"><a class="page-link" href="@Url.Action("News", "Admin", new { status = Model.Status, keyword = Model.Keyword, page = page })">@page</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</div>

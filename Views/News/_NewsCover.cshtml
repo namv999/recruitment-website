@@ -1,0 +1,13 @@
+@model recruitment_website.Models.News.NewsListItemViewModel
+<div class="news-cover-frame">
+    @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+    {
+        <img class="news-cover-image" src="@Url.Content(Model.CoverImageUrl)" alt="Ảnh bìa: @Model.Title"
+             onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.classList.remove('d-none');" />
+        <div class="news-cover-fallback d-none" aria-hidden="true"><i class="bi bi-newspaper"></i></div>
+    }
+    else
+    {
+        <div class="news-cover-fallback" aria-hidden="true"><i class="bi bi-newspaper"></i></div>
+    }
+</div>

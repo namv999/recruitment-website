@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using recruitment_website.Models.Job;
+using recruitment_website.Models.News;
 
 namespace recruitment_website.Models.Home
 {
@@ -10,11 +11,13 @@ namespace recruitment_website.Models.Home
             LatestJobs = new List<JobCardViewModel>();
             TopCategories = new List<HomeCategoryItemViewModel>();
             FeaturedCompanies = new List<FeaturedCompanyItemViewModel>();
+            LatestNews = new List<NewsListItemViewModel>();
         }
 
         public List<JobCardViewModel> LatestJobs { get; set; }
         public List<HomeCategoryItemViewModel> TopCategories { get; set; }
         public List<FeaturedCompanyItemViewModel> FeaturedCompanies { get; set; }
+        public List<NewsListItemViewModel> LatestNews { get; set; }
     }
 
     public class HomeCategoryItemViewModel

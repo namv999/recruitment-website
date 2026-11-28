@@ -59,6 +59,27 @@ namespace recruitment_website.Constants
         }
     }
 
+    /// <summary>news_articles.status</summary>
+    public static class NewsStatus
+    {
+        public const string Draft = "draft";
+        public const string Published = "published";
+        public const string Archived = "archived";
+
+        public static readonly string[] All = { Draft, Published, Archived };
+
+        public static string Label(string value)
+        {
+            switch (value)
+            {
+                case Draft: return "Bản nháp";
+                case Published: return "Đã xuất bản";
+                case Archived: return "Đã lưu trữ";
+                default: return value;
+            }
+        }
+    }
+
     /// <summary>applications.status</summary>
     public static class ApplicationStatus
     {

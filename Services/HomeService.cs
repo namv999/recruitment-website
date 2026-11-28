@@ -6,6 +6,7 @@ using recruitment_website.Constants;
 using recruitment_website.DAL;
 using recruitment_website.Models.Job;
 using recruitment_website.Models.Home;
+using recruitment_website.Models.News;
 
 namespace recruitment_website.Services
 {
@@ -110,6 +111,21 @@ namespace recruitment_website.Services
                 .Take(6)
                 .ToList();
 
+            var latestNews = _db.news_articles.AsNoTracking()
+                .Where(article => article.status == NewsStatus.Published
+                    && article.published_at.HasValue && article.published_at.Value <= now)
+                .OrderByDescending(article => article.published_at)
+                .ThenByDescending(article => article.id)
+                .Take(3)
+                .Select(article => new NewsListItemViewModel
+                {
+                    Id = article.id,
+                    Title = article.title,
+                    Summary = article.summary,
+                    CoverImageUrl = article.cover_image_url,
+                    PublishedAt = article.published_at
+                }).ToList();
+
             return new HomeIndexViewModel
             {
                 ActiveJobCount = _db.jobs.AsNoTracking().Count(job => job.status == JobStatus.Published
@@ -119,7 +135,8 @@ namespace recruitment_website.Services
                 CandidateCount = _db.candidates.AsNoTracking().Count(),
                 LatestJobs = latestJobs,
                 TopCategories = topCategories,
-                FeaturedCompanies = featuredCompanies
+                FeaturedCompanies = featuredCompanies,
+                LatestNews = latestNews
             };
         }
 

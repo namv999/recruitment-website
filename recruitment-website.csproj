@@ -168,6 +168,7 @@
     <Compile Include="Controllers\CandidateController.cs" />
     <Compile Include="Controllers\CompanyController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\NewsController.cs" />
     <Compile Include="Controllers\SavedJobController.cs" />
     <Compile Include="Controllers\JobController.cs" />
     <Compile Include="DAL\applications.cs">
@@ -273,6 +274,11 @@
     <Compile Include="Models\Company\CompanyProfileViewModel.cs" />
     <Compile Include="Models\Home\HomePageViewModel.cs" />
     <Compile Include="Models\Home\HomeIndexViewModel.cs" />
+    <Compile Include="Models\News\AdminNewsIndexViewModel.cs" />
+    <Compile Include="Models\News\NewsDetailViewModel.cs" />
+    <Compile Include="Models\News\NewsFormViewModel.cs" />
+    <Compile Include="Models\News\NewsIndexViewModel.cs" />
+    <Compile Include="Models\News\NewsListItemViewModel.cs" />
     <Compile Include="Models\LoginViewModel.cs" />
     <Compile Include="Models\RegisterViewModel.cs" />
     <Compile Include="Models\SavedJob\SavedJobItemViewModel.cs" />
@@ -293,6 +299,9 @@
     <Compile Include="Services\IApplicationService.cs" />
     <Compile Include="Services\ApplicationService.cs" />
     <Compile Include="Services\AdminJobService.cs" />
+    <Compile Include="Services\INewsService.cs" />
+    <Compile Include="Services\NewsService.cs" />
+    <Compile Include="Services\NewsCoverStorage.cs" />
     <Compile Include="Services\IHomeService.cs" />
     <Compile Include="Services\HomeService.cs" />
     <Compile Include="Services\IMatchingService.cs" />
@@ -420,6 +429,7 @@
     <Content Include="Views\Shared\_Pagination.cshtml" />
     <Content Include="Views\Shared\_SkillSelector.cshtml" />
     <Content Include="Content\css\admin\admin.css" />
+    <Content Include="Content\css\news\news.css" />
     <Content Include="Scripts\admin\admin.js" />
     <Content Include="Views\Admin\_AdminNav.cshtml" />
     <Content Include="Views\Admin\Index.cshtml" />
@@ -429,6 +439,11 @@
     <Content Include="Views\Admin\Categories.cshtml" />
     <Content Include="Views\Admin\PendingJobs.cshtml" />
     <Content Include="Views\Admin\Jobs.cshtml" />
+    <Content Include="Views\Admin\News.cshtml" />
+    <Content Include="Views\Admin\NewsForm.cshtml" />
+    <Content Include="Views\News\Index.cshtml" />
+    <Content Include="Views\News\Details.cshtml" />
+    <Content Include="Views\News\_NewsCover.cshtml" />
     <Content Include="docs\API.md" />
   </ItemGroup>
   <ItemGroup>

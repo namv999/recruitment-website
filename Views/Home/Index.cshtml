@@ -8,6 +8,7 @@
 @section styles {
     <link rel="stylesheet" href="~/Content/css/home/home.css" />
     <link rel="stylesheet" href="~/Content/css/job/job.css" />
+    <link rel="stylesheet" href="~/Content/css/news/news.css" />
 }
 
 <div class="container py-2">
@@ -244,6 +245,30 @@
                     </div>
                 }
             </div>
+        </section>
+    }
+
+    @if (Model.LatestNews != null && Model.LatestNews.Count > 0)
+    {
+        <section class="news-home-list mb-5" aria-labelledby="news-home-title">
+            <h2 id="news-home-title" class="h4 fw-bold mb-3">Tin tức thị trường lao động</h2>
+            <ul>
+                @foreach (var article in Model.LatestNews)
+                {
+                    <li>
+                        <a href="@Url.Action("Details", "News", new { id = article.Id })">@article.Title</a>
+                        @if (article.PublishedAt.HasValue)
+                        {
+                            <span> — @article.PublishedAt.Value.ToString("dd/MM/yyyy")</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(article.Summary))
+                        {
+                            <span>: @article.Summary</span>
+                        }
+                    </li>
+                }
+            </ul>
+            <a href="@Url.Action("Index", "News")">Xem tất cả tin tức</a>
         </section>
     }
 
