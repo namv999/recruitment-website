@@ -50,6 +50,10 @@
             <i class="bi bi-clock-history"></i>
             <span>Tin chờ duyệt</span>
         </a>
+        <a href="@Url.Action("Jobs", "Admin")" class="admin-nav-link @(activeTab == "Jobs" ? "active" : "")">
+            <i class="bi bi-briefcase-fill"></i>
+            <span>Quản lý tin</span>
+        </a>
         <a href="@Url.Action("Skills", "Admin")" class="admin-nav-link @(activeTab == "Skills" ? "active" : "")">
             <i class="bi bi-lightning-charge-fill"></i>
             <span>Kỹ năng</span>

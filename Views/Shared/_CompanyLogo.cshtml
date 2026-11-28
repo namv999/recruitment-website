@@ -1,0 +1,14 @@
+@model recruitment_website.Models.Company.CompanyLogoViewModel
+@{
+    var size = Model != null && (Model.Size == "small" || Model.Size == "large") ? Model.Size : "medium";
+    var name = Model == null ? "" : (Model.CompanyName ?? "").Trim();
+    var initial = name.Length > 0 ? name.Substring(0, 1).ToUpperInvariant() : "?";
+    var logoUrl = Model == null || string.IsNullOrWhiteSpace(Model.LogoUrl) ? null : Url.Content(Model.LogoUrl);
+}
+<span class="company-logo company-logo-@size" role="img" aria-label="Logo @name">
+    @if (!string.IsNullOrEmpty(logoUrl))
+    {
+        <img class="company-logo-image" src="@logoUrl" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;" />
+    }
+    <span class="company-logo-fallback" aria-hidden="true" @(!string.IsNullOrEmpty(logoUrl) ? "hidden" : "")>@initial</span>
+</span>

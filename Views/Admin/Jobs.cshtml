@@ -1,0 +1,88 @@
+@model recruitment_website.Models.Admin.AdminJobsViewModel
+@using recruitment_website.Constants
+@{
+    ViewBag.Title = "Quản lý tin tuyển dụng";
+    ViewBag.ActiveTab = "Jobs";
+    ViewBag.Subtitle = "Lọc tin theo trạng thái, tìm theo tiêu đề hoặc tên công ty, và đóng tin đang tuyển.";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/admin/admin.css" />
+}
+
+<div class="container py-2">
+    @Html.Partial("_AdminNav")
+    <div class="card border-0 shadow-sm p-3 p-md-4">
+        @using (Html.BeginForm("Jobs", "Admin", FormMethod.Get, new { @class = "row g-2 align-items-end mb-4" }))
+        {
+            <div class="col-md-6">
+                <label class="form-label" for="keyword">Tiêu đề hoặc công ty</label>
+                <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="status">Trạng thái</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Tất cả trạng thái</option>
+                    @foreach (var value in new[] { JobStatus.Published, JobStatus.Paused, JobStatus.Closed, JobStatus.Pending })
+                    {
+                        if (Model.Status == value)
+                        {
+                            <option value="@value" selected="selected">@JobStatus.Label(value)</option>
+                        }
+                        else
+                        {
+                            <option value="@value">@JobStatus.Label(value)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-primary w-100" type="submit">Lọc tin</button></div>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Tin tuyển dụng</th><th>Công ty</th><th>Trạng thái</th><th>Đơn</th><th>Ngày tạo</th><th></th></tr></thead>
+                <tbody>
+                    @if (Model.Jobs == null || Model.Jobs.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">Không tìm thấy tin phù hợp.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var job in Model.Jobs)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@job.Title</td>
+                                <td>@job.CompanyName</td>
+                                <td><span class="badge bg-secondary">@JobStatus.Label(job.Status)</span></td>
+                                <td>@job.ApplicationCount</td>
+                                <td>@job.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">
+                                    @if (job.Status == JobStatus.Published || job.Status == JobStatus.Paused)
+                                    {
+                                        using (Html.BeginForm("CloseJob", "Admin", new { id = job.Id }, FormMethod.Post, new { @class = "d-inline", data_confirm = "Đóng tin tuyển dụng này?" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Đóng tin</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Phân trang tin tuyển dụng">
+                <ul class="pagination justify-content-end mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@Url.Action("Jobs", new { status = Model.Status, keyword = Model.Keyword, page = p })">@p</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

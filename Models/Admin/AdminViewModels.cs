@@ -98,6 +98,11 @@ namespace recruitment_website.Models.Admin
 
     public class AdminJobsViewModel
     {
+        public string Status { get; set; }
+        public string Keyword { get; set; }
+        public int Page { get; set; }
+        public int TotalPages { get; set; }
+        public int TotalItems { get; set; }
         public IList<AdminJobItemViewModel> Jobs { get; set; }
     }
 
@@ -108,5 +113,6 @@ namespace recruitment_website.Models.Admin
         public string CompanyName { get; set; }
         public System.DateTime CreatedAt { get; set; }
         public int ApplicationCount { get; set; }
+        public string Status { get; set; }
     }
 }

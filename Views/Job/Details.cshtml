@@ -26,14 +26,7 @@
     <!-- TIÊU ĐỀ -->
     <div class="bento-card p-4 mb-4">
         <div class="d-flex flex-wrap align-items-start gap-3">
-            @if (!string.IsNullOrWhiteSpace(Model.CompanyLogoUrl))
-            {
-                <img class="job-company-logo job-company-logo-lg" src="@Model.CompanyLogoUrl" alt="Logo @Model.CompanyName" />
-            }
-            else
-            {
-                <div class="job-company-logo job-company-logo-lg job-company-logo-initial" aria-hidden="true">@Model.CompanyInitial</div>
-            }
+            @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel { LogoUrl = Model.CompanyLogoUrl, CompanyName = Model.CompanyName, Size = "large" })
 
             <div class="flex-grow-1">
                 <h1 class="h3 fw-bold mb-1">@Model.Title</h1>
@@ -199,14 +192,7 @@
             <div class="bento-card p-4">
                 <h2 class="job-section-title">Về công ty</h2>
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    @if (!string.IsNullOrWhiteSpace(Model.CompanyLogoUrl))
-                    {
-                        <img class="job-company-logo" src="@Model.CompanyLogoUrl" alt="" />
-                    }
-                    else
-                    {
-                        <div class="job-company-logo job-company-logo-initial" aria-hidden="true">@Model.CompanyInitial</div>
-                    }
+                    @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel { LogoUrl = Model.CompanyLogoUrl, CompanyName = Model.CompanyName, Size = "small" })
                     <div>
                         <div class="fw-bold">@Model.CompanyName</div>
                         @if (Model.CompanyIsVerified)
