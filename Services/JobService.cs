@@ -42,10 +42,7 @@ namespace recruitment_website.Services
 
             // 1. Query gốc: chỉ tin đang công khai và chưa hết hạn
             var now = DateTime.Now;
-            IQueryable<jobs> query = _db.jobs
-                .AsNoTracking()
-                .Where(j => j.status == JobStatus.Published
-                         && (j.expires_at == null || j.expires_at >= now));
+            IQueryable<jobs> query = PublicJobsQuery(now);
 
             // 2. Nối điều kiện lọc — chỉ nối khi có giá trị
             if (!string.IsNullOrEmpty(model.Keyword))
@@ -271,8 +268,7 @@ namespace recruitment_website.Services
                 && _db.company_members.Any(m => m.company_id == job.company_id && m.user_id == currentUserId.Value);
             bool isAdmin = currentUserRole == UserRole.Admin;
 
-            bool isPublic = job.status == JobStatus.Published
-                && (job.expires_at == null || job.expires_at >= DateTime.Now);
+            bool isPublic = IsPublicJob(job, DateTime.Now);
 
             // Tin chưa công khai (draft/pending/paused/closed/expired): chỉ chủ tin hoặc Admin xem được
             if (!isPublic && !isOwner && !isAdmin) return null;
@@ -392,6 +388,23 @@ namespace recruitment_website.Services
                 .Where(m => m.user_id == userId && m.member_role != CompanyMemberRole.Viewer)
                 .Select(m => (long?)m.company_id)
                 .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Query for public jobs, shared by MVC search and read-only API callers.
+        /// The caller supplies a single clock value so filtering and projection agree.
+        /// </summary>
+        public IQueryable<jobs> PublicJobsQuery(DateTime now)
+        {
+            return _db.jobs.AsNoTracking()
+                .Where(j => j.status == JobStatus.Published
+                         && (j.expires_at == null || j.expires_at >= now));
+        }
+
+        public static bool IsPublicJob(jobs job, DateTime now)
+        {
+            return job != null && job.status == JobStatus.Published
+                && (job.expires_at == null || job.expires_at >= now);
         }
 
         public bool CategoryExists(int categoryId)
