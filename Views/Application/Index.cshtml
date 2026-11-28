@@ -105,6 +105,11 @@
                 </div>
             </div>
         }
+
+        @if (Model.Pagination != null && Model.Pagination.TotalPages > 1)
+        {
+            @Html.Partial("_Pagination", Model.Pagination)
+        }
     </div>
 </div>
 

@@ -122,6 +122,14 @@ namespace recruitment_website.Constants
         }
     }
 
+    /// <summary>application list sort order (query only)</summary>
+    public static class ApplicationSort
+    {
+        public const string Newest = "newest";
+        public const string MatchScoreDesc = "match_desc";
+        public static readonly string[] All = { Newest, MatchScoreDesc };
+    }
+
     /// <summary>candidates.gender</summary>
     public static class Gender
     {

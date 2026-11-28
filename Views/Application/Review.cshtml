@@ -160,6 +160,27 @@
 
         <!-- Cột phải: Thao tác & Lịch sử (col-lg-4) -->
         <div class="col-lg-4">
+            <div class="bento-card mb-4">
+                <h6 class="fw-bold mb-2">Mức độ phù hợp</h6>
+                @Html.Partial("_MatchBadge", Model.Match)
+                @if (Model.Match != null && Model.Match.MissingRequiredSkillNames != null && Model.Match.MissingRequiredSkillNames.Any())
+                {
+                    <div class="small mt-3">
+                        <strong>Kỹ năng bắt buộc còn thiếu</strong>
+                        <ul class="mb-0 mt-1">
+                            @foreach (var skillName in Model.Match.MissingRequiredSkillNames)
+                            {
+                                <li>@skillName</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                else if (Model.Match != null && Model.Match.HasCriteria)
+                {
+                    <p class="text-muted small mt-2 mb-0">Không thiếu kỹ năng bắt buộc.</p>
+                }
+            </div>
+
             <!-- 1. Trạng thái hiện tại & Nút CV -->
             <div class="bento-card mb-4">
                 <small class="text-muted d-block mb-1">Trạng thái hiện tại</small>

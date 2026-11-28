@@ -54,6 +54,10 @@
                     <div class="col-12 col-md-6">
                         <strong>Cập nhật gần nhất:</strong> @Model.UpdatedAt.ToString("dd/MM/yyyy HH:mm")
                     </div>
+                    <div class="col-12 col-md-6">
+                        <strong>Điểm phù hợp:</strong>
+                        @Html.Partial("_MatchBadge", Model.Match)
+                    </div>
                 </div>
             </div>
 

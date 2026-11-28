@@ -1,7 +1,12 @@
 ﻿@model recruitment_website.Models.Application.JobApplicantsViewModel
 
+@using recruitment_website.Constants
 @{
     ViewBag.Title = "Hồ sơ ứng viên - " + Model.JobTitle;
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/application/application.css" />
 }
 
 <div class="container py-2">
@@ -29,13 +34,23 @@
             @foreach (var f in Model.StatusFilters)
             {
                 var activeClass = f.IsActive ? "active btn-primary text-white" : "btn-outline-secondary";
-                <a href="@Url.Action("ByJob", "Application", new { jobId = Model.JobId, status = f.Value })"
+                <a href="@Url.Action("ByJob", "Application", new { jobId = Model.JobId, status = f.Value, sort = Model.SortFilter })"
                    class="btn btn-sm rounded-pill @activeClass">
                     @f.Label <span class="badge bg-light text-dark ms-1">@f.Count</span>
                 </a>
             }
         </div>
     }
+
+    <form method="get" action="@Url.Action("ByJob", "Application")" class="d-flex align-items-center gap-2 mb-3">
+        <input type="hidden" name="jobId" value="@Model.JobId" />
+        <input type="hidden" name="status" value="@Model.CurrentStatus" />
+        <label for="applicationSort" class="form-label mb-0 small">Sắp xếp:</label>
+        <select id="applicationSort" name="sort" class="form-select form-select-sm" style="max-width: 220px" onchange="this.form.submit()">
+            <option value="@ApplicationSort.Newest" @(Model.SortFilter == ApplicationSort.Newest ? "selected" : "")>Mới nhất</option>
+            <option value="@ApplicationSort.MatchScoreDesc" @(Model.SortFilter == ApplicationSort.MatchScoreDesc ? "selected" : "")>Điểm phù hợp giảm dần</option>
+        </select>
+    </form>
 
     <!-- Bento Card chứa Table -->
     <div class="bento-card">
@@ -48,6 +63,7 @@
                             <th scope="col">Ứng viên</th>
                             <th scope="col">Thành phố</th>
                             <th scope="col">Kinh nghiệm</th>
+                            <th scope="col">Phù hợp</th>
                             <th scope="col">Ngày nộp</th>
                             <th scope="col">Trạng thái</th>
                             <th scope="col" class="text-end">Thao tác</th>
@@ -76,6 +92,7 @@
                                 </td>
                                 <td>@(string.IsNullOrEmpty(item.City) ? "---" : item.City)</td>
                                 <td>@item.TotalExperienceYears năm</td>
+                                <td>@Html.Partial("_MatchBadge", item.Match)</td>
                                 <td>@item.AppliedAt.ToString("dd/MM/yyyy")</td>
                                 <td>
                                     @Html.Partial("_ApplicationStatusBadge", item.Status, new ViewDataDictionary { { "StatusLabel", item.StatusLabel } })
@@ -100,7 +117,7 @@
                 @if (!string.IsNullOrEmpty(Model.CurrentStatus))
                 {
                     <p class="text-muted fs-5">Không có hồ sơ nào ở trạng thái này.</p>
-                    <a href="@Url.Action("ByJob", "Application", new { jobId = Model.JobId })" class="btn btn-sm btn-secondary">
+                    <a href="@Url.Action("ByJob", "Application", new { jobId = Model.JobId, sort = Model.SortFilter })" class="btn btn-sm btn-secondary">
                         Xem tất cả hồ sơ
                     </a>
                 }
@@ -109,6 +126,10 @@
                     <p class="text-muted fs-5">Chưa có ứng viên nào nộp hồ sơ cho tin tuyển dụng này.</p>
                 }
             </div>
+        }
+        @if (Model.Pagination != null && Model.Pagination.TotalPages > 1)
+        {
+            @Html.Partial("_Pagination", Model.Pagination)
         }
     </div>
 </div>

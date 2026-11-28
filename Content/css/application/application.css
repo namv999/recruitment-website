@@ -132,3 +132,22 @@
 .app-preserve-line {
     white-space: pre-line;
 }
+.match-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid var(--color-border, #d8dee8);
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    background: var(--color-surface, #fff);
+    color: var(--color-text, #243247);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.match-badge-unscored,
+.match-badge-empty {
+    color: var(--color-text-muted, #667085);
+    font-weight: 500;
+}
