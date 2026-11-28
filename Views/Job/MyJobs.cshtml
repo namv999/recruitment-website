@@ -54,7 +54,13 @@
                                     <a class="job-manage-title" href="@Url.Action("Details", "Job", new { id = item.Id })">@item.Title</a>
                                     <div class="small text-muted">Tạo ngày @item.CreatedAt.ToString("dd/MM/yyyy") &middot; Cần tuyển @item.Headcount người</div>
                                 </td>
-                                <td><span class="job-status-badge @("job-status-" + item.Status)">@item.StatusLabel</span></td>
+                                <td>
+                                    <span class="job-status-badge @("job-status-" + item.Status)">@item.StatusLabel</span>
+                                    @if (item.ExpiresAt.HasValue && item.ExpiresAt.Value < DateTime.Now)
+                                    {
+                                        <span class="job-status-badge job-status-expired">Hết hạn</span>
+                                    }
+                                </td>
                                 <td class="text-end">@item.ViewCount</td>
                                 <td class="text-end">@item.ApplicationCount</td>
                                 <td>@(item.ExpiresAt.HasValue ? item.ExpiresAt.Value.ToString("dd/MM/yyyy") : "—")</td>

@@ -23,6 +23,9 @@ namespace recruitment_website.Services
 
         bool CategoryExists(int categoryId);
 
+        /// <summary>Kiểm tra tiêu chí kỹ năng và bảo đảm khớp với các checkbox kỹ năng đã chọn.</summary>
+        bool ValidateSkillCriteria(JobFormViewModel model, out string error);
+
         /// <summary>Nạp dữ liệu dropdown ngành nghề + danh sách kỹ năng cho form Đăng/Sửa tin.</summary>
         void LoadFormOptions(JobFormViewModel model);
 

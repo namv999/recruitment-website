@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Web.Mvc;
 using System.Web.Routing;
+using recruitment_website.Constants;
 using recruitment_website.Models.Shared;
 
 namespace recruitment_website.Models.Job
@@ -19,6 +20,7 @@ namespace recruitment_website.Models.Job
         public JobSearchViewModel()
         {
             Page = 1;
+            Sort = JobSort.Newest;
             Jobs = new List<JobCardViewModel>();
             CategoryOptions = new List<SelectListItem>();
             CityOptions = new List<SelectListItem>();
@@ -39,6 +41,12 @@ namespace recruitment_website.Models.Job
 
         [Display(Name = "Hình thức làm việc")]
         public string EmploymentType { get; set; }
+
+        [Display(Name = "Nơi làm việc")]
+        public string WorkMode { get; set; }
+
+        [Display(Name = "Sắp xếp")]
+        public string Sort { get; set; }
 
         [Display(Name = "Lương từ (VND)")]
         public int? SalaryMin { get; set; }
@@ -63,7 +71,8 @@ namespace recruitment_website.Models.Job
             {
                 return !string.IsNullOrWhiteSpace(Keyword) || CategoryId.HasValue
                     || !string.IsNullOrWhiteSpace(City) || !string.IsNullOrWhiteSpace(Level)
-                    || !string.IsNullOrWhiteSpace(EmploymentType) || SalaryMin.HasValue || SalaryMax.HasValue;
+                    || !string.IsNullOrWhiteSpace(EmploymentType) || !string.IsNullOrWhiteSpace(WorkMode)
+                    || SalaryMin.HasValue || SalaryMax.HasValue || Sort != JobSort.Newest;
             }
         }
 
@@ -78,6 +87,8 @@ namespace recruitment_website.Models.Job
                 if (!string.IsNullOrWhiteSpace(City)) route["City"] = City;
                 if (!string.IsNullOrWhiteSpace(Level)) route["Level"] = Level;
                 if (!string.IsNullOrWhiteSpace(EmploymentType)) route["EmploymentType"] = EmploymentType;
+                if (!string.IsNullOrWhiteSpace(WorkMode)) route["WorkMode"] = WorkMode;
+                if (Sort != JobSort.Newest) route["Sort"] = Sort;
                 if (SalaryMin.HasValue) route["SalaryMin"] = SalaryMin.Value;
                 if (SalaryMax.HasValue) route["SalaryMax"] = SalaryMax.Value;
 
@@ -97,5 +108,7 @@ namespace recruitment_website.Models.Job
         public List<SelectListItem> CityOptions { get; set; }
         public List<SelectListItem> LevelOptions { get { return JobSelectLists.Levels(Level); } }
         public List<SelectListItem> EmploymentTypeOptions { get { return JobSelectLists.EmploymentTypes(EmploymentType); } }
+        public List<SelectListItem> WorkModeOptions { get { return JobSelectLists.WorkModes(WorkMode); } }
+        public List<SelectListItem> SortOptions { get { return JobSelectLists.SortOrders(Sort); } }
     }
 }

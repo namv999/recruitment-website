@@ -1,3 +1,4 @@
+@model recruitment_website.Models.Home.HomePageViewModel
 @{
     ViewBag.Title = "Trang chủ - Cổng Tuyển Dụng & Tìm Kiếm Việc Làm";
 }
@@ -40,7 +41,7 @@
                                         <circle cx="12" cy="10" r="3"></circle>
                                     </svg>
                                 </span>
-                                <select name="location" class="form-select border-0 shadow-none ps-1 text-muted">
+                                <select name="City" class="form-select border-0 shadow-none ps-1 text-muted">
                                     <option value="">Tất cả địa điểm</option>
                                     <option value="Hà Nội">Hà Nội</option>
                                     <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
@@ -59,10 +60,10 @@
 
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-3 text-muted fs-7">
                     <span class="fw-semibold text-secondary">Từ khóa hot:</span>
-                    <a href="@Url.Action("Index", "Job", new { keyword = ".NET" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">ASP.NET MVC</a>
-                    <a href="@Url.Action("Index", "Job", new { keyword = "React" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Frontend</a>
-                    <a href="@Url.Action("Index", "Job", new { keyword = "Java" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Java Backend</a>
-                    <a href="@Url.Action("Index", "Job", new { keyword = "SQL" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Database</a>
+                    <a href="@Url.Action("Index", "Job", new { Keyword = ".NET" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">ASP.NET MVC</a>
+                    <a href="@Url.Action("Index", "Job", new { Keyword = "React" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Frontend</a>
+                    <a href="@Url.Action("Index", "Job", new { Keyword = "Java" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Java Backend</a>
+                    <a href="@Url.Action("Index", "Job", new { Keyword = "SQL" })" class="badge bg-light text-secondary border text-decoration-none py-1 px-2">Database</a>
                 </div>
             </div>
         </div>
@@ -79,8 +80,8 @@
                                 <polyline points="12 6 12 12 16 14"></polyline>
                             </svg>
                         </div>
-                        <h3 class="display-6 fw-bold mb-1 text-white">1,500+</h3>
-                        <p class="mb-0 text-white-50">Vị trí việc làm chất lượng cao được cập nhật mỗi ngày từ các công ty uy tín.</p>
+                        <h3 class="display-6 fw-bold mb-1 text-white">@Model.ActiveJobCount.ToString("N0")</h3>
+                        <p class="mb-0 text-white-50">Tin đang tuyển và chưa hết hạn.</p>
                     </div>
                 </div>
 
@@ -92,8 +93,8 @@
                                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                             </svg>
                         </div>
-                        <h4 class="fw-bold mb-1">500+</h4>
-                        <div class="text-muted small">Doanh nghiệp hàng đầu</div>
+                        <h4 class="fw-bold mb-1">@Model.CompanyCount.ToString("N0")</h4>
+                        <div class="text-muted small">Công ty</div>
                     </div>
                 </div>
 
@@ -106,8 +107,8 @@
                                 <polyline points="17 11 19 13 23 9"></polyline>
                             </svg>
                         </div>
-                        <h4 class="fw-bold mb-1">98%</h4>
-                        <div class="text-muted small">Tỷ lệ hài lòng</div>
+                        <h4 class="fw-bold mb-1">@Model.CandidateCount.ToString("N0")</h4>
+                        <div class="text-muted small">Ứng viên đã đăng ký</div>
                     </div>
                 </div>
             </div>

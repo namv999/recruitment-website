@@ -25,6 +25,7 @@ namespace recruitment_website.Models.Job
             Headcount = 1;
             MinExperienceYears = 0;
             SelectedSkillIds = new List<int>();
+            SkillCriteria = new List<JobSkillCriteriaViewModel>();
             CategoryOptions = new List<SelectListItem>();
             SkillSelector = new SkillSelectorViewModel();
         }
@@ -101,6 +102,8 @@ namespace recruitment_website.Models.Job
         [Display(Name = "Kỹ năng yêu cầu")]
         public List<int> SelectedSkillIds { get; set; }
 
+        public List<JobSkillCriteriaViewModel> SkillCriteria { get; set; }
+
         // ---- Dữ liệu cho dropdown / selector (không POST) ----
         public List<SelectListItem> CategoryOptions { get; set; }
         public SkillSelectorViewModel SkillSelector { get; set; }
@@ -129,6 +132,41 @@ namespace recruitment_website.Models.Job
 
             if (ExpiresAt.HasValue && ExpiresAt.Value.Date < DateTime.Today)
                 yield return new ValidationResult("Hạn nộp hồ sơ không được nằm trong quá khứ.", new[] { "ExpiresAt" });
+
+            var criteria = SkillCriteria ?? new List<JobSkillCriteriaViewModel>();
+            var duplicateIds = criteria.Where(item => item != null)
+                .GroupBy(item => item.SkillId)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+                .ToList();
+
+            if (duplicateIds.Count > 0)
+                yield return new ValidationResult("Không được chọn trùng kỹ năng.", new[] { "SkillCriteria" });
+
+            for (int i = 0; i < criteria.Count; i++)
+            {
+                var item = criteria[i];
+                if (item == null)
+                {
+                    yield return new ValidationResult("Tiêu chí kỹ năng không hợp lệ.", new[] { "SkillCriteria[" + i + "]" });
+                    continue;
+                }
+
+                if (item.SkillId <= 0)
+                    yield return new ValidationResult("Kỹ năng không hợp lệ.", new[] { "SkillCriteria[" + i + "].SkillId" });
+
+                if (!SkillImportance.All.Contains(item.Importance))
+                    yield return new ValidationResult("Mức độ kỹ năng không hợp lệ.", new[] { "SkillCriteria[" + i + "].Importance" });
+
+                if (item.Weight < 1 || item.Weight > 10)
+                    yield return new ValidationResult("Trọng số phải từ 1 đến 10.", new[] { "SkillCriteria[" + i + "].Weight" });
+
+                if (item.MinProficiency < 1 || item.MinProficiency > 5)
+                    yield return new ValidationResult("Mức thành thạo tối thiểu phải từ 1 đến 5.", new[] { "SkillCriteria[" + i + "].MinProficiency" });
+
+                if (item.MinYears < 0 || item.MinYears * 2m != decimal.Truncate(item.MinYears * 2m))
+                    yield return new ValidationResult("Số năm kinh nghiệm phải không âm và theo bước 0,5.", new[] { "SkillCriteria[" + i + "].MinYears" });
+            }
         }
     }
 }

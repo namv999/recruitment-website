@@ -316,4 +316,25 @@ namespace recruitment_website.Constants
             }
         }
     }
+
+    /// <summary>jobs.search sort order (query only)</summary>
+    public static class JobSort
+    {
+        public const string Newest = "newest";
+        public const string SalaryDesc = "salary_desc";
+        public const string ExpiresSoon = "expires_soon";
+
+        public static readonly string[] All = { Newest, SalaryDesc, ExpiresSoon };
+
+        public static string Label(string value)
+        {
+            switch (value)
+            {
+                case Newest: return "Mới nhất";
+                case SalaryDesc: return "Lương cao nhất";
+                case ExpiresSoon: return "Sắp hết hạn";
+                default: return "Mới nhất";
+            }
+        }
+    }
 }
