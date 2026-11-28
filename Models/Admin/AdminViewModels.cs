@@ -114,5 +114,6 @@ namespace recruitment_website.Models.Admin
         public System.DateTime CreatedAt { get; set; }
         public int ApplicationCount { get; set; }
         public string Status { get; set; }
+        public bool ClosedByAdmin { get; set; }
     }
 }

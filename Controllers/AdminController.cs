@@ -15,6 +15,12 @@ namespace recruitment_website.Controllers
     {
         private const int PageSize = 20;
         private readonly recruitment_dbEntities _db = new recruitment_dbEntities();
+        private readonly AdminJobService _adminJobService;
+
+        public AdminController()
+        {
+            _adminJobService = new AdminJobService(_db);
+        }
 
         [HttpGet]
         public ActionResult Index()
@@ -267,7 +273,8 @@ namespace recruitment_website.Controllers
                     .OrderBy(j => j.created_at).Select(j => new AdminJobItemViewModel
                     {
                         Id = j.id, Title = j.title, CompanyName = j.companies.name,
-                        CreatedAt = j.created_at, ApplicationCount = j.applications.Count()
+                        CreatedAt = j.created_at, ApplicationCount = j.applications.Count(),
+                        Status = j.status, ClosedByAdmin = j.closed_by_admin
                     }).ToList()
             };
             return View(model);
@@ -304,7 +311,8 @@ namespace recruitment_website.Controllers
                         CompanyName = j.companies.name,
                         CreatedAt = j.created_at,
                         ApplicationCount = j.applications.Count(),
-                        Status = j.status
+                        Status = j.status,
+                        ClosedByAdmin = j.closed_by_admin
                     }).ToList()
             });
         }
@@ -312,18 +320,54 @@ namespace recruitment_website.Controllers
         [HttpPost, AuthorizeRole(UserRole.Admin), ValidateAntiForgeryToken]
         public ActionResult CloseJob(long id)
         {
-            var job = _db.jobs.Find(id);
-            if (job == null) return HttpNotFound();
-            if (job.status != JobStatus.Published && job.status != JobStatus.Paused)
-            {
-                TempData["Error"] = "Chỉ có thể đóng tin đang tuyển hoặc tạm dừng.";
-                return RedirectToAction("Jobs");
-            }
+            var result = _adminJobService.CloseJob(id);
+            if (result == AdminJobActionResult.NotFound) return HttpNotFound();
+            TempData[result == AdminJobActionResult.Success ? "Success" : "Error"] =
+                result == AdminJobActionResult.Success
+                    ? "Đã đóng tin tuyển dụng."
+                    : "Chỉ có thể đóng tin đang tuyển hoặc tạm dừng.";
+            return RedirectToAction("Jobs");
+        }
 
-            job.status = JobStatus.Closed;
-            job.updated_at = DateTime.Now;
-            _db.SaveChanges();
-            TempData["Success"] = "Đã đóng tin tuyển dụng.";
+        [HttpPost, AuthorizeRole(UserRole.Admin), ValidateAntiForgeryToken]
+        public ActionResult RejectJob(long id, string reason)
+        {
+            var result = _adminJobService.RejectJob(id, reason);
+            if (result == AdminJobActionResult.NotFound) return HttpNotFound();
+
+            switch (result)
+            {
+                case AdminJobActionResult.InvalidReason:
+                    TempData["Error"] = "Lý do từ chối phải có từ 10 đến 500 ký tự sau khi bỏ khoảng trắng đầu cuối.";
+                    break;
+                case AdminJobActionResult.InvalidState:
+                    TempData["Error"] = "Chỉ có thể từ chối tin đang chờ duyệt.";
+                    break;
+                default:
+                    TempData["Success"] = "Đã từ chối tin và gửi lý do cho nhà tuyển dụng.";
+                    break;
+            }
+            return RedirectToAction("PendingJobs");
+        }
+
+        [HttpPost, AuthorizeRole(UserRole.Admin), ValidateAntiForgeryToken]
+        public ActionResult ReopenJob(long id)
+        {
+            var result = _adminJobService.ReopenJob(id);
+            if (result == AdminJobActionResult.NotFound) return HttpNotFound();
+
+            switch (result)
+            {
+                case AdminJobActionResult.Expired:
+                    TempData["Error"] = "Tin đã quá hạn, không thể mở lại.";
+                    break;
+                case AdminJobActionResult.InvalidState:
+                    TempData["Error"] = "Chỉ có thể mở lại tin đã đóng bởi Admin.";
+                    break;
+                default:
+                    TempData["Success"] = "Đã mở lại tin tuyển dụng.";
+                    break;
+            }
             return RedirectToAction("Jobs");
         }
 

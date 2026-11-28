@@ -22,6 +22,15 @@
         <span class="job-status-badge @("job-status-" + Model.CurrentStatus)">@Model.CurrentStatusLabel</span>
     </div>
 
+    @if (!string.IsNullOrWhiteSpace(Model.RejectReason))
+    {
+        <div class="alert alert-danger" role="alert">
+            <strong>Tin đã bị từ chối.</strong>
+            <div class="mt-1">Lý do: @Model.RejectReason</div>
+            <div class="small mt-2">Lưu chỉnh sửa sẽ gửi tin lại cho Admin duyệt.</div>
+        </div>
+    }
+
     @if (Model.WillBeReviewedAgain)
     {
         <div class="alert alert-warning" role="status">

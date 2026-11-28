@@ -56,6 +56,15 @@
                                 </td>
                                 <td>
                                     <span class="job-status-badge @("job-status-" + item.Status)">@item.StatusLabel</span>
+                                    @if (item.ClosedByAdmin)
+                                    {
+                                        <span class="job-status-badge bg-danger text-white">Bị Admin đóng</span>
+                                    }
+                                    @if (item.Status == recruitment_website.Constants.JobStatus.Draft && !string.IsNullOrWhiteSpace(item.RejectReason))
+                                    {
+                                        <span class="job-status-badge bg-danger text-white">Bị từ chối</span>
+                                        <div class="small text-danger mt-1">Lý do: @item.RejectReason</div>
+                                    }
                                     @if (item.ExpiresAt.HasValue && item.ExpiresAt.Value < DateTime.Now)
                                     {
                                         <span class="job-status-badge job-status-expired">Hết hạn</span>

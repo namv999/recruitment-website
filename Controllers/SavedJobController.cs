@@ -36,7 +36,9 @@ namespace recruitment_website.Controllers
                     SalaryMax = s.jobs.salary_max,
                     Negotiable = s.jobs.salary_negotiable,
                     JobStatus = s.jobs.status,
-                    ExpiresAt = s.jobs.expires_at
+                    ExpiresAt = s.jobs.expires_at,
+                    RejectReason = s.jobs.reject_reason,
+                    ClosedByAdmin = s.jobs.closed_by_admin
                 })
                 .ToList();
 
@@ -55,7 +57,8 @@ namespace recruitment_website.Controllers
                 City = r.City,
                 SalaryText = FormatSalary(r.SalaryMin, r.SalaryMax, r.Negotiable),
                 SavedAt = r.saved_at,
-                IsOpen = r.JobStatus == JobStatus.Published && (!r.ExpiresAt.HasValue || r.ExpiresAt.Value > now),
+                IsOpen = r.JobStatus == JobStatus.Published && (!r.ExpiresAt.HasValue || r.ExpiresAt.Value > now)
+                    && !r.ClosedByAdmin && (r.RejectReason == null || r.RejectReason == string.Empty),
                 HasApplied = appliedJobIds.Contains(r.job_id)
             }).ToList();
 
@@ -82,7 +85,7 @@ namespace recruitment_website.Controllers
             else
             {
                 var job = _db.jobs.FirstOrDefault(j => j.id == jobId);
-                if (job == null || job.status != JobStatus.Published)
+                if (job == null || !JobService.IsPublicJob(job, DateTime.Now))
                     return Respond(false, "Tin tuyển dụng không tồn tại hoặc đã đóng.", returnUrl);
 
                 _db.saved_jobs.Add(new saved_jobs

@@ -25,6 +25,7 @@ namespace recruitment_website.Services
                 .AsNoTracking()
                 .Where(job => job.status == JobStatus.Published
                     && (!job.expires_at.HasValue || job.expires_at.Value >= now))
+                .Where(job => !job.closed_by_admin && (job.reject_reason == null || job.reject_reason == string.Empty))
                 .OrderByDescending(job => job.published_at)
                 .ThenByDescending(job => job.id)
                 .Take(6)
@@ -77,6 +78,7 @@ namespace recruitment_website.Services
                 .AsNoTracking()
                 .Where(job => job.status == JobStatus.Published
                     && (!job.expires_at.HasValue || job.expires_at.Value >= now)
+                    && !job.closed_by_admin && (job.reject_reason == null || job.reject_reason == string.Empty)
                     && job.category_id.HasValue)
                 .GroupBy(job => new { Id = job.category_id.Value, Name = job.job_categories.name })
                 .Select(group => new HomeCategoryItemViewModel
@@ -93,13 +95,15 @@ namespace recruitment_website.Services
             var featuredCompanies = _db.companies
                 .AsNoTracking()
                 .Where(company => company.is_verified
-                    && company.jobs.Any(job => job.status == JobStatus.Published))
+                    && company.jobs.Any(job => job.status == JobStatus.Published && !job.closed_by_admin
+                        && (job.reject_reason == null || job.reject_reason == string.Empty)))
                 .Select(company => new FeaturedCompanyItemViewModel
                 {
                     Id = company.id,
                     Name = company.name,
                     LogoUrl = company.logo_url,
-                    JobCount = company.jobs.Count(job => job.status == JobStatus.Published)
+                    JobCount = company.jobs.Count(job => job.status == JobStatus.Published && !job.closed_by_admin
+                        && (job.reject_reason == null || job.reject_reason == string.Empty))
                 })
                 .OrderByDescending(company => company.JobCount)
                 .ThenBy(company => company.Name)
@@ -109,7 +113,8 @@ namespace recruitment_website.Services
             return new HomeIndexViewModel
             {
                 ActiveJobCount = _db.jobs.AsNoTracking().Count(job => job.status == JobStatus.Published
-                    && (!job.expires_at.HasValue || job.expires_at.Value >= now)),
+                    && (!job.expires_at.HasValue || job.expires_at.Value >= now)
+                    && !job.closed_by_admin && (job.reject_reason == null || job.reject_reason == string.Empty)),
                 CompanyCount = _db.companies.AsNoTracking().Count(),
                 CandidateCount = _db.candidates.AsNoTracking().Count(),
                 LatestJobs = latestJobs,

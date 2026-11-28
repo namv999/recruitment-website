@@ -39,7 +39,8 @@ namespace recruitment_website.Controllers
                 {
                     c.id, c.name, c.logo_url, c.industry, c.city, c.company_size, c.is_verified,
                     OpenJobs = c.jobs.Count(j => j.status == JobStatus.Published
-                                              && (j.expires_at == null || j.expires_at > now))
+                                              && (j.expires_at == null || j.expires_at > now)
+                                              && !j.closed_by_admin && (j.reject_reason == null || j.reject_reason == string.Empty))
                 })
                 .ToList();
 
@@ -74,7 +75,8 @@ namespace recruitment_website.Controllers
             var jobRows = _db.jobs
                 .Where(j => j.company_id == id
                          && j.status == JobStatus.Published
-                         && (j.expires_at == null || j.expires_at > now))
+                         && (j.expires_at == null || j.expires_at > now)
+                         && !j.closed_by_admin && (j.reject_reason == null || j.reject_reason == string.Empty))
                 .OrderByDescending(j => j.published_at)
                 .Take(50)
                 .Select(j => new
