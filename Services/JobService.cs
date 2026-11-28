@@ -68,6 +68,12 @@ namespace recruitment_website.Services
                 query = query.Where(j => j.employment_type == employmentType);
             }
 
+            if (!string.IsNullOrEmpty(model.WorkMode))
+            {
+                string workMode = model.WorkMode;
+                query = query.Where(j => j.work_mode == workMode);
+            }
+
             // Lương: khoảng lương của tin giao với khoảng người dùng chọn.
             // Tin chỉ có 1 đầu (min hoặc max) thì dùng đầu đó; tin không ghi lương (thỏa thuận) bị loại khi đang lọc lương.
             if (model.SalaryMin.HasValue)
@@ -88,9 +94,28 @@ namespace recruitment_website.Services
             if (model.Page > model.TotalPages) model.Page = model.TotalPages;
             if (model.Page < 1) model.Page = 1;
 
-            var rows = query
-                .OrderByDescending(j => j.published_at)
-                .ThenByDescending(j => j.id)
+            IOrderedQueryable<jobs> orderedQuery;
+            switch (model.Sort)
+            {
+                case JobSort.SalaryDesc:
+                    orderedQuery = query.OrderBy(j => j.salary_min.HasValue ? 0 : 1)
+                        .ThenByDescending(j => j.salary_min)
+                        .ThenByDescending(j => j.published_at)
+                        .ThenByDescending(j => j.id);
+                    break;
+                case JobSort.ExpiresSoon:
+                    orderedQuery = query.OrderBy(j => j.expires_at.HasValue ? 0 : 1)
+                        .ThenBy(j => j.expires_at)
+                        .ThenByDescending(j => j.published_at)
+                        .ThenByDescending(j => j.id);
+                    break;
+                default:
+                    orderedQuery = query.OrderByDescending(j => j.published_at)
+                        .ThenByDescending(j => j.id);
+                    break;
+            }
+
+            var rows = orderedQuery
                 .Skip((model.Page - 1) * model.PageSize)
                 .Take(model.PageSize)
                 .Select(j => new
@@ -274,6 +299,55 @@ namespace recruitment_website.Services
             return _db.job_categories.Any(c => c.id == categoryId);
         }
 
+        public bool ValidateSkillCriteria(JobFormViewModel model, out string error)
+        {
+            error = null;
+            if (model == null)
+            {
+                error = "Danh sách tiêu chí kỹ năng không hợp lệ.";
+                return false;
+            }
+
+            var criteria = model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>();
+            if (criteria.Any(item => item == null))
+            {
+                error = "Danh sách tiêu chí kỹ năng không hợp lệ.";
+                return false;
+            }
+
+            var ids = criteria.Select(item => item.SkillId).ToList();
+            if (ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Count)
+            {
+                error = "Kỹ năng không hợp lệ hoặc bị chọn trùng.";
+                return false;
+            }
+
+            if (criteria.Any(item => !SkillImportance.All.Contains(item.Importance)
+                || item.Weight < 1 || item.Weight > 10
+                || item.MinProficiency < 1 || item.MinProficiency > 5
+                || item.MinYears < 0 || item.MinYears * 2m != decimal.Truncate(item.MinYears * 2m)))
+            {
+                error = "Một hoặc nhiều tiêu chí kỹ năng nằm ngoài giá trị cho phép.";
+                return false;
+            }
+
+            var selectedIds = model.SelectedSkillIds ?? new List<int>();
+            if (selectedIds.Distinct().Count() != selectedIds.Count
+                || !selectedIds.OrderBy(id => id).SequenceEqual(ids.OrderBy(id => id)))
+            {
+                error = "Danh sách kỹ năng đã chọn không khớp với bảng tiêu chí.";
+                return false;
+            }
+
+            if (ids.Count > 0 && _db.skills.AsNoTracking().Count(skill => ids.Contains(skill.id)) != ids.Count)
+            {
+                error = "Một hoặc nhiều kỹ năng không còn tồn tại.";
+                return false;
+            }
+
+            return true;
+        }
+
         public void LoadFormOptions(JobFormViewModel model)
         {
             model.CategoryOptions = _db.job_categories
@@ -303,8 +377,18 @@ namespace recruitment_website.Services
             {
                 FieldName = "SelectedSkillIds",
                 Options = skillOptions,
-                SelectedIds = model.SelectedSkillIds ?? new List<int>()
+                SelectedIds = model.SelectedSkillIds != null && model.SelectedSkillIds.Count > 0
+                    ? model.SelectedSkillIds
+                    : (model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>()).Where(item => item != null).Select(item => item.SkillId).ToList()
             };
+
+            var skillNames = skillOptions.ToDictionary(option => option.Id, option => option.Name);
+            foreach (var criteria in model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
+            {
+                string name;
+                if (criteria != null && skillNames.TryGetValue(criteria.SkillId, out name))
+                    criteria.SkillName = name;
+            }
         }
 
         public long Create(JobCreateViewModel model, long userId)
@@ -329,15 +413,15 @@ namespace recruitment_website.Services
             };
             ApplyFormFields(job, model);
 
-            foreach (int skillId in GetValidSkillIds(model.SelectedSkillIds))
+            foreach (var criteria in model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
             {
                 job.job_skills.Add(new job_skills
                 {
-                    skill_id = skillId,
-                    importance = SkillImportance.Required,
-                    weight = 5,
-                    min_proficiency = 1,
-                    min_years = 0
+                    skill_id = criteria.SkillId,
+                    importance = criteria.Importance,
+                    weight = (byte)criteria.Weight,
+                    min_proficiency = (byte)criteria.MinProficiency,
+                    min_years = criteria.MinYears
                 });
             }
 
@@ -350,7 +434,7 @@ namespace recruitment_website.Services
         public JobEditViewModel GetForEdit(long id, long userId)
         {
             var job = ManageableJobs(userId)
-                .Include(j => j.job_skills)
+                .Include(j => j.job_skills.Select(js => js.skills))
                 .AsNoTracking()
                 .FirstOrDefault(j => j.id == id);
 
@@ -378,7 +462,16 @@ namespace recruitment_website.Services
                 MinEducation = job.min_education,
                 Headcount = job.headcount,
                 ExpiresAt = job.expires_at.HasValue ? (DateTime?)job.expires_at.Value.Date : null,
-                SelectedSkillIds = job.job_skills.Select(js => js.skill_id).ToList()
+                SelectedSkillIds = job.job_skills.Select(js => js.skill_id).ToList(),
+                SkillCriteria = job.job_skills.Select(js => new JobSkillCriteriaViewModel
+                {
+                    SkillId = js.skill_id,
+                    SkillName = js.skills.name,
+                    Importance = js.importance,
+                    Weight = js.weight,
+                    MinProficiency = js.min_proficiency,
+                    MinYears = js.min_years
+                }).ToList()
             };
 
             LoadFormOptions(model);
@@ -402,24 +495,26 @@ namespace recruitment_website.Services
                 job.published_at = null;
             }
 
-            // Đồng bộ job_skills: xóa kỹ năng bị bỏ chọn, thêm kỹ năng mới, giữ nguyên kỹ năng cũ (giữ weight/importance đã có)
-            var wanted = GetValidSkillIds(model.SelectedSkillIds);
-
-            var toRemove = job.job_skills.Where(js => !wanted.Contains(js.skill_id)).ToList();
+            // Đồng bộ tiêu chí trên khóa job_id + skill_id: giữ dòng cũ để cập nhật, bỏ dòng bị bỏ chọn.
+            var criteriaBySkillId = (model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
+                .ToDictionary(item => item.SkillId);
+            var toRemove = job.job_skills.Where(js => !criteriaBySkillId.ContainsKey(js.skill_id)).ToList();
             foreach (var js in toRemove)
                 _db.job_skills.Remove(js);
 
-            var existingIds = job.job_skills.Select(js => js.skill_id).ToList();
-            foreach (int skillId in wanted.Where(id => !existingIds.Contains(id)))
+            foreach (var criteria in criteriaBySkillId.Values)
             {
-                job.job_skills.Add(new job_skills
+                var existing = job.job_skills.FirstOrDefault(js => js.skill_id == criteria.SkillId);
+                if (existing == null)
                 {
-                    skill_id = skillId,
-                    importance = SkillImportance.Required,
-                    weight = 5,
-                    min_proficiency = 1,
-                    min_years = 0
-                });
+                    existing = new job_skills { skill_id = criteria.SkillId };
+                    job.job_skills.Add(existing);
+                }
+
+                existing.importance = criteria.Importance;
+                existing.weight = (byte)criteria.Weight;
+                existing.min_proficiency = (byte)criteria.MinProficiency;
+                existing.min_years = criteria.MinYears;
             }
 
             job.updated_at = DateTime.Now;
@@ -541,18 +636,6 @@ namespace recruitment_website.Services
             return candidate;
         }
 
-        // Chỉ giữ lại các skill_id thực sự tồn tại, bỏ trùng
-        private List<int> GetValidSkillIds(List<int> requested)
-        {
-            if (requested == null || requested.Count == 0) return new List<int>();
-
-            var ids = requested.Distinct().ToList();
-            return _db.skills
-                .Where(s => ids.Contains(s.id))
-                .Select(s => s.id)
-                .ToList();
-        }
-
         private static string CleanText(string value)
         {
             return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -575,6 +658,8 @@ namespace recruitment_website.Services
 
             if (!JobLevel.All.Contains(model.Level)) model.Level = null;
             if (!EmploymentType.All.Contains(model.EmploymentType)) model.EmploymentType = null;
+            if (!WorkMode.All.Contains(model.WorkMode)) model.WorkMode = null;
+            if (!JobSort.All.Contains(model.Sort)) model.Sort = JobSort.Newest;
 
             if (model.SalaryMin.HasValue && model.SalaryMin.Value < 0) model.SalaryMin = null;
             if (model.SalaryMax.HasValue && model.SalaryMax.Value < 0) model.SalaryMax = null;

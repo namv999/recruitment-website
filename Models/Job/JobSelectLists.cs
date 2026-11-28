@@ -29,6 +29,11 @@ namespace recruitment_website.Models.Job
             return Build(EducationLevel.All, EducationLevel.Label, selected);
         }
 
+        public static List<SelectListItem> SortOrders(string selected = null)
+        {
+            return Build(JobSort.All, JobSort.Label, selected);
+        }
+
         private static List<SelectListItem> Build(string[] values, Func<string, string> label, string selected)
         {
             return values.Select(v => new SelectListItem

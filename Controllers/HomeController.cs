@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using recruitment_website.DAL;
+using recruitment_website.Models.Home;
+using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
 {
@@ -10,7 +13,12 @@ namespace recruitment_website.Controllers
     {
         public ActionResult Index()
         {
-            return View();
+            using (var db = new recruitment_dbEntities())
+            {
+                IHomeService homeService = new HomeService(db);
+                HomePageViewModel model = homeService.GetStatistics();
+                return View(model);
+            }
         }
 
         public ActionResult About()
@@ -33,5 +41,6 @@ namespace recruitment_website.Controllers
             Response.StatusCode = 403;
             return View();
         }
+
     }
 }

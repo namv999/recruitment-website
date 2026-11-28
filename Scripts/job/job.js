@@ -102,4 +102,98 @@
     }
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-date-input]'), setupDateInput);
+
+    // Keep the criteria rows in sync with the existing shared skill selector.
+    var criteriaPanel = document.querySelector('[data-job-skill-criteria]');
+    if (criteriaPanel) {
+        var criteriaRows = criteriaPanel.querySelector('[data-job-skill-criteria-rows]');
+
+        function findCriteriaRow(skillId) {
+            return criteriaRows.querySelector('[data-job-skill-criteria-row][data-skill-id="' + skillId + '"]');
+        }
+
+        function renumberCriteriaRows() {
+            Array.prototype.forEach.call(criteriaRows.querySelectorAll('[data-job-skill-criteria-row]'), function (row, index) {
+                Array.prototype.forEach.call(row.querySelectorAll('[name]'), function (field) {
+                    field.name = field.name.replace(/SkillCriteria\[\d+\]/, 'SkillCriteria[' + index + ']');
+                });
+            });
+        }
+
+        function addCriteriaRow(checkbox) {
+            var skillId = checkbox.value;
+            if (findCriteriaRow(skillId)) return;
+
+            var row = document.createElement('tr');
+            row.setAttribute('data-job-skill-criteria-row', '');
+            row.setAttribute('data-skill-id', skillId);
+
+            var skillCell = document.createElement('td');
+            skillCell.appendChild(document.createTextNode(checkbox.nextElementSibling ? checkbox.nextElementSibling.textContent.trim() : ''));
+            var skillIdInput = document.createElement('input');
+            skillIdInput.type = 'hidden';
+            skillIdInput.name = 'SkillCriteria[0].SkillId';
+            skillIdInput.value = skillId;
+            skillCell.appendChild(skillIdInput);
+            row.appendChild(skillCell);
+
+            var importanceCell = document.createElement('td');
+            var importance = document.createElement('select');
+            importance.className = 'form-select form-select-sm';
+            importance.name = 'SkillCriteria[0].Importance';
+            [
+                [criteriaPanel.getAttribute('data-required-value'), 'Bắt buộc'],
+                [criteriaPanel.getAttribute('data-preferred-value'), 'Ưu tiên'],
+                [criteriaPanel.getAttribute('data-nice-to-have-value'), 'Có thì tốt']
+            ].forEach(function (entry) {
+                var option = document.createElement('option');
+                option.value = entry[0];
+                option.textContent = entry[1];
+                importance.appendChild(option);
+            });
+            importanceCell.appendChild(importance);
+            row.appendChild(importanceCell);
+
+            function addNumberCell(fieldName, defaultValue, min, max, step) {
+                var cell = document.createElement('td');
+                var input = document.createElement('input');
+                input.className = 'form-control form-control-sm';
+                input.type = 'number';
+                input.name = 'SkillCriteria[0].' + fieldName;
+                input.value = defaultValue;
+                input.min = min;
+                if (max !== null) input.max = max;
+                input.step = step;
+                input.required = true;
+                cell.appendChild(input);
+                row.appendChild(cell);
+            }
+
+            addNumberCell('Weight', '5', '1', '10', '1');
+            addNumberCell('MinProficiency', '1', '1', '5', '1');
+            addNumberCell('MinYears', '0', '0', null, '0.5');
+            criteriaRows.appendChild(row);
+            renumberCriteriaRows();
+        }
+
+        function syncCriteriaRows() {
+            var checkboxes = document.querySelectorAll('[data-skill-selector] input[name="SelectedSkillIds"]');
+            Array.prototype.forEach.call(checkboxes, function (checkbox) {
+                if (checkbox.checked) {
+                    addCriteriaRow(checkbox);
+                } else {
+                    var row = findCriteriaRow(checkbox.value);
+                    if (row) row.parentNode.removeChild(row);
+                }
+            });
+            renumberCriteriaRows();
+        }
+
+        document.addEventListener('change', function (event) {
+            if (event.target && event.target.matches('[data-skill-selector] input[name="SelectedSkillIds"]'))
+                syncCriteriaRows();
+        });
+
+        syncCriteriaRows();
+    }
 })();

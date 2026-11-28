@@ -76,6 +76,10 @@ namespace recruitment_website.Controllers
             if (model.CategoryId.HasValue && !_jobService.CategoryExists(model.CategoryId.Value))
                 ModelState.AddModelError("CategoryId", "Ngành nghề không tồn tại.");
 
+            string skillCriteriaError;
+            if (!_jobService.ValidateSkillCriteria(model, out skillCriteriaError))
+                ModelState.AddModelError("SkillCriteria", skillCriteriaError);
+
             if (!ModelState.IsValid)
             {
                 _jobService.LoadFormOptions(model); // dropdown không được POST về nên phải nạp lại
@@ -136,6 +140,10 @@ namespace recruitment_website.Controllers
 
             if (model.CategoryId.HasValue && !_jobService.CategoryExists(model.CategoryId.Value))
                 ModelState.AddModelError("CategoryId", "Ngành nghề không tồn tại.");
+
+            string skillCriteriaError;
+            if (!_jobService.ValidateSkillCriteria(model, out skillCriteriaError))
+                ModelState.AddModelError("SkillCriteria", skillCriteriaError);
 
             if (!ModelState.IsValid)
             {

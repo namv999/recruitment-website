@@ -60,6 +60,14 @@
                     @Html.DropDownListFor(m => m.EmploymentType, Model.EmploymentTypeOptions, "Tất cả hình thức", new { @class = "form-select" })
                 </div>
                 <div class="mb-3">
+                    @Html.LabelFor(m => m.WorkMode, new { @class = "form-label fw-semibold text-secondary" })
+                    @Html.DropDownListFor(m => m.WorkMode, Model.WorkModeOptions, "Tất cả nơi làm việc", new { @class = "form-select" })
+                </div>
+                <div class="mb-3">
+                    @Html.LabelFor(m => m.Sort, new { @class = "form-label fw-semibold text-secondary" })
+                    @Html.DropDownListFor(m => m.Sort, Model.SortOptions, new { @class = "form-select" })
+                </div>
+                <div class="mb-3">
                     <span class="form-label fw-semibold text-secondary d-block">Mức lương (VND)</span>
                     <div class="row g-2">
                         <div class="col-6">
