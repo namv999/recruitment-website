@@ -93,6 +93,10 @@
     color: var(--color-text);
 }
 
+.home-hero-title span {
+    font-size: inherit;
+}
+
 .home-hero-subtitle {
     font-size: 1.05rem;
     line-height: 1.6;

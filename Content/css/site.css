@@ -651,18 +651,18 @@ a:hover {
 }
 
 .nav-dropdown:hover > .nav-dropdown-toggle::after,
-.nav-dropdown.show > .nav-dropdown-toggle::after {
+.nav-dropdown.is-open > .nav-dropdown-toggle::after {
     transform: rotate(180deg);
 }
 
-/* Desktop 2-level dropdown with animation & 150ms delay */
+/* Desktop (>= 992px): mở bằng CSS :hover và :focus-within (opacity+translateY 150ms, trễ đóng 150ms) */
 @media (min-width: 992px) {
     .nav-dropdown-menu {
         display: block !important;
         position: absolute;
         top: 100%;
         left: 0;
-        min-width: 230px;
+        min-width: 240px;
         background-color: var(--color-surface);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-lg);
@@ -678,10 +678,18 @@ a:hover {
         z-index: 1050;
     }
 
+    .nav-dropdown-menu::before {
+        content: "";
+        position: absolute;
+        top: -10px;
+        left: 0;
+        right: 0;
+        height: 10px;
+    }
+
     .nav-dropdown:hover > .nav-dropdown-menu,
     .nav-dropdown:focus-within > .nav-dropdown-menu,
-    .nav-dropdown.is-open > .nav-dropdown-menu,
-    .nav-dropdown.show > .nav-dropdown-menu {
+    .nav-dropdown.is-open > .nav-dropdown-menu {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
@@ -689,18 +697,30 @@ a:hover {
         transition-delay: 0ms;
     }
 
+    /* Menu Việc làm rộng cố định 680px, 3 cột bằng CSS grid */
     .nav-dropdown-mega {
-        min-width: 660px;
-        max-width: 720px;
+        width: 680px !important;
+        min-width: 680px !important;
+        max-width: 680px !important;
         padding: 1.25rem;
+    }
+
+    .nav-mega-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.25rem;
     }
 }
 
-/* Mobile Accordion format */
+/* Mobile (< 992px): accordion, bấm toggle thì xổ accordion */
 @media (max-width: 991.98px) {
     .nav-dropdown-menu {
+        display: none !important;
         position: static !important;
         float: none;
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
         border: 1px solid var(--color-border-subtle);
         background-color: var(--color-background);
         border-radius: var(--radius-md);
@@ -709,20 +729,25 @@ a:hover {
         margin-top: 0.5rem;
         margin-bottom: 0.5rem;
         transform: none !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        transition: none !important;
     }
 
-    .nav-dropdown-mega {
-        min-width: 100%;
-        padding: 0.75rem;
+    .nav-dropdown.is-open > .nav-dropdown-menu {
+        display: block !important;
     }
 
-    .nav-dropdown-col {
-        margin-bottom: 1rem;
+    .nav-mega-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
     }
-    
-    .nav-dropdown-col:last-child {
-        margin-bottom: 0;
-    }
+}
+
+.nav-dropdown-col {
+    min-width: 0;
 }
 
 .nav-dropdown-group-title {
@@ -734,6 +759,7 @@ a:hover {
     padding: 0.25rem 0.5rem 0.5rem;
     border-bottom: 1px solid var(--color-border-subtle);
     margin-bottom: 0.5rem;
+    white-space: nowrap;
 }
 
 .nav-dropdown-subitem {
@@ -745,6 +771,9 @@ a:hover {
     color: var(--color-text-secondary);
     border-radius: var(--radius-sm);
     text-decoration: none;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
     transition: all var(--transition-fast);
 }
 
@@ -1027,12 +1056,4 @@ a:hover {
 .form-control:focus-visible,
 .form-select:focus-visible {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25) !important;
-}
-
-body, p, span, li, a, button, input, select, textarea {
-    font-size: max(14px, 0.875rem);
-}
-
-.small, small, .badge, .form-text {
-    font-size: max(12px, 0.75rem);
 }
