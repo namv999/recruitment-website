@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Web;
 using System.Web.Mvc;
 using recruitment_website.Constants;
 using recruitment_website.Models.Shared;
@@ -81,6 +82,13 @@ namespace recruitment_website.Models.Job
 
         [Display(Name = "Lương thỏa thuận")]
         public bool SalaryNegotiable { get; set; }
+
+        [Display(Name = "Ảnh bìa tin tuyển dụng")]
+        public HttpPostedFileBase CoverImage { get; set; }
+
+        public bool RemoveCoverImage { get; set; }
+
+        public string CoverImageUrl { get; set; }
 
         // ---- Yêu cầu tuyển ----
         [Range(0, 50, ErrorMessage = "Số năm kinh nghiệm phải từ 0 đến 50.")]

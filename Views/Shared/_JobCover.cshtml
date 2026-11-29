@@ -1,0 +1,24 @@
+@model recruitment_website.Models.Job.JobCoverViewModel
+@{
+    string sizeClass = Model.Size == "large" ? "job-cover-large" : (Model.Size == "card" ? "job-cover-card" : "job-cover-small");
+    var logo = new recruitment_website.Models.Company.CompanyLogoViewModel
+    {
+        LogoUrl = Model.CompanyLogoUrl,
+        CompanyName = Model.CompanyName,
+        Size = Model.Size == "large" ? "large" : "job"
+    };
+}
+<div class="job-cover @sizeClass">
+    @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+    {
+        <img src="@Url.Content(Model.CoverImageUrl)" alt="Ảnh bìa tin tuyển dụng" loading="lazy"
+             onerror="this.onerror=null;this.hidden=true;this.nextElementSibling.hidden=false" />
+        <div class="job-cover-fallback" hidden>
+            @Html.Partial("_CompanyLogo", logo)
+        </div>
+    }
+    else
+    {
+        @Html.Partial("_CompanyLogo", logo)
+    }
+</div>

@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
+using System.IO;
+using System.Web;
 using System.Web.Mvc;
 using recruitment_website.Constants;
 using recruitment_website.DAL;
@@ -151,6 +153,7 @@ namespace recruitment_website.Services
                         Title = j.title,
                         CompanyName = j.companies.name,
                         CompanyLogoUrl = j.companies.logo_url,
+                        CoverImageUrl = j.cover_image_url,
                         City = j.city,
                         EmploymentType = j.employment_type,
                         Level = j.level,
@@ -195,6 +198,7 @@ namespace recruitment_website.Services
                         Title = j.title,
                         CompanyName = j.companies.name,
                         CompanyLogoUrl = j.companies.logo_url,
+                        CoverImageUrl = j.cover_image_url,
                         City = j.city,
                         EmploymentType = j.employment_type,
                         Level = j.level,
@@ -343,6 +347,7 @@ namespace recruitment_website.Services
                 Description = job.description,
                 Requirements = job.requirements,
                 Benefits = job.benefits,
+                CoverImageUrl = job.cover_image_url,
                 EmploymentType = job.employment_type,
                 Level = job.level,
                 WorkMode = job.work_mode,
@@ -524,7 +529,64 @@ namespace recruitment_website.Services
             }
         }
 
-        public long Create(JobCreateViewModel model, long userId)
+        public IList<JobSuggestionViewModel> Suggest(string keyword)
+        {
+            string escaped = keyword.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[");
+            string pattern = "%" + escaped + "%";
+            DateTime now = DateTime.Now;
+            const string sql = @"SELECT TOP (5)
+                    j.id AS Id, j.title AS Title, c.name AS Company, j.city AS City,
+                    j.salary_min AS SalaryMin, j.salary_max AS SalaryMax, j.currency AS Currency
+                FROM dbo.jobs AS j
+                INNER JOIN dbo.companies AS c ON c.id = j.company_id
+                WHERE j.status = @p0
+                  AND (j.expires_at IS NULL OR j.expires_at >= @p1)
+                  AND j.closed_by_admin = 0
+                  AND (j.reject_reason IS NULL OR j.reject_reason = N'')
+                  AND j.title LIKE @p2 ESCAPE N'\'
+                ORDER BY j.published_at DESC, j.id DESC";
+
+            return _db.Database.SqlQuery<RawJobSuggestion>(sql, JobStatus.Published, now, pattern)
+                .ToList()
+                .Select(row => new JobSuggestionViewModel
+                {
+                    Id = row.Id,
+                    Title = row.Title,
+                    Company = row.Company,
+                    City = row.City,
+                    Salary = JobDisplayHelper.Salary(row.SalaryMin, row.SalaryMax, row.Currency)
+                }).ToList();
+        }
+
+        public JobPreviewViewModel GetPublicPreview(long id)
+        {
+            var row = PublicJobsQuery(DateTime.Now).Where(job => job.id == id)
+                .Select(job => new
+                {
+                    job.id, job.title, Company = job.companies.name, job.city,
+                    job.salary_min, job.salary_max, job.currency, job.level,
+                    job.employment_type, job.work_mode, job.expires_at,
+                    job.description, job.cover_image_url
+                }).FirstOrDefault();
+            if (row == null) return null;
+
+            var skills = _db.job_skills.AsNoTracking().Where(skill => skill.job_id == id)
+                .OrderByDescending(skill => skill.weight).ThenBy(skill => skill.skills.name)
+                .Select(skill => skill.skills.name).Take(6).ToList();
+            string summary = row.description ?? "";
+            if (summary.Length > 220) summary = summary.Substring(0, 220);
+
+            return new JobPreviewViewModel
+            {
+                Id = row.id, Title = row.title, Company = row.Company, City = row.city,
+                Salary = JobDisplayHelper.Salary(row.salary_min, row.salary_max, row.currency),
+                Level = row.level, EmploymentType = row.employment_type, WorkMode = row.work_mode,
+                ExpiresAt = row.expires_at, Summary = summary, Skills = skills,
+                CoverUrl = row.cover_image_url
+            };
+        }
+
+        public long Create(JobCreateViewModel model, long userId, HttpServerUtilityBase server)
         {
             long? companyId = GetCompanyId(userId);
             if (!companyId.HasValue)
@@ -546,6 +608,15 @@ namespace recruitment_website.Services
             };
             ApplyFormFields(job, model);
 
+            string newCoverUrl = null;
+            if (model.CoverImage != null && model.CoverImage.ContentLength > 0)
+            {
+                string validationError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
+                if (validationError != null) throw new InvalidDataException(validationError);
+                newCoverUrl = CompanyLogoStorage.SaveJobCover(model.CoverImage, server);
+                job.cover_image_url = newCoverUrl;
+            }
+
             foreach (var criteria in model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
             {
                 job.job_skills.Add(new job_skills
@@ -559,7 +630,15 @@ namespace recruitment_website.Services
             }
 
             _db.jobs.Add(job);
-            _db.SaveChanges(); // 1 lần SaveChanges = 1 transaction cho cả tin lẫn job_skills
+            try
+            {
+                _db.SaveChanges(); // 1 lần SaveChanges = 1 transaction cho cả tin, job_skills và cover URL
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                throw;
+            }
 
             return job.id;
         }
@@ -585,6 +664,7 @@ namespace recruitment_website.Services
                 Description = job.description,
                 Requirements = job.requirements,
                 Benefits = job.benefits,
+                CoverImageUrl = job.cover_image_url,
                 EmploymentType = job.employment_type,
                 Level = job.level,
                 WorkMode = job.work_mode,
@@ -613,7 +693,7 @@ namespace recruitment_website.Services
             return model;
         }
 
-        public string Update(JobEditViewModel model, long userId)
+        public string Update(JobEditViewModel model, long userId, HttpServerUtilityBase server)
         {
             var job = ManageableJobs(userId)
                 .Include(j => j.job_skills)
@@ -622,10 +702,31 @@ namespace recruitment_website.Services
             if (job == null || job.closed_by_admin) return null;
             if (!JobStatus.IsEditable(job.status)) return null;
 
+            bool hasNewCover = model.CoverImage != null && model.CoverImage.ContentLength > 0;
+            bool removeCover = model.RemoveCoverImage && !string.IsNullOrEmpty(job.cover_image_url) && !hasNewCover;
+            bool mediaOnlyChange = (hasNewCover || removeCover) && !HasNonMediaChanges(job, model);
+            string oldCoverUrl = job.cover_image_url;
+            string newCoverUrl = null;
+            if (hasNewCover)
+            {
+                string validationError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
+                if (validationError != null) throw new InvalidDataException(validationError);
+                newCoverUrl = CompanyLogoStorage.SaveJobCover(model.CoverImage, server);
+                job.cover_image_url = newCoverUrl;
+            }
+            else if (removeCover)
+            {
+                job.cover_image_url = null;
+            }
+
             bool wasRejected = job.status == JobStatus.Draft && !string.IsNullOrWhiteSpace(job.reject_reason);
             ApplyFormFields(job, model); // slug giữ nguyên để link cũ không hỏng
 
-            if (wasRejected)
+            if (mediaOnlyChange)
+            {
+                // Chỉ đổi ảnh bìa thì giữ nguyên trạng thái và lý do xử lý hiện tại.
+            }
+            else if (wasRejected)
             {
                 job.status = JobStatus.Pending;
                 job.reject_reason = null;
@@ -661,7 +762,18 @@ namespace recruitment_website.Services
             }
 
             job.updated_at = DateTime.Now;
-            _db.SaveChanges();
+            try
+            {
+                _db.SaveChanges();
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                throw;
+            }
+
+            if ((hasNewCover || removeCover) && !string.IsNullOrEmpty(oldCoverUrl) && oldCoverUrl != job.cover_image_url)
+                DeleteOldCoverQuietly(oldCoverUrl, server);
 
             return job.status;
         }
@@ -796,6 +908,47 @@ namespace recruitment_website.Services
             return date.Date.AddDays(1).AddSeconds(-1);
         }
 
+        private static bool HasNonMediaChanges(jobs job, JobEditViewModel model)
+        {
+            if (job.category_id != model.CategoryId || job.title != (model.Title ?? "").Trim()
+                || job.description != (model.Description ?? "").Trim()
+                || job.requirements != CleanText(model.Requirements) || job.benefits != CleanText(model.Benefits)
+                || job.employment_type != model.EmploymentType || job.level != model.Level
+                || job.work_mode != model.WorkMode || job.city != CleanText(model.City)
+                || job.address != CleanText(model.Address) || job.salary_min != model.SalaryMin
+                || job.salary_max != model.SalaryMax || job.salary_negotiable != model.SalaryNegotiable
+                || job.min_experience_years != model.MinExperienceYears || job.min_education != CleanText(model.MinEducation)
+                || job.headcount != model.Headcount)
+                return true;
+
+            DateTime? postedExpiry = model.ExpiresAt.HasValue ? (DateTime?)EndOfDay(model.ExpiresAt.Value) : null;
+            if (job.expires_at != postedExpiry) return true;
+
+            var criteria = model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>();
+            if (job.job_skills.Count != criteria.Count) return true;
+            foreach (var criterion in criteria)
+            {
+                var existing = job.job_skills.FirstOrDefault(skill => skill.skill_id == criterion.SkillId);
+                if (existing == null || existing.importance != criterion.Importance || existing.weight != criterion.Weight
+                    || existing.min_proficiency != criterion.MinProficiency || existing.min_years != criterion.MinYears)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void DeleteNewCoverQuietly(string coverUrl, HttpServerUtilityBase server)
+        {
+            if (string.IsNullOrEmpty(coverUrl)) return;
+            try { CompanyLogoStorage.DeleteOwnedJobCover(coverUrl, server); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove uncommitted job cover: {0}", ex); }
+        }
+
+        private static void DeleteOldCoverQuietly(string coverUrl, HttpServerUtilityBase server)
+        {
+            try { CompanyLogoStorage.DeleteOwnedJobCover(coverUrl, server); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove replaced job cover: {0}", ex); }
+        }
+
         // Làm sạch dữ liệu từ query string: giá trị lạ bị bỏ, không ném lỗi
         private static void NormalizeFilter(JobSearchViewModel model)
         {
@@ -858,6 +1011,17 @@ namespace recruitment_website.Services
                 .ToList()
                 .Select(c => new SelectListItem { Value = c, Text = c, Selected = c == model.City })
                 .ToList();
+        }
+
+        public class RawJobSuggestion
+        {
+            public long Id { get; set; }
+            public string Title { get; set; }
+            public string Company { get; set; }
+            public string City { get; set; }
+            public int? SalaryMin { get; set; }
+            public int? SalaryMax { get; set; }
+            public string Currency { get; set; }
         }
 
         private class JobSkillName

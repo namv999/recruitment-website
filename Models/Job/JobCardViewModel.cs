@@ -17,6 +17,7 @@ namespace recruitment_website.Models.Job
 
         public string CompanyName { get; set; }
         public string CompanyLogoUrl { get; set; }
+        public string CoverImageUrl { get; set; }
 
         public string City { get; set; }
         public string EmploymentType { get; set; }

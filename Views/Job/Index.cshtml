@@ -53,9 +53,9 @@
                     }
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-3 job-suggest-control" data-job-suggest data-suggest-url="@Url.Action("Suggest", "Job")">
                     @Html.LabelFor(m => m.Keyword, new { @class = "form-label fw-semibold text-secondary small mb-1" })
-                    @Html.TextBoxFor(m => m.Keyword, new { @class = "form-control form-control-sm", placeholder = "Tên công việc, vị trí...", maxlength = 100 })
+                    @Html.TextBoxFor(m => m.Keyword, new { @class = "form-control form-control-sm", placeholder = "Tên công việc, vị trí...", maxlength = 100, autocomplete = "off", aria_autocomplete = "list" })
                 </div>
 
                 <div class="mb-3">
@@ -185,5 +185,7 @@
 </div>
 
 @section scripts {
-    <script src="~/Scripts/job/job.js"></script>
+    <script src="~/Scripts/job/job.js?v=3"></script>
+    <script src="~/Scripts/job/job-search-suggest.js?v=1"></script>
+    <script src="~/Scripts/job/job-preview.js?v=1"></script>
 }

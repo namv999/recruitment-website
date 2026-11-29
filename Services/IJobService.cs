@@ -11,6 +11,10 @@ namespace recruitment_website.Services
         /// </summary>
         void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole);
 
+        IList<JobSuggestionViewModel> Suggest(string keyword);
+
+        JobPreviewViewModel GetPublicPreview(long id);
+
         /// <summary>
         /// Lấy chi tiết 1 tin. Trả về null nếu không tồn tại hoặc người xem không có quyền xem
         /// (tin chưa công khai / đã hết hạn chỉ chủ tin hoặc Admin xem được).
@@ -33,7 +37,7 @@ namespace recruitment_website.Services
         /// Tạo tin mới với trạng thái Pending (chờ Admin duyệt). Trả về id tin vừa tạo.
         /// Ném InvalidOperationException nếu user chưa thuộc công ty nào.
         /// </summary>
-        long Create(JobCreateViewModel model, long userId);
+        long Create(JobCreateViewModel model, long userId, System.Web.HttpServerUtilityBase server);
 
         /// <summary>
         /// Nạp form sửa tin (kèm dropdown). Trả về null nếu tin không tồn tại hoặc user không có quyền quản lý tin này.
@@ -43,7 +47,7 @@ namespace recruitment_website.Services
         /// <summary>
         /// Lưu thay đổi. Trả về trạng thái mới của tin, hoặc null nếu không tìm thấy / không có quyền / tin không còn sửa được.
         /// </summary>
-        string Update(JobEditViewModel model, long userId);
+        string Update(JobEditViewModel model, long userId, System.Web.HttpServerUtilityBase server);
 
         /// <summary>Danh sách tin của công ty mình (mọi trạng thái), mới nhất trước.</summary>
         List<JobManageItemViewModel> GetMyJobs(long userId);

@@ -9,6 +9,7 @@ namespace recruitment_website.Services
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
         private const int MaxSizeBytes = 2 * 1024 * 1024;
         private const string VirtualFolder = "~/Content/uploads/logos";
+        private const string JobCoverVirtualFolder = "~/Content/uploads/jobs";
 
         public static string Validate(HttpPostedFileBase file)
         {
@@ -35,15 +36,48 @@ namespace recruitment_website.Services
             return VirtualFolder + "/" + name;
         }
 
+        public static string ValidateJobCover(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength == 0) return null;
+            string ext = Path.GetExtension(file.FileName ?? "").ToLowerInvariant();
+            if (Array.IndexOf(AllowedExtensions, ext) < 0)
+                return "Ảnh bìa chỉ chấp nhận .jpg, .jpeg, .png, .webp.";
+            if (file.ContentLength > MaxSizeBytes)
+                return "Ảnh bìa tối đa 2 MiB.";
+            if (!HasValidSignature(file, ext))
+                return "Nội dung file không phải ảnh hợp lệ.";
+            return null;
+        }
+
+        public static string SaveJobCover(HttpPostedFileBase file, HttpServerUtilityBase server)
+        {
+            string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            string folder = server.MapPath(JobCoverVirtualFolder);
+            Directory.CreateDirectory(folder);
+            string name = Guid.NewGuid().ToString("N") + ext;
+            file.SaveAs(Path.Combine(folder, name));
+            return JobCoverVirtualFolder + "/" + name;
+        }
+
+        public static void DeleteOwnedJobCover(string coverUrl, HttpServerUtilityBase server)
+        {
+            DeleteOwnedFile(coverUrl, JobCoverVirtualFolder, server);
+        }
+
         public static void DeleteOwned(string logoUrl, HttpServerUtilityBase server)
         {
-            if (string.IsNullOrEmpty(logoUrl)) return;
-            if (!logoUrl.StartsWith(VirtualFolder + "/", StringComparison.Ordinal)) return;
+            DeleteOwnedFile(logoUrl, VirtualFolder, server);
+        }
 
-            string fileName = logoUrl.Substring(VirtualFolder.Length + 1);
-            if (fileName != Path.GetFileName(fileName)) return;
+        private static void DeleteOwnedFile(string fileUrl, string virtualFolder, HttpServerUtilityBase server)
+        {
+            if (string.IsNullOrEmpty(fileUrl) || !fileUrl.StartsWith(virtualFolder + "/", StringComparison.Ordinal)) return;
+            string fileName = fileUrl.Substring(virtualFolder.Length + 1);
+            if (string.IsNullOrWhiteSpace(fileName) || fileName != Path.GetFileName(fileName)) return;
 
-            string physical = server.MapPath(logoUrl);
+            string root = Path.GetFullPath(server.MapPath(virtualFolder) + Path.DirectorySeparatorChar);
+            string physical = Path.GetFullPath(server.MapPath(fileUrl));
+            if (!physical.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return;
             if (File.Exists(physical)) File.Delete(physical);
         }
 

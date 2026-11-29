@@ -10,6 +10,23 @@
     <h2 class="job-section-title">Thông tin chung</h2>
 
     <div class="mb-3">
+        <label class="form-label fw-semibold text-secondary" for="CoverImage">Ảnh bìa tin tuyển dụng (tùy chọn)</label>
+        <input type="file" id="CoverImage" name="CoverImage" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+        <div class="form-text">JPG, JPEG, PNG hoặc WebP; tối đa 2 MiB.</div>
+        @Html.ValidationMessageFor(m => m.CoverImage, "", new { @class = "text-danger small mt-1 d-block" })
+        @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+        {
+            <div class="job-cover-form-preview mt-2">
+                <img src="@Url.Content(Model.CoverImageUrl)" alt="Ảnh bìa hiện tại" onerror="this.hidden=true" />
+            </div>
+            <div class="form-check mt-2">
+                @Html.CheckBoxFor(m => m.RemoveCoverImage, new { @class = "form-check-input" })
+                @Html.LabelFor(m => m.RemoveCoverImage, "Xóa ảnh", new { @class = "form-check-label" })
+            </div>
+        }
+    </div>
+
+    <div class="mb-3">
         @Html.LabelFor(m => m.Title, new { @class = "form-label fw-semibold text-secondary" })
         @Html.TextBoxFor(m => m.Title, new { @class = "form-control", maxlength = 255, placeholder = "VD: Lập trình viên ASP.NET MVC" })
         @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small mt-1 d-block" })

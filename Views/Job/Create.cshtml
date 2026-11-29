@@ -22,7 +22,7 @@
         <p class="text-muted mb-0">Tin sẽ hiển thị công khai sau khi Admin duyệt.</p>
     </div>
 
-    @using (Html.BeginForm("Create", "Job", FormMethod.Post))
+    @using (Html.BeginForm("Create", "Job", FormMethod.Post, new { enctype = "multipart/form-data" }))
     {
         @Html.AntiForgeryToken()
         if (!ViewData.ModelState.IsValid)

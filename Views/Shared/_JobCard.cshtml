@@ -2,17 +2,31 @@
 @* Thẻ 1 tin tuyển dụng trong danh sách. Model: JobCardViewModel *@
 <article class="job-card position-relative">
     <div class="d-flex align-items-start gap-3">
-        @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel {
-            LogoUrl = Model.CompanyLogoUrl,
-            CompanyName = Model.CompanyName,
-            Size = "job"
-        })
+        @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+        {
+            @Html.Partial("_JobCover", new recruitment_website.Models.Job.JobCoverViewModel
+            {
+                CoverImageUrl = Model.CoverImageUrl,
+                CompanyLogoUrl = Model.CompanyLogoUrl,
+                CompanyName = Model.CompanyName,
+                Size = "small"
+            })
+        }
+        else
+        {
+            @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel {
+                LogoUrl = Model.CompanyLogoUrl,
+                CompanyName = Model.CompanyName,
+                Size = "job"
+            })
+        }
 
         <div class="flex-grow-1 min-w-0">
             <!-- Hàng 1: Tiêu đề (tối đa 2 dòng, cắt...) + (MatchBadge nếu có) + Badge lương bên phải -->
             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                 <h3 class="job-card-title mb-0">
-                    <a class="job-card-title-link stretched-link" href="@Url.Action("Details", "Job", new { id = Model.Id })">
+                    <a class="job-card-title-link stretched-link" href="@Url.Action("Details", "Job", new { id = Model.Id })"
+                       data-job-preview="@Model.Id" data-job-preview-url="@Url.Action("Preview", "Job", new { id = Model.Id })">
                         @(string.IsNullOrWhiteSpace(Model.Title) ? "Tin tuyển dụng" : Model.Title)
                     </a>
                 </h3>
