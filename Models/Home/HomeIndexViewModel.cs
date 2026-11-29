@@ -33,5 +33,6 @@ namespace recruitment_website.Models.Home
         public string Name { get; set; }
         public string LogoUrl { get; set; }
         public int JobCount { get; set; }
+        public string Description { get; set; }
     }
 }

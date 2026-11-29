@@ -361,6 +361,7 @@
     <Content Include="Content\images\placeholders\company-logo-placeholder.svg" />
     <Content Include="Content\images\placeholders\job-cover-placeholder.svg" />
     <Content Include="Content\images\placeholders\news-cover-placeholder.svg" />
+    <Content Include="Content\images\placeholders\news-cover.svg" />
     <Content Include="DAL\RecruitmentModel.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <DependentUpon>RecruitmentModel.edmx</DependentUpon>

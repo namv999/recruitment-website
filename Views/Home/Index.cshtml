@@ -8,7 +8,7 @@
 @section styles {
     <link rel="stylesheet" href="~/Content/css/home/home.css?v=6" />
     <link rel="stylesheet" href="~/Content/css/job/job.css" />
-    <link rel="stylesheet" href="~/Content/css/news/news.css" />
+    <link rel="stylesheet" href="~/Content/css/news/news.css?v=2" />
 }
 
 <div class="container py-2">
@@ -433,9 +433,12 @@
                                     </span>
                                 </div>
                             </div>
-                            <div class="home-company-desc">
-                                Doanh nghiệp uy tín đồng hành phát triển nhân tài và tạo dựng môi trường làm việc chuyên nghiệp.
-                            </div>
+                            @if (!string.IsNullOrWhiteSpace(company.Description))
+                            {
+                                <div class="home-company-desc">
+                                    @company.Description
+                                </div>
+                            }
                             <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light-subtle">
                                 <span class="home-company-count">@company.JobCount tin tuyển dụng</span>
                                 <a href="@Url.Action("Details", "Company", new { id = company.Id })" class="small text-primary text-decoration-none fw-semibold">
@@ -449,27 +452,63 @@
         </section>
     }
 
+    <!-- 4b. TIN TỨC THỊ TRƯỜNG LAO ĐỘNG (LATEST NEWS) -->
     @if (Model.LatestNews != null && Model.LatestNews.Count > 0)
     {
-        <section class="news-home-list mb-5" aria-labelledby="news-home-title">
-            <h2 id="news-home-title" class="h4 fw-bold mb-3">Tin tức thị trường lao động</h2>
-            <ul>
-                @foreach (var article in Model.LatestNews)
+        var latestNewsList = Model.LatestNews.Take(3).ToList();
+        <section class="mb-5" aria-labelledby="news-home-title">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                    <h2 id="news-home-title" class="h4 fw-bold mb-1">Tin tức thị trường lao động</h2>
+                    <p class="text-muted mb-0 small">Cập nhật xu hướng việc làm, kỹ năng công nghệ và cẩm nang tuyển dụng</p>
+                </div>
+                <a href="@Url.Action("Index", "News")" class="btn btn-sm btn-outline-primary fw-semibold">
+                    Xem tất cả tin tức &rarr;
+                </a>
+            </div>
+
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                @foreach (var article in latestNewsList)
                 {
-                    <li>
-                        <a href="@Url.Action("Details", "News", new { id = article.Id })">@article.Title</a>
-                        @if (article.PublishedAt.HasValue)
-                        {
-                            <span> — @article.PublishedAt.Value.ToString("dd/MM/yyyy")</span>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(article.Summary))
-                        {
-                            <span>: @article.Summary</span>
-                        }
-                    </li>
+                    var coverUrl = !string.IsNullOrWhiteSpace(article.CoverImageUrl)
+                        ? (article.CoverImageUrl.StartsWith("http") || article.CoverImageUrl.StartsWith("/") || article.CoverImageUrl.StartsWith("~")
+                            ? Url.Content(article.CoverImageUrl)
+                            : Url.Content("~/" + article.CoverImageUrl.TrimStart('/')))
+                        : Url.Content("~/Content/images/placeholders/news-cover.svg");
+
+                    <div class="col">
+                        <article class="news-card h-100 d-flex flex-column">
+                            <div class="news-cover-frame">
+                                <img src="@coverUrl" alt="@article.Title" class="news-cover-image" loading="lazy" onerror="this.src='@Url.Content("~/Content/images/placeholders/news-cover.svg")';" />
+                            </div>
+                            <div class="news-card-body d-flex flex-column flex-grow-1">
+                                @if (article.PublishedAt.HasValue)
+                                {
+                                    <div class="news-date">
+                                        <i class="bi bi-calendar3 me-1"></i>@article.PublishedAt.Value.ToString("dd/MM/yyyy")
+                                    </div>
+                                }
+                                <h3 class="news-card-title h6 fw-bold mb-2">
+                                    <a href="@Url.Action("Details", "News", new { id = article.Id })" class="text-decoration-none">
+                                        @article.Title
+                                    </a>
+                                </h3>
+                                @if (!string.IsNullOrWhiteSpace(article.Summary))
+                                {
+                                    <p class="news-card-summary flex-grow-1">
+                                        @article.Summary
+                                    </p>
+                                }
+                                <div class="mt-auto pt-2 border-top border-light-subtle d-flex justify-content-between align-items-center">
+                                    <a href="@Url.Action("Details", "News", new { id = article.Id })" class="news-read-link">
+                                        Đọc tiếp &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
                 }
-            </ul>
-            <a href="@Url.Action("Index", "News")">Xem tất cả tin tức</a>
+            </div>
         </section>
     }
 
