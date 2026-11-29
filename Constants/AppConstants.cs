@@ -27,6 +27,25 @@ namespace recruitment_website.Constants
         public const string Inactive = "inactive";
     }
 
+    /// <summary>notifications.type — khớp CHECK constraint trong database</summary>
+    public static class NotificationType
+    {
+        public const string System = "system";
+        public const string ApplicationStatus = "application_status";
+        public const string Interview = "interview";
+        public const string JobApproved = "job_approved";
+        public const string JobRejected = "job_rejected";
+        public const string JobClosed = "job_closed";
+        public const string NewApplication = "new_application";
+        public const string RecruiterMessage = "recruiter_message";
+
+        public static readonly string[] All =
+        {
+            System, ApplicationStatus, Interview, JobApproved, JobRejected,
+            JobClosed, NewApplication, RecruiterMessage
+        };
+    }
+
     /// <summary>jobs.status — draft -> pending -> published -> paused/closed/expired</summary>
     public static class JobStatus
     {

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using recruitment_website.Models.Candidate;
 using recruitment_website.Models.Shared;
+using System.ComponentModel.DataAnnotations;
 
 namespace recruitment_website.Models.Application
 {
@@ -89,5 +90,19 @@ namespace recruitment_website.Models.Application
         public string RecruiterNote { get; set; }
         public List<ApplicantHistoryRowViewModel> History { get; set; } = new List<ApplicantHistoryRowViewModel>();
         public MatchResult Match { get; set; }
+    }
+
+    public class SendApplicationNoticeViewModel
+    {
+        public long ApplicationId { get; set; }
+
+        [Required, StringLength(200)]
+        public string Title { get; set; }
+
+        [Required, StringLength(1000)]
+        public string Body { get; set; }
+
+        [Required]
+        public string Type { get; set; }
     }
 }

@@ -84,6 +84,29 @@
 
                             @if (isLoggedIn)
                             {
+                                <div class="dropdown notification-bell" id="notificationBell"
+                                     data-summary-url="@Url.Action("Summary", "Notification")"
+                                     data-mark-read-url="@Url.Action("MarkRead", "Notification")"
+                                     data-mark-all-url="@Url.Action("MarkAllRead", "Notification")">
+                                    <button class="btn btn-outline-secondary position-relative" type="button" id="notificationBellButton" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Thông báo">
+                                        <i class="bi bi-bell"></i>
+                                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" hidden>0</span>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end p-0" style="width:min(360px, 92vw)" aria-labelledby="notificationBellButton">
+                                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                            <strong>Thông báo</strong>
+                                            <button type="button" class="btn btn-link btn-sm p-0" id="notificationMarkAll">Đánh dấu đã đọc tất cả</button>
+                                        </div>
+                                        <div id="notificationItems" class="list-group list-group-flush" aria-live="polite">
+                                            <div class="list-group-item small text-muted">Đang tải...</div>
+                                        </div>
+                                        <a class="d-block text-center small py-2 border-top" href="@Url.Action("Index", "Notification")">Xem tất cả</a>
+                                    </div>
+                                </div>
+                                using (Html.BeginForm("MarkRead", "Notification", FormMethod.Post, new { id = "notificationTokenForm", style = "display:none" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                }
                                 if (userRole == "employer")
                                 {
                                     <a href="@Url.Action("Create", "Job", new { area = "" })" class="btn btn-cta-post-job btn-sm">
@@ -439,6 +462,10 @@
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
     @Scripts.Render("~/bundles/site")
+    @if (Session["UserId"] != null)
+    {
+        <script src="@Url.Content("~/Scripts/notification/notification.js?v=1")"></script>
+    }
 
     <!-- View-specific Scripts Section -->
     @RenderSection("scripts", required: false)

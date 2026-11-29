@@ -47,6 +47,12 @@
         <AssociationConnector Association="recruitment_dbModel.FK__skills__category__628FA481" ManuallyRouted="false" />
         <EntityTypeShape EntityType="recruitment_dbModel.news_articles" Width="1.5" PointX="3" PointY="16.5" />
         <AssociationConnector Association="recruitment_dbModel.FK_news_users" />
+        <EntityTypeShape EntityType="recruitment_dbModel.notification_reads" Width="1.5" PointX="5.25" PointY="23.5" />
+        <EntityTypeShape EntityType="recruitment_dbModel.notifications" Width="1.5" PointX="3" PointY="27.25" />
+        <AssociationConnector Association="recruitment_dbModel.FK_nreads_notification" />
+        <AssociationConnector Association="recruitment_dbModel.FK_nreads_user" />
+        <AssociationConnector Association="recruitment_dbModel.FK_notifications_creator" />
+        <AssociationConnector Association="recruitment_dbModel.FK_notifications_user" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

@@ -184,6 +184,7 @@
           <Property Name="reject_reason" Type="nvarchar" MaxLength="500" />
           <Property Name="rejected_at" Type="datetime2" Precision="7" />
           <Property Name="closed_by_admin" Type="bit" Nullable="false" />
+          <Property Name="cover_image_url" Type="nvarchar" MaxLength="500" />
         </EntityType>
         <EntityType Name="news_articles">
           <Key>
@@ -199,6 +200,30 @@
           <Property Name="published_at" Type="datetime2" Precision="7" />
           <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
           <Property Name="updated_at" Type="datetime2" Precision="7" Nullable="false" />
+        </EntityType>
+        <EntityType Name="notification_reads">
+          <Key>
+            <PropertyRef Name="notification_id" />
+            <PropertyRef Name="user_id" />
+          </Key>
+          <Property Name="notification_id" Type="bigint" Nullable="false" />
+          <Property Name="user_id" Type="bigint" Nullable="false" />
+          <Property Name="read_at" Type="datetime2" Precision="7" Nullable="false" />
+        </EntityType>
+        <EntityType Name="notifications">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="bigint" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="user_id" Type="bigint" />
+          <Property Name="target_role" Type="nvarchar" MaxLength="20" />
+          <Property Name="type" Type="nvarchar" MaxLength="30" Nullable="false" />
+          <Property Name="title" Type="nvarchar" MaxLength="200" Nullable="false" />
+          <Property Name="body" Type="nvarchar" MaxLength="1000" />
+          <Property Name="link_url" Type="nvarchar" MaxLength="300" />
+          <Property Name="created_by" Type="bigint" />
+          <Property Name="is_read" Type="bit" Nullable="false" />
+          <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
         </EntityType>
         <EntityType Name="saved_jobs">
           <Key>
@@ -562,6 +587,58 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_notifications_creator">
+          <End Role="users" Type="Self.users" Multiplicity="0..1" />
+          <End Role="notifications" Type="Self.notifications" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notifications">
+              <PropertyRef Name="created_by" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_notifications_user">
+          <End Role="users" Type="Self.users" Multiplicity="0..1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="notifications" Type="Self.notifications" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notifications">
+              <PropertyRef Name="user_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_nreads_notification">
+          <End Role="notifications" Type="Self.notifications" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="notification_reads" Type="Self.notification_reads" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="notifications">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notification_reads">
+              <PropertyRef Name="notification_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_nreads_user">
+          <End Role="users" Type="Self.users" Multiplicity="1" />
+          <End Role="notification_reads" Type="Self.notification_reads" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notification_reads">
+              <PropertyRef Name="user_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="recruitment_dbModelStoreContainer">
           <EntitySet Name="application_status_history" EntityType="Self.application_status_history" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="applications" EntityType="Self.applications" Schema="dbo" store:Type="Tables" />
@@ -576,6 +653,8 @@
           <EntitySet Name="job_skills" EntityType="Self.job_skills" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="jobs" EntityType="Self.jobs" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="news_articles" EntityType="Self.news_articles" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="notification_reads" EntityType="Self.notification_reads" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="notifications" EntityType="Self.notifications" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="saved_jobs" EntityType="Self.saved_jobs" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="skill_aliases" EntityType="Self.skill_aliases" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="skill_categories" EntityType="Self.skill_categories" Schema="dbo" store:Type="Tables" />
@@ -673,6 +752,22 @@
           <AssociationSet Name="FK_news_users" Association="Self.FK_news_users">
             <End Role="users" EntitySet="users" />
             <End Role="news_articles" EntitySet="news_articles" />
+          </AssociationSet>
+          <AssociationSet Name="FK_notifications_creator" Association="Self.FK_notifications_creator">
+            <End Role="users" EntitySet="users" />
+            <End Role="notifications" EntitySet="notifications" />
+          </AssociationSet>
+          <AssociationSet Name="FK_notifications_user" Association="Self.FK_notifications_user">
+            <End Role="users" EntitySet="users" />
+            <End Role="notifications" EntitySet="notifications" />
+          </AssociationSet>
+          <AssociationSet Name="FK_nreads_notification" Association="Self.FK_nreads_notification">
+            <End Role="notifications" EntitySet="notifications" />
+            <End Role="notification_reads" EntitySet="notification_reads" />
+          </AssociationSet>
+          <AssociationSet Name="FK_nreads_user" Association="Self.FK_nreads_user">
+            <End Role="users" EntitySet="users" />
+            <End Role="notification_reads" EntitySet="notification_reads" />
           </AssociationSet>
         </EntityContainer>
       </Schema></edmx:StorageModels>
@@ -890,6 +985,7 @@
           <Property Name="reject_reason" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
           <Property Name="rejected_at" Type="DateTime" Precision="7" />
           <Property Name="closed_by_admin" Type="Boolean" Nullable="false" />
+          <Property Name="cover_image_url" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
         </EntityType>
         <EntityType Name="saved_jobs">
           <Key>
@@ -959,6 +1055,9 @@
           <NavigationProperty Name="company_members" Relationship="Self.FK__company_m__user___5AEE82B9" FromRole="users" ToRole="company_members" />
           <NavigationProperty Name="jobs" Relationship="Self.FK__jobs__posted_by__19DFD96B" FromRole="users" ToRole="jobs" />
           <NavigationProperty Name="news_articles" Relationship="recruitment_dbModel.FK_news_users" FromRole="users" ToRole="news_articles" />
+          <NavigationProperty Name="notification_reads" Relationship="recruitment_dbModel.FK_nreads_user" FromRole="users" ToRole="notification_reads" />
+          <NavigationProperty Name="notifications" Relationship="recruitment_dbModel.FK_notifications_creator" FromRole="users" ToRole="notifications" />
+          <NavigationProperty Name="notifications1" Relationship="recruitment_dbModel.FK_notifications_user" FromRole="users" ToRole="notifications" />
         </EntityType>
         <Association Name="FK__applicati__appli__339FAB6E">
           <End Role="applications" Type="Self.applications" Multiplicity="1">
@@ -1366,6 +1465,24 @@
             <End Role="users" EntitySet="users" />
             <End Role="news_articles" EntitySet="news_articles" />
           </AssociationSet>
+          <EntitySet Name="notification_reads" EntityType="recruitment_dbModel.notification_reads" />
+          <EntitySet Name="notifications" EntityType="recruitment_dbModel.notifications" />
+          <AssociationSet Name="FK_nreads_notification" Association="recruitment_dbModel.FK_nreads_notification">
+            <End Role="notifications" EntitySet="notifications" />
+            <End Role="notification_reads" EntitySet="notification_reads" />
+          </AssociationSet>
+          <AssociationSet Name="FK_nreads_user" Association="recruitment_dbModel.FK_nreads_user">
+            <End Role="users" EntitySet="users" />
+            <End Role="notification_reads" EntitySet="notification_reads" />
+          </AssociationSet>
+          <AssociationSet Name="FK_notifications_creator" Association="recruitment_dbModel.FK_notifications_creator">
+            <End Role="users" EntitySet="users" />
+            <End Role="notifications" EntitySet="notifications" />
+          </AssociationSet>
+          <AssociationSet Name="FK_notifications_user" Association="recruitment_dbModel.FK_notifications_user">
+            <End Role="users" EntitySet="users" />
+            <End Role="notifications" EntitySet="notifications" />
+          </AssociationSet>
         </EntityContainer>
         <EntityType Name="news_articles">
           <Key>
@@ -1392,6 +1509,87 @@
             </Principal>
             <Dependent Role="news_articles">
               <PropertyRef Name="created_by" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityType Name="notification_reads">
+          <Key>
+            <PropertyRef Name="notification_id" />
+            <PropertyRef Name="user_id" />
+          </Key>
+          <Property Name="notification_id" Type="Int64" Nullable="false" />
+          <Property Name="user_id" Type="Int64" Nullable="false" />
+          <Property Name="read_at" Type="DateTime" Nullable="false" Precision="7" />
+          <NavigationProperty Name="notifications" Relationship="recruitment_dbModel.FK_nreads_notification" FromRole="notification_reads" ToRole="notifications" />
+          <NavigationProperty Name="users" Relationship="recruitment_dbModel.FK_nreads_user" FromRole="notification_reads" ToRole="users" />
+        </EntityType>
+        <EntityType Name="notifications">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="Int64" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="user_id" Type="Int64" />
+          <Property Name="target_role" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="type" Type="String" Nullable="false" MaxLength="30" FixedLength="false" Unicode="true" />
+          <Property Name="title" Type="String" Nullable="false" MaxLength="200" FixedLength="false" Unicode="true" />
+          <Property Name="body" Type="String" MaxLength="1000" FixedLength="false" Unicode="true" />
+          <Property Name="link_url" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
+          <Property Name="created_by" Type="Int64" />
+          <Property Name="is_read" Type="Boolean" Nullable="false" />
+          <Property Name="created_at" Type="DateTime" Nullable="false" Precision="7" />
+          <NavigationProperty Name="notification_reads" Relationship="recruitment_dbModel.FK_nreads_notification" FromRole="notifications" ToRole="notification_reads" />
+          <NavigationProperty Name="users" Relationship="recruitment_dbModel.FK_notifications_creator" FromRole="notifications" ToRole="users" />
+          <NavigationProperty Name="users1" Relationship="recruitment_dbModel.FK_notifications_user" FromRole="notifications" ToRole="users" />
+        </EntityType>
+        <Association Name="FK_nreads_notification">
+          <End Type="recruitment_dbModel.notifications" Role="notifications" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Type="recruitment_dbModel.notification_reads" Role="notification_reads" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="notifications">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notification_reads">
+              <PropertyRef Name="notification_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_nreads_user">
+          <End Type="recruitment_dbModel.users" Role="users" Multiplicity="1" />
+          <End Type="recruitment_dbModel.notification_reads" Role="notification_reads" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notification_reads">
+              <PropertyRef Name="user_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_notifications_creator">
+          <End Type="recruitment_dbModel.users" Role="users" Multiplicity="0..1" />
+          <End Type="recruitment_dbModel.notifications" Role="notifications" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notifications">
+              <PropertyRef Name="created_by" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_notifications_user">
+          <End Type="recruitment_dbModel.users" Role="users" Multiplicity="0..1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Type="recruitment_dbModel.notifications" Role="notifications" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="notifications">
+              <PropertyRef Name="user_id" />
             </Dependent>
           </ReferentialConstraint>
         </Association>
@@ -1557,6 +1755,7 @@
           <EntitySetMapping Name="jobs">
             <EntityTypeMapping TypeName="recruitment_dbModel.jobs">
               <MappingFragment StoreEntitySet="jobs">
+                <ScalarProperty Name="cover_image_url" ColumnName="cover_image_url" />
                 <ScalarProperty Name="closed_by_admin" ColumnName="closed_by_admin" />
                 <ScalarProperty Name="rejected_at" ColumnName="rejected_at" />
                 <ScalarProperty Name="reject_reason" ColumnName="reject_reason" />
@@ -1663,6 +1862,31 @@
                 <ScalarProperty Name="content" ColumnName="content" />
                 <ScalarProperty Name="summary" ColumnName="summary" />
                 <ScalarProperty Name="title" ColumnName="title" />
+                <ScalarProperty Name="id" ColumnName="id" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="notification_reads">
+            <EntityTypeMapping TypeName="recruitment_dbModel.notification_reads">
+              <MappingFragment StoreEntitySet="notification_reads">
+                <ScalarProperty Name="read_at" ColumnName="read_at" />
+                <ScalarProperty Name="user_id" ColumnName="user_id" />
+                <ScalarProperty Name="notification_id" ColumnName="notification_id" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="notifications">
+            <EntityTypeMapping TypeName="recruitment_dbModel.notifications">
+              <MappingFragment StoreEntitySet="notifications">
+                <ScalarProperty Name="created_at" ColumnName="created_at" />
+                <ScalarProperty Name="is_read" ColumnName="is_read" />
+                <ScalarProperty Name="created_by" ColumnName="created_by" />
+                <ScalarProperty Name="link_url" ColumnName="link_url" />
+                <ScalarProperty Name="body" ColumnName="body" />
+                <ScalarProperty Name="title" ColumnName="title" />
+                <ScalarProperty Name="type" ColumnName="type" />
+                <ScalarProperty Name="target_role" ColumnName="target_role" />
+                <ScalarProperty Name="user_id" ColumnName="user_id" />
                 <ScalarProperty Name="id" ColumnName="id" />
               </MappingFragment>
             </EntityTypeMapping>

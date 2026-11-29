@@ -9,6 +9,7 @@ using recruitment_website.DAL;
 using recruitment_website.Filters;
 using recruitment_website.Models.Admin;
 using recruitment_website.Models.News;
+using recruitment_website.Models.Notification;
 using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
@@ -20,11 +21,62 @@ namespace recruitment_website.Controllers
         private readonly recruitment_dbEntities _db = new recruitment_dbEntities();
         private readonly AdminJobService _adminJobService;
         private readonly INewsService _newsService;
+        private readonly INotificationService _notificationService;
 
         public AdminController()
         {
             _adminJobService = new AdminJobService(_db);
             _newsService = new NewsService(_db);
+            _notificationService = new NotificationService(_db);
+        }
+
+        [HttpGet]
+        public ActionResult Notifications(int page = 1)
+        {
+            var result = _notificationService.GetAdminBroadcasts(CurrentUserId.Value, page, PageSize);
+            ViewBag.ActiveTab = "Notifications";
+            ViewBag.Title = "Thông báo chung";
+            ViewBag.Subtitle = "Các thông báo đã gửi tới ứng viên và nhà tuyển dụng.";
+            return View(new AdminNotificationsViewModel
+            {
+                Page = result.Page, PageSize = result.PageSize, Total = result.Total, Items = result.Items
+            });
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult Broadcast(string targetRole, string title, string body)
+        {
+            targetRole = string.IsNullOrWhiteSpace(targetRole) ? null : targetRole.Trim();
+            title = title == null ? null : title.Trim();
+            body = body == null ? null : body.Trim();
+            if (targetRole != null && targetRole != UserRole.Candidate && targetRole != UserRole.Employer)
+                ModelState.AddModelError("targetRole", "Vai trò nhận không hợp lệ.");
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 200)
+                ModelState.AddModelError("title", "Tiêu đề bắt buộc và tối đa 200 ký tự.");
+            if (string.IsNullOrWhiteSpace(body) || body.Length > 1000)
+                ModelState.AddModelError("body", "Nội dung bắt buộc và tối đa 1000 ký tự.");
+            if (!ModelState.IsValid)
+            {
+                var result = _notificationService.GetAdminBroadcasts(CurrentUserId.Value, 1, PageSize);
+                ViewBag.ActiveTab = "Notifications";
+                ViewBag.Title = "Thông báo chung";
+                return View("Notifications", new AdminNotificationsViewModel
+                {
+                    Page = 1, PageSize = result.PageSize, Total = result.Total, Items = result.Items,
+                    TargetRole = targetRole, Title = title, Body = body
+                });
+            }
+            try
+            {
+                _notificationService.Broadcast(targetRole, title, body, null, CurrentUserId.Value);
+                TempData["Success"] = "Đã gửi thông báo chung.";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Failed to broadcast notification: {0}", ex);
+                TempData["Error"] = "Không thể gửi thông báo lúc này.";
+            }
+            return RedirectToAction("Notifications");
         }
 
         [HttpGet]
@@ -325,8 +377,11 @@ namespace recruitment_website.Controllers
         [HttpPost, AuthorizeRole(UserRole.Admin), ValidateAntiForgeryToken]
         public ActionResult CloseJob(long id)
         {
+            long? employerUserId = _db.jobs.Where(j => j.id == id).Select(j => (long?)j.posted_by).FirstOrDefault();
             var result = _adminJobService.CloseJob(id);
             if (result == AdminJobActionResult.NotFound) return HttpNotFound();
+            if (result == AdminJobActionResult.Success && employerUserId.HasValue)
+                TryNotifyJobOwner(employerUserId.Value, NotificationType.JobClosed, "Tin tuyển dụng đã được Admin đóng.", "/Job/MyJobs", id);
             TempData[result == AdminJobActionResult.Success ? "Success" : "Error"] =
                 result == AdminJobActionResult.Success
                     ? "Đã đóng tin tuyển dụng."
@@ -337,8 +392,12 @@ namespace recruitment_website.Controllers
         [HttpPost, AuthorizeRole(UserRole.Admin), ValidateAntiForgeryToken]
         public ActionResult RejectJob(long id, string reason)
         {
+            long? employerUserId = _db.jobs.Where(j => j.id == id).Select(j => (long?)j.posted_by).FirstOrDefault();
             var result = _adminJobService.RejectJob(id, reason);
             if (result == AdminJobActionResult.NotFound) return HttpNotFound();
+            if (result == AdminJobActionResult.Success && employerUserId.HasValue)
+                TryNotifyJobOwner(employerUserId.Value, NotificationType.JobRejected,
+                    "Tin tuyển dụng bị từ chối. Lý do: " + (reason ?? "").Trim(), "/Job/Edit/" + id, id);
 
             switch (result)
             {
@@ -512,6 +571,7 @@ namespace recruitment_website.Controllers
             job.published_at = DateTime.Now;
             job.updated_at = DateTime.Now;
             _db.SaveChanges();
+            TryNotifyJobOwner(job.posted_by, NotificationType.JobApproved, "Tin tuyển dụng đã được duyệt.", "/Job/Details/" + id, id);
             TempData["Success"] = "Đã duyệt và đăng tin tuyển dụng.";
             return RedirectToAction("PendingJobs");
         }
@@ -519,6 +579,21 @@ namespace recruitment_website.Controllers
         private SelectList SkillCategoryOptions(int? selected = null)
         {
             return new SelectList(_db.skill_categories.AsNoTracking().OrderBy(c => c.name).ToList(), "id", "name", selected);
+        }
+
+        private void TryNotifyJobOwner(long employerUserId, string type, string body, string link, long jobId)
+        {
+            try
+            {
+                _notificationService.Create(employerUserId, type,
+                    type == NotificationType.JobApproved ? "Tin đã được duyệt" :
+                    type == NotificationType.JobRejected ? "Tin bị từ chối" : "Tin đã được Admin đóng",
+                    body, link, CurrentUserId);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Failed to notify employer about job {0}: {1}", jobId, ex);
+            }
         }
 
         private string UniqueSkillSlug(string name, int? currentId)

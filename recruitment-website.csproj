@@ -169,6 +169,7 @@
     <Compile Include="Controllers\CompanyController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\NewsController.cs" />
+    <Compile Include="Controllers\NotificationController.cs" />
     <Compile Include="Controllers\SavedJobController.cs" />
     <Compile Include="Controllers\JobController.cs" />
     <Compile Include="DAL\applications.cs">
@@ -210,6 +211,8 @@
     <Compile Include="DAL\news_articles.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="DAL\notification_reads.cs" />
+    <Compile Include="DAL\notifications.cs" />
     <Compile Include="DAL\RecruitmentModel.Context.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -279,6 +282,7 @@
     <Compile Include="Models\News\NewsFormViewModel.cs" />
     <Compile Include="Models\News\NewsIndexViewModel.cs" />
     <Compile Include="Models\News\NewsListItemViewModel.cs" />
+    <Compile Include="Models\Notification\NotificationViewModels.cs" />
     <Compile Include="Models\LoginViewModel.cs" />
     <Compile Include="Models\RegisterViewModel.cs" />
     <Compile Include="Models\SavedJob\SavedJobItemViewModel.cs" />
@@ -301,6 +305,8 @@
     <Compile Include="Services\AdminJobService.cs" />
     <Compile Include="Services\INewsService.cs" />
     <Compile Include="Services\NewsService.cs" />
+    <Compile Include="Services\INotificationService.cs" />
+    <Compile Include="Services\NotificationService.cs" />
     <Compile Include="Services\NewsCoverStorage.cs" />
     <Compile Include="Services\IHomeService.cs" />
     <Compile Include="Services\HomeService.cs" />
@@ -359,6 +365,7 @@
       <DependentUpon>RecruitmentModel.edmx</DependentUpon>
     </Content>
     <Content Include="ConnectionStrings.config" />
+    <Content Include="docs\sql\db_recruitment_2.md" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\candidate\cv-upload.js" />
     <Content Include="Scripts\candidate\saved-job.js" />
@@ -402,6 +409,7 @@
     <Content Include="Scripts\company\company.js" />
     <Content Include="Scripts\candidate\candidate.js" />
     <Content Include="Scripts\application\application.js" />
+    <Content Include="Scripts\notification\notification.js" />
     <Content Include="Views\Candidate\Profile.cshtml" />
     <Content Include="Views\Candidate\Edit.cshtml" />
     <Content Include="Views\Candidate\Cvs.cshtml" />
@@ -441,9 +449,11 @@
     <Content Include="Views\Admin\Jobs.cshtml" />
     <Content Include="Views\Admin\News.cshtml" />
     <Content Include="Views\Admin\NewsForm.cshtml" />
+    <Content Include="Views\Admin\Notifications.cshtml" />
     <Content Include="Views\News\Index.cshtml" />
     <Content Include="Views\News\Details.cshtml" />
     <Content Include="Views\News\_NewsCover.cshtml" />
+    <Content Include="Views\Notification\Index.cshtml" />
     <Content Include="docs\API.md" />
   </ItemGroup>
   <ItemGroup>

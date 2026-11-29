@@ -23,11 +23,13 @@ namespace recruitment_website.Controllers
         private readonly recruitment_dbEntities _db = new recruitment_dbEntities();
         private readonly IApplicationService _applicationService;
         private readonly IMatchingService _matchingService;
+        private readonly INotificationService _notificationService;
 
         public ApplicationController()
         {
             _applicationService = new ApplicationService(_db);
             _matchingService = new MatchingService(_db);
+            _notificationService = new NotificationService(_db);
         }
 
         private static readonly string[] AllStatuses =
@@ -120,6 +122,17 @@ namespace recruitment_website.Controllers
                 // Hầu như chỉ xảy ra khi bấm đúp: vi phạm UNIQUE(job_id, candidate_id)
                 TempData["Error"] = "Không thể gửi đơn. Có thể bạn đã ứng tuyển tin này, hãy kiểm tra danh sách đơn.";
                 return RedirectToAction("Index");
+            }
+
+            try
+            {
+                _notificationService.Create(job.posted_by, NotificationType.NewApplication,
+                    "Có hồ sơ ứng tuyển mới", candidate.full_name + " đã ứng tuyển vị trí " + job.title + ".",
+                    "/Application/Review/" + app.id, CurrentUserId);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Failed to notify employer about application {0}: {1}", app.id, ex);
             }
 
             TempData["Success"] = "Đã gửi hồ sơ ứng tuyển thành công.";
@@ -460,6 +473,11 @@ namespace recruitment_website.Controllers
                 RecruiterNote = app.recruiter_note,
                 History = history
             };
+            ViewBag.NoticeTypes = new SelectList(new[]
+            {
+                new { Value = NotificationType.Interview, Text = "Mời phỏng vấn" },
+                new { Value = NotificationType.RecruiterMessage, Text = "Thông báo nhà tuyển dụng" }
+            }, "Value", "Text");
             return View(vm);
         }
 
@@ -505,6 +523,18 @@ namespace recruitment_website.Controllers
                 return RedirectToAction("Review", new { id });
             }
 
+            try
+            {
+                var candidateUserId = _db.candidates.Where(c => c.id == app.candidate_id).Select(c => c.user_id).FirstOrDefault();
+                _notificationService.Create(candidateUserId, NotificationType.ApplicationStatus,
+                    "Cập nhật trạng thái hồ sơ", "Hồ sơ của bạn đã chuyển sang trạng thái: " + ApplicationStatus.Label(newStatus) + ".",
+                    "/Application/Details/" + app.id, CurrentUserId);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Failed to notify candidate about application {0}: {1}", app.id, ex);
+            }
+
             TempData["Success"] = "Đã chuyển hồ sơ sang \"" + ApplicationStatus.Label(newStatus) + "\".";
             return RedirectToAction("Review", new { id });
         }
@@ -534,6 +564,49 @@ namespace recruitment_website.Controllers
 
             TempData["Success"] = "Đã lưu ghi chú nội bộ.";
             return RedirectToAction("Review", new { id });
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, AuthorizeRole(UserRole.Employer)]
+        public ActionResult SendNotice(SendApplicationNoticeViewModel model)
+        {
+            if (model == null) return new HttpStatusCodeResult(400);
+            long? companyId = GetEmployerCompanyId();
+            if (companyId == null) return RedirectNoCompany();
+            var app = FindEmployerApplication(model.ApplicationId, companyId.Value, withDetails: true);
+            if (app == null) return HttpNotFound();
+
+            model.Title = model.Title == null ? null : model.Title.Trim();
+            model.Body = model.Body == null ? null : model.Body.Trim();
+            if (string.IsNullOrWhiteSpace(model.Title) || model.Title.Length > 200 ||
+                string.IsNullOrWhiteSpace(model.Body) || model.Body.Length > 1000 ||
+                (model.Type != NotificationType.Interview && model.Type != NotificationType.RecruiterMessage))
+            {
+                TempData["Error"] = "Tiêu đề tối đa 200 ký tự, nội dung tối đa 1000 ký tự và loại thông báo phải hợp lệ.";
+                return RedirectToAction("Review", new { id = model.ApplicationId });
+            }
+
+            string candidateLink = "/Application/Details/" + app.id;
+            DateTime dayStart = DateTime.Today;
+            int sentToday = _db.notifications.Count(n => n.link_url == candidateLink && n.created_at >= dayStart &&
+                (n.type == NotificationType.Interview || n.type == NotificationType.RecruiterMessage));
+            if (sentToday >= 10)
+            {
+                TempData["Error"] = "Đã đạt giới hạn 10 thông báo cho đơn này trong ngày.";
+                return RedirectToAction("Review", new { id = model.ApplicationId });
+            }
+
+            try
+            {
+                _notificationService.Create(app.candidates.user_id, model.Type, model.Title, model.Body,
+                    candidateLink, CurrentUserId);
+                TempData["Success"] = "Đã gửi thông báo cho ứng viên.";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Failed to send application notice {0}: {1}", app.id, ex);
+                TempData["Error"] = "Không thể gửi thông báo lúc này.";
+            }
+            return RedirectToAction("Review", new { id = model.ApplicationId });
         }
 
         // =====================================================================

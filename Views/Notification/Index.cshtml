@@ -1,0 +1,31 @@
+@model recruitment_website.Models.Notification.NotificationIndexViewModel
+@{
+    ViewBag.Title = "Thông báo";
+    int pages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
+}
+<div class="container py-4">
+    <h1 class="h3 mb-3">Thông báo</h1>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="text-muted">Bạn chưa có thông báo.</p>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var item in Model.Items)
+            {
+                <div class="list-group-item @(item.IsRead ? "" : "list-group-item-primary")">
+                    <div class="d-flex justify-content-between gap-3">
+                        <strong>@item.Title</strong><small>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                    </div>
+                    <p class="mb-1" style="white-space: pre-line">@item.Body</p>
+                    @if (Url.IsLocalUrl(item.LinkUrl))
+                    {
+                        <a href="@item.LinkUrl">Mở thông báo</a>
+                    }
+                </div>
+            }
+        </div>
+        @Html.Partial("_Pagination", new recruitment_website.Models.Shared.PaginationViewModel { Page = Model.Page, TotalPages = pages, Controller = "Notification" })
+    }
+</div>

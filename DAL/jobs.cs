@@ -52,6 +52,7 @@ namespace recruitment_website.DAL
         public string reject_reason { get; set; }
         public Nullable<System.DateTime> rejected_at { get; set; }
         public bool closed_by_admin { get; set; }
+        public string cover_image_url { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<applications> applications { get; set; }
