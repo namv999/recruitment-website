@@ -7,6 +7,7 @@ using recruitment_website.Constants;
 using recruitment_website.DAL;
 using recruitment_website.Filters;
 using recruitment_website.Models.SavedJob;
+using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
 {
