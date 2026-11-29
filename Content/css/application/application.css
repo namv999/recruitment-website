@@ -120,6 +120,124 @@
     padding: 0.75rem 1rem;
 }
 
+/* --- Kinh nghiệm làm việc trên Application/Review --- */
+.app-timeline-experience {
+    position: relative;
+    padding-left: 30px;
+}
+
+.app-timeline-experience::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    bottom: 18px;
+    left: 8px;
+    width: 2px;
+    background: var(--color-border, #e2e8f0);
+}
+
+.app-timeline-experience-item {
+    position: relative;
+    margin-bottom: 1rem;
+}
+
+.app-timeline-experience-item:last-child {
+    margin-bottom: 0;
+}
+
+.app-timeline-experience-dot {
+    position: absolute;
+    top: 5px;
+    left: -27px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--color-primary, #2563eb);
+    box-shadow: 0 0 0 1px var(--color-primary, #2563eb);
+}
+
+.app-timeline-experience-content {
+    min-width: 0;
+}
+
+.app-timeline-experience-item:not(:last-child) .app-timeline-experience-content {
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.app-timeline-experience-heading,
+.app-timeline-education-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.app-timeline-experience-title,
+.app-timeline-education-school {
+    margin: 0 0 0.2rem;
+    color: var(--color-text, #1e293b);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.app-timeline-experience-company {
+    margin-bottom: 0.45rem;
+    color: var(--color-text-secondary, #64748b);
+    font-size: 0.875rem;
+}
+
+.app-timeline-experience-date,
+.app-timeline-education-date {
+    flex: 0 0 auto;
+    color: var(--color-text-muted, #64748b);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.app-timeline-experience-description {
+    margin: 0;
+    color: var(--color-text-secondary, #475569);
+    font-size: 0.875rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Học vấn không có đường timeline, nhưng giữ cùng cách xếp thời gian trên màn hình hẹp. */
+.app-timeline-education-item {
+    margin-bottom: 1rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.app-timeline-education-item:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.app-timeline-education-detail {
+    margin: 0;
+    color: var(--color-text-secondary, #475569);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 575.98px) {
+    .app-timeline-experience-heading,
+    .app-timeline-education-heading {
+        flex-direction: column;
+        gap: 0.1rem;
+    }
+
+    .app-timeline-experience-date,
+    .app-timeline-education-date {
+        text-align: left;
+        white-space: normal;
+    }
+}
+
 /* --- Timeline Lịch sử thu gọn (Cột phải Review.cshtml) --- */
 .app-history-timeline .app-history-item:last-child,
 .app-experience-list .app-experience-item:last-child {

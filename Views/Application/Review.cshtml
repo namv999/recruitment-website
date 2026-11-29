@@ -106,21 +106,26 @@
                 <h5 class="fw-bold mb-3">Kinh nghiệm làm việc</h5>
                 @if (Model.Experiences != null && Model.Experiences.Any())
                 {
-                    <div class="app-timeline">
+                    <div class="app-timeline-experience">
                         @foreach (var exp in Model.Experiences)
                         {
-                            <div class="mb-3 border-bottom pb-3 last-no-border">
-                                <div class="d-flex justify-content-between">
-                                    <h6 class="fw-bold mb-1">@exp.JobTitle</h6>
-                                    <small class="text-muted">
-                                        @exp.StartDate.ToString("MM/yyyy") - @(exp.EndDate.HasValue ? exp.EndDate.Value.ToString("MM/yyyy") : "Hiện tại")
-                                    </small>
+                            <div class="app-timeline-experience-item">
+                                <span class="app-timeline-experience-dot" aria-hidden="true"></span>
+                                <div class="app-timeline-experience-content">
+                                    <div class="app-timeline-experience-heading">
+                                        <div class="app-timeline-experience-title-company">
+                                            <h6 class="app-timeline-experience-title">@exp.JobTitle</h6>
+                                            <div class="app-timeline-experience-company">@exp.CompanyName</div>
+                                        </div>
+                                        <small class="app-timeline-experience-date">
+                                            @exp.StartDate.ToString("MM/yyyy") - @(exp.EndDate.HasValue ? exp.EndDate.Value.ToString("MM/yyyy") : "Hiện tại")
+                                        </small>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(exp.Description))
+                                    {
+                                        <p class="app-timeline-experience-description">@exp.Description</p>
+                                    }
                                 </div>
-                                <div class="text-primary small mb-2">@exp.CompanyName</div>
-                                @if (!string.IsNullOrEmpty(exp.Description))
-                                {
-                                    <p class="text-secondary small mb-0">@exp.Description</p>
-                                }
                             </div>
                         }
                     </div>
@@ -136,15 +141,15 @@
                 <h5 class="fw-bold mb-3">Học vấn</h5>
                 @if (Model.Educations != null && Model.Educations.Any())
                 {
-                    <div>
+                    <div class="app-timeline-education-list">
                         @foreach (var edu in Model.Educations)
                         {
-                            <div class="mb-3 border-bottom pb-3 last-no-border">
-                                <div class="d-flex justify-content-between">
-                                    <h6 class="fw-bold mb-1">@edu.SchoolName</h6>
-                                    <small class="text-muted">@edu.StartYear - @(edu.EndYear.HasValue ? edu.EndYear.Value.ToString() : "Hiện tại")</small>
+                            <div class="app-timeline-education-item">
+                                <div class="app-timeline-education-heading">
+                                    <h6 class="app-timeline-education-school">@edu.SchoolName</h6>
+                                    <small class="app-timeline-education-date">@edu.StartYear - @(edu.EndYear.HasValue ? edu.EndYear.Value.ToString() : "Hiện tại")</small>
                                 </div>
-                                <p class="text-secondary small mb-0">
+                                <p class="app-timeline-education-detail">
                                     @edu.DegreeLabel - <strong>@edu.Major</strong>
                                 </p>
                             </div>
