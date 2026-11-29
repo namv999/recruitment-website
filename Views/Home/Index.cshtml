@@ -14,121 +14,176 @@
 <div class="container py-2">
     <!-- 1. HERO SECTION -->
     <section class="home-hero mb-4" aria-label="Tìm kiếm việc làm">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-7">
-                <div class="pe-lg-3">
-                    <div class="home-hero-badge mb-3">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                        </svg>
-                        <span>Nền tảng kết nối nhân sự thời đại số</span>
-                    </div>
+        <!-- SVG Nền Gradient & Họa tiết nội tuyến (lưới chấm, khối bo tròn mờ) -->
+        <div class="home-hero-bg-art" aria-hidden="true">
+            <!-- Lưới chấm SVG góc phải -->
+            <svg class="home-hero-pattern-dots" viewBox="0 0 320 320" fill="none">
+                <defs>
+                    <pattern id="heroDotGridRight" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+                        <circle cx="2" cy="2" r="1.5" fill="#2563eb" fill-opacity="0.16"></circle>
+                    </pattern>
+                </defs>
+                <rect width="320" height="320" fill="url(#heroDotGridRight)"></rect>
+            </svg>
+            <!-- Lưới chấm SVG góc trái dưới -->
+            <svg class="home-hero-pattern-dots-left" viewBox="0 0 220 220" fill="none">
+                <defs>
+                    <pattern id="heroDotGridLeft" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+                        <circle cx="2" cy="2" r="1.5" fill="#2563eb" fill-opacity="0.12"></circle>
+                    </pattern>
+                </defs>
+                <rect width="220" height="220" fill="url(#heroDotGridLeft)"></rect>
+            </svg>
+            <!-- Khối bo tròn mờ trang trí -->
+            <div class="home-hero-shape-blur-1"></div>
+            <div class="home-hero-shape-blur-2"></div>
+        </div>
 
-                    <h1 class="home-hero-title mb-3">
-                        Tìm kiếm cơ hội việc làm <span class="text-primary">lý tưởng</span> cho tương lai của bạn
-                    </h1>
-                    
-                    <p class="home-hero-subtitle mb-4">
-                        Khám phá hàng ngàn việc làm chất lượng cao từ các doanh nghiệp hàng đầu. Kết nối thông minh, ứng tuyển dễ dàng và nâng tầm sự nghiệp ngay hôm nay.
-                    </p>
+        <div class="home-hero-content">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <div class="pe-lg-3">
+                        <div class="home-hero-badge mb-3">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                            </svg>
+                            <span>Nền tảng kết nối nhân sự thời đại số</span>
+                        </div>
 
-                    <!-- QUICK SEARCH BAR -->
-                    <div class="home-search-bar mb-3">
-                        @using (Html.BeginForm("Index", "Job", FormMethod.Get, new { @class = "row g-2 align-items-center m-0", role = "search" }))
-                        {
-                            <div class="col-md-5">
-                                <div class="home-search-input-group job-suggest-control" data-job-suggest data-suggest-url="@Url.Action("Suggest", "Job")">
-                                    <svg class="home-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    <input type="text" name="Keyword" class="home-search-input" placeholder="Vị trí, chức danh hoặc từ khóa..." autocomplete="off" aria-autocomplete="list" />
+                        <h1 class="home-hero-title mb-3">
+                            Tìm kiếm cơ hội việc làm <span class="text-primary">lý tưởng</span> cho tương lai của bạn
+                        </h1>
+                        
+                        <p class="home-hero-subtitle mb-4">
+                            Khám phá hàng ngàn việc làm chất lượng cao từ các doanh nghiệp hàng đầu. Kết nối thông minh, ứng tuyển dễ dàng và nâng tầm sự nghiệp ngay hôm nay.
+                        </p>
+
+                        <!-- QUICK SEARCH BAR -->
+                        <div class="home-search-bar mb-3">
+                            @using (Html.BeginForm("Index", "Job", FormMethod.Get, new { @class = "row g-2 align-items-center m-0", role = "search" }))
+                            {
+                                <div class="col-md-5">
+                                    <div class="home-search-input-group job-suggest-control" data-job-suggest data-suggest-url="@Url.Action("Suggest", "Job")">
+                                        <svg class="home-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="11" cy="11" r="8"></circle>
+                                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        </svg>
+                                        <input type="text" name="Keyword" class="home-search-input" placeholder="Vị trí, chức danh hoặc từ khóa..." autocomplete="off" aria-autocomplete="list" />
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-md-4 d-flex align-items-center">
-                                <div class="home-search-divider d-none d-md-block"></div>
-                                <div class="home-search-input-group flex-grow-1">
-                                    <svg class="home-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                                        <circle cx="12" cy="10" r="3"></circle>
-                                    </svg>
-                                    <select name="City" class="form-select border-0 shadow-none bg-transparent ps-1 text-secondary" style="font-size: 0.95rem;">
-                                        <option value="">Tất cả địa điểm</option>
-                                        <option value="Hà Nội">Hà Nội</option>
-                                        <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                                        <option value="Đà Nẵng">Đà Nẵng</option>
-                                        <option value="Remote">Làm việc từ xa (Remote)</option>
-                                    </select>
+                                <div class="col-md-4 d-flex align-items-center">
+                                    <div class="home-search-divider d-none d-md-block"></div>
+                                    <div class="home-search-input-group flex-grow-1">
+                                        <svg class="home-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                            <circle cx="12" cy="10" r="3"></circle>
+                                        </svg>
+                                        <select name="City" class="form-select border-0 shadow-none bg-transparent ps-1 text-secondary" style="font-size: 0.95rem;">
+                                            <option value="">Tất cả địa điểm</option>
+                                            <option value="Hà Nội">Hà Nội</option>
+                                            <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                                            <option value="Đà Nẵng">Đà Nẵng</option>
+                                            <option value="Remote">Làm việc từ xa (Remote)</option>
+                                        </select>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-md-3">
-                                <button type="submit" class="btn btn-primary home-search-btn w-100 py-2">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    <span>Tìm kiếm</span>
-                                </button>
-                            </div>
-                        }
-                    </div>
+                                <div class="col-md-3">
+                                    <button type="submit" class="btn btn-primary home-search-btn w-100 py-2">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="11" cy="11" r="8"></circle>
+                                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        </svg>
+                                        <span>Tìm kiếm</span>
+                                    </button>
+                                </div>
+                            }
+                        </div>
 
-                    <!-- HOT KEYWORDS -->
-                    <div class="home-hot-keywords">
-                        <span class="fw-semibold text-secondary">Từ khóa hot:</span>
-                        <a href="@Url.Action("Index", "Job", new { Keyword = ".NET" })" class="home-hot-keyword">ASP.NET MVC</a>
-                        <a href="@Url.Action("Index", "Job", new { Keyword = "React" })" class="home-hot-keyword">Frontend</a>
-                        <a href="@Url.Action("Index", "Job", new { Keyword = "Java" })" class="home-hot-keyword">Java Backend</a>
-                        <a href="@Url.Action("Index", "Job", new { Keyword = "SQL" })" class="home-hot-keyword">Database</a>
+                        <!-- HOT KEYWORDS -->
+                        <div class="home-hot-keywords">
+                            <span class="fw-semibold text-secondary">Từ khóa hot:</span>
+                            <a href="@Url.Action("Index", "Job", new { Keyword = ".NET" })" class="home-hot-keyword">ASP.NET MVC</a>
+                            <a href="@Url.Action("Index", "Job", new { Keyword = "React" })" class="home-hot-keyword">Frontend</a>
+                            <a href="@Url.Action("Index", "Job", new { Keyword = "Java" })" class="home-hot-keyword">Java Backend</a>
+                            <a href="@Url.Action("Index", "Job", new { Keyword = "SQL" })" class="home-hot-keyword">Database</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HERO RIGHT: BENTO STATS & HIGHLIGHTS -->
+                <div class="col-lg-5">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <div class="home-stat-card home-stat-primary position-relative overflow-hidden">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="badge bg-white text-primary fw-bold px-3 py-1 rounded-pill">Đang mở tuyển</span>
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                </div>
+                                <div class="home-stat-number mb-1">@Model.ActiveJobCount.ToString("N0")</div>
+                                <p class="home-stat-label mb-0">Tin đang tuyển và chưa hết hạn</p>
+                            </div>
+                        </div>
+
+                        <div class="col-6">
+                            <div class="home-stat-card">
+                                <div class="text-primary mb-2">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                    </svg>
+                                </div>
+                                <div class="h3 fw-bold mb-1 text-dark">@Model.CompanyCount.ToString("N0")</div>
+                                <div class="home-stat-label">Công ty đối tác</div>
+                            </div>
+                        </div>
+
+                        <div class="col-6">
+                            <div class="home-stat-card">
+                                <div class="text-success mb-2">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="8.5" cy="7" r="4"></circle>
+                                        <polyline points="17 11 19 13 23 9"></polyline>
+                                    </svg>
+                                </div>
+                                <div class="h3 fw-bold mb-1 text-dark">@Model.CandidateCount.ToString("N0")</div>
+                                <div class="home-stat-label">Ứng viên đã đăng ký</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- HERO RIGHT: BENTO STATS & HIGHLIGHTS -->
-            <div class="col-lg-5">
-                <div class="row g-3">
-                    <div class="col-12">
-                        <div class="home-stat-card home-stat-primary">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="badge bg-white text-primary fw-bold px-3 py-1 rounded-pill">Đang mở tuyển</span>
-                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <polyline points="12 6 12 12 16 14"></polyline>
-                                </svg>
-                            </div>
-                            <div class="home-stat-number mb-1">@Model.ActiveJobCount.ToString("N0")</div>
-                            <p class="home-stat-label mb-0">Tin đang tuyển và chưa hết hạn</p>
-                        </div>
-                    </div>
-
-                    <div class="col-6">
-                        <div class="home-stat-card">
-                            <div class="text-primary mb-2">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                                </svg>
-                            </div>
-                            <div class="h3 fw-bold mb-1 text-dark">@Model.CompanyCount.ToString("N0")</div>
-                            <div class="home-stat-label">Công ty đối tác</div>
-                        </div>
-                    </div>
-
-                    <div class="col-6">
-                        <div class="home-stat-card">
-                            <div class="text-success mb-2">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                    <circle cx="8.5" cy="7" r="4"></circle>
-                                    <polyline points="17 11 19 13 23 9"></polyline>
-                                </svg>
-                            </div>
-                            <div class="h3 fw-bold mb-1 text-dark">@Model.CandidateCount.ToString("N0")</div>
-                            <div class="home-stat-label">Ứng viên đã đăng ký</div>
+            <!-- HÀNG ĐỐI TÁC DOANH NGHIỆP HÀNG ĐẦU -->
+            @if (Model.FeaturedCompanies != null && Model.FeaturedCompanies.Count > 0)
+            {
+                <div class="home-hero-partners">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <span class="home-hero-partners-title">Doanh nghiệp đồng hành:</span>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            @foreach (var company in Model.FeaturedCompanies.Take(6))
+                            {
+                                var initial = !string.IsNullOrWhiteSpace(company.Name) ? company.Name.Trim().Substring(0, 1).ToUpper() : "C";
+                                <a href="@Url.Action("Details", "Company", new { id = company.Id })" class="home-hero-partner-item" title="@company.Name">
+                                    @if (!string.IsNullOrWhiteSpace(company.LogoUrl))
+                                    {
+                                        <img src="@Url.Content(company.LogoUrl)" alt="" class="home-hero-partner-logo" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;" />
+                                        <span class="home-hero-partner-initial" hidden>@initial</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="home-hero-partner-initial">@initial</span>
+                                    }
+                                    <span class="home-hero-partner-name">@company.Name</span>
+                                </a>
+                            }
                         </div>
                     </div>
                 </div>
-            </div>
+            }
         </div>
     </section>
 
@@ -234,6 +289,9 @@
                                         Đã xác minh
                                     </span>
                                 </div>
+                            </div>
+                            <div class="home-company-desc">
+                                Doanh nghiệp uy tín đồng hành phát triển nhân tài và tạo dựng môi trường làm việc chuyên nghiệp.
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light-subtle">
                                 <span class="home-company-count">@company.JobCount tin tuyển dụng</span>
@@ -382,6 +440,6 @@
 </div>
 
 @section scripts {
-    <script src="~/Scripts/job/job-search-suggest.js?v=1"></script>
-    <script src="~/Scripts/job/job-preview.js?v=1"></script>
+    <script src="~/Scripts/job/job-search-suggest.js?v=2"></script>
+    <script src="~/Scripts/job/job-preview.js?v=2"></script>
 }

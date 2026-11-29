@@ -1,31 +1,112 @@
 @model recruitment_website.Models.Notification.NotificationIndexViewModel
 @{
-    ViewBag.Title = "Thông báo";
+    ViewBag.Title = "Trung tâm thông báo";
     int pages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
 }
+
+@functions {
+    string GetTypeIcon(string type)
+    {
+        switch (type)
+        {
+            case "application_status": return "bi-file-earmark-check-fill text-primary";
+            case "interview": return "bi-calendar-event-fill text-warning";
+            case "job_approved": return "bi-check-circle-fill text-success";
+            case "job_rejected": return "bi-x-circle-fill text-danger";
+            case "job_closed": return "bi-archive-fill text-secondary";
+            case "new_application": return "bi-person-plus-fill text-info";
+            case "recruiter_message": return "bi-chat-dots-fill text-primary";
+            case "system": default: return "bi-bell-fill text-primary";
+        }
+    }
+
+    string GetTypeBg(string type)
+    {
+        switch (type)
+        {
+            case "interview": return "bg-warning bg-opacity-10";
+            case "job_approved": return "bg-success bg-opacity-10";
+            case "job_rejected": return "bg-danger bg-opacity-10";
+            case "new_application": return "bg-info bg-opacity-10";
+            default: return "bg-primary bg-opacity-10";
+        }
+    }
+}
+
 <div class="container py-4">
-    <h1 class="h3 mb-3">Thông báo</h1>
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-3">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Trang chủ</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Thông báo</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Trung tâm thông báo</h1>
+            <p class="text-muted mb-0 small">Theo dõi cập nhật tuyển dụng, trạng thái hồ sơ và thông báo hệ thống.</p>
+        </div>
+    </div>
+
     @if (Model.Items.Count == 0)
     {
-        <p class="text-muted">Bạn chưa có thông báo.</p>
+        <div class="bento-card text-center py-5">
+            <div class="mb-3 text-muted">
+                <i class="bi bi-bell-slash" style="font-size: 3rem;"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">Bạn chưa có thông báo nào</h2>
+            <p class="text-muted mb-3">Mọi thông báo về trạng thái ứng tuyển hoặc tin tuyển dụng sẽ hiển thị tại đây.</p>
+            <a href="@Url.Action("Index", "Home")" class="btn btn-outline-primary btn-sm">Về trang chủ</a>
+        </div>
     }
     else
     {
-        <div class="list-group">
-            @foreach (var item in Model.Items)
-            {
-                <div class="list-group-item @(item.IsRead ? "" : "list-group-item-primary")">
-                    <div class="d-flex justify-content-between gap-3">
-                        <strong>@item.Title</strong><small>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+        <div class="bento-card p-0 mb-4 overflow-hidden">
+            <div class="list-group list-group-flush">
+                @foreach (var item in Model.Items)
+                {
+                    var isUnread = !item.IsRead;
+                    <div class="list-group-item p-3 @(isUnread ? "bg-light-subtle" : "") position-relative border-bottom" style="@(isUnread ? "background-color: #f0f7ff;" : "")">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 @GetTypeBg(item.Type)" style="width: 44px; height: 44px;">
+                                <i class="bi @GetTypeIcon(item.Type) fs-5"></i>
+                            </div>
+
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+                                    <h3 class="h6 mb-0 @(isUnread ? "fw-bold text-dark" : "fw-semibold text-secondary")">
+                                        @item.Title
+                                    </h3>
+                                    <span class="small text-muted flex-shrink-0">
+                                        <i class="bi bi-clock me-1"></i>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                                    </span>
+                                </div>
+
+                                <p class="mb-2 text-secondary small" style="white-space: pre-line; line-height: 1.5;">@item.Body</p>
+
+                                @if (Url.IsLocalUrl(item.LinkUrl))
+                                {
+                                    <div>
+                                        <a href="@item.LinkUrl" class="btn btn-sm btn-outline-primary py-1 px-3">
+                                            Xem chi tiết &rarr;
+                                        </a>
+                                    </div>
+                                }
+                            </div>
+
+                            @if (isUnread)
+                            {
+                                <span class="position-absolute top-50 end-0 translate-middle-y me-3 badge rounded-pill bg-success" title="Chưa đọc" style="width: 8px; height: 8px; padding: 0;">
+                                    <span class="visually-hidden">Chưa đọc</span>
+                                </span>
+                            }
+                        </div>
                     </div>
-                    <p class="mb-1" style="white-space: pre-line">@item.Body</p>
-                    @if (Url.IsLocalUrl(item.LinkUrl))
-                    {
-                        <a href="@item.LinkUrl">Mở thông báo</a>
-                    }
-                </div>
-            }
+                }
+            </div>
         </div>
+
         @Html.Partial("_Pagination", new recruitment_website.Models.Shared.PaginationViewModel { Page = Model.Page, TotalPages = pages, Controller = "Notification" })
     }
 </div>

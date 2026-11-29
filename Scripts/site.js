@@ -75,4 +75,71 @@ document.addEventListener('DOMContentLoaded', function () {
             return new bootstrap.Tooltip(tooltipTriggerEl);
         });
     }
+
+    // 6. Multi-level Navigation Keyboard Support (Esc to close)
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            var activeNav = document.activeElement && document.activeElement.closest('.nav-dropdown');
+            if (activeNav) {
+                var toggle = activeNav.querySelector('.nav-dropdown-toggle');
+                if (toggle) {
+                    toggle.focus();
+                    if (typeof bootstrap !== 'undefined' && bootstrap.Dropdown) {
+                        var bsDropdown = bootstrap.Dropdown.getInstance(toggle);
+                        if (bsDropdown) bsDropdown.hide();
+                    }
+                }
+                activeNav.classList.remove('show');
+                var menu = activeNav.querySelector('.nav-dropdown-menu');
+                if (menu) menu.classList.remove('show');
+            }
+        }
+    });
+
+    // 7. Floating Action Button (FAB) Support (.fab-*)
+    var fabContainer = document.getElementById('fabSupport');
+    var fabToggle = document.getElementById('fabToggle');
+    var fabScrollTop = document.getElementById('fabScrollTop');
+
+    if (fabContainer && fabToggle) {
+        fabToggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isActive = fabContainer.classList.toggle('is-active');
+            fabToggle.setAttribute('aria-expanded', isActive ? 'true' : 'false');
+            var fabMenu = document.getElementById('fabMenu');
+            if (fabMenu) fabMenu.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+        });
+
+        // Click outside closes FAB
+        document.addEventListener('click', function (e) {
+            if (!fabContainer.contains(e.target)) {
+                fabContainer.classList.remove('is-active');
+                fabToggle.setAttribute('aria-expanded', 'false');
+                var fabMenu = document.getElementById('fabMenu');
+                if (fabMenu) fabMenu.setAttribute('aria-hidden', 'true');
+            }
+        });
+
+        // Esc key closes FAB
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && fabContainer.classList.contains('is-active')) {
+                fabContainer.classList.remove('is-active');
+                fabToggle.setAttribute('aria-expanded', 'false');
+                fabToggle.focus();
+            }
+        });
+    }
+
+    if (fabScrollTop) {
+        fabScrollTop.addEventListener('click', function () {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+            if (fabContainer) {
+                fabContainer.classList.remove('is-active');
+                if (fabToggle) fabToggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
 });

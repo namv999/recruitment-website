@@ -138,6 +138,17 @@
           <Property Name="name" Type="nvarchar" MaxLength="150" Nullable="false" />
           <Property Name="slug" Type="nvarchar" MaxLength="170" Nullable="false" />
         </EntityType>
+        <EntityType Name="job_images">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="bigint" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="job_id" Type="bigint" Nullable="false" />
+          <Property Name="image_url" Type="nvarchar" MaxLength="500" Nullable="false" />
+          <Property Name="caption" Type="nvarchar" MaxLength="200" />
+          <Property Name="sort_order" Type="smallint" Nullable="false" />
+          <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
+        </EntityType>
         <EntityType Name="job_skills">
           <Key>
             <PropertyRef Name="job_id" />
@@ -575,6 +586,20 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_job_images_job">
+          <End Role="jobs" Type="Self.jobs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="job_images" Type="Self.job_images" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="jobs">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="job_images">
+              <PropertyRef Name="job_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <Association Name="FK_news_users">
           <End Role="users" Type="Self.users" Multiplicity="1" />
           <End Role="news_articles" Type="Self.news_articles" Multiplicity="*" />
@@ -650,6 +675,7 @@
           <EntitySet Name="company_members" EntityType="Self.company_members" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="cvs" EntityType="Self.cvs" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="job_categories" EntityType="Self.job_categories" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="job_images" EntityType="Self.job_images" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="job_skills" EntityType="Self.job_skills" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="jobs" EntityType="Self.jobs" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="news_articles" EntityType="Self.news_articles" Schema="dbo" store:Type="Tables" />
@@ -748,6 +774,10 @@
           <AssociationSet Name="FK__skills__category__628FA481" Association="Self.FK__skills__category__628FA481">
             <End Role="skill_categories" EntitySet="skill_categories" />
             <End Role="skills" EntitySet="skills" />
+          </AssociationSet>
+          <AssociationSet Name="FK_job_images_job" Association="Self.FK_job_images_job">
+            <End Role="jobs" EntitySet="jobs" />
+            <End Role="job_images" EntitySet="job_images" />
           </AssociationSet>
           <AssociationSet Name="FK_news_users" Association="Self.FK_news_users">
             <End Role="users" EntitySet="users" />
@@ -986,6 +1016,7 @@
           <Property Name="rejected_at" Type="DateTime" Precision="7" />
           <Property Name="closed_by_admin" Type="Boolean" Nullable="false" />
           <Property Name="cover_image_url" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="job_images" Relationship="recruitment_dbModel.FK_job_images_job" FromRole="jobs" ToRole="job_images" />
         </EntityType>
         <EntityType Name="saved_jobs">
           <Key>
@@ -1483,6 +1514,11 @@
             <End Role="users" EntitySet="users" />
             <End Role="notifications" EntitySet="notifications" />
           </AssociationSet>
+          <EntitySet Name="job_images" EntityType="recruitment_dbModel.job_images" />
+          <AssociationSet Name="FK_job_images_job" Association="recruitment_dbModel.FK_job_images_job">
+            <End Role="jobs" EntitySet="jobs" />
+            <End Role="job_images" EntitySet="job_images" />
+          </AssociationSet>
         </EntityContainer>
         <EntityType Name="news_articles">
           <Key>
@@ -1590,6 +1626,32 @@
             </Principal>
             <Dependent Role="notifications">
               <PropertyRef Name="user_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityType Name="job_images">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="Int64" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="job_id" Type="Int64" Nullable="false" />
+          <Property Name="image_url" Type="String" Nullable="false" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="caption" Type="String" MaxLength="200" FixedLength="false" Unicode="true" />
+          <Property Name="sort_order" Type="Int16" Nullable="false" />
+          <Property Name="created_at" Type="DateTime" Nullable="false" Precision="7" />
+          <NavigationProperty Name="jobs" Relationship="recruitment_dbModel.FK_job_images_job" FromRole="job_images" ToRole="jobs" />
+        </EntityType>
+        <Association Name="FK_job_images_job">
+          <End Type="recruitment_dbModel.jobs" Role="jobs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Type="recruitment_dbModel.job_images" Role="job_images" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="jobs">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="job_images">
+              <PropertyRef Name="job_id" />
             </Dependent>
           </ReferentialConstraint>
         </Association>
@@ -1887,6 +1949,18 @@
                 <ScalarProperty Name="type" ColumnName="type" />
                 <ScalarProperty Name="target_role" ColumnName="target_role" />
                 <ScalarProperty Name="user_id" ColumnName="user_id" />
+                <ScalarProperty Name="id" ColumnName="id" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="job_images">
+            <EntityTypeMapping TypeName="recruitment_dbModel.job_images">
+              <MappingFragment StoreEntitySet="job_images">
+                <ScalarProperty Name="created_at" ColumnName="created_at" />
+                <ScalarProperty Name="sort_order" ColumnName="sort_order" />
+                <ScalarProperty Name="caption" ColumnName="caption" />
+                <ScalarProperty Name="image_url" ColumnName="image_url" />
+                <ScalarProperty Name="job_id" ColumnName="job_id" />
                 <ScalarProperty Name="id" ColumnName="id" />
               </MappingFragment>
             </EntityTypeMapping>

@@ -49,10 +49,49 @@
             input.setAttribute("aria-activedescendant", options[activeIndex].id);
         }
 
-        function render(items) {
+        function renderSkeleton() {
+            while (list.firstChild) list.removeChild(list.firstChild);
+            for (var i = 0; i < 3; i++) {
+                var skItem = document.createElement("div");
+                skItem.className = "job-suggest-item job-suggest-skeleton";
+                var left = document.createElement("div");
+                left.className = "job-suggest-main";
+                var skTitle = document.createElement("div");
+                skTitle.className = "job-suggest-sk-line job-suggest-sk-title";
+                var skMeta = document.createElement("div");
+                skMeta.className = "job-suggest-sk-line job-suggest-sk-meta";
+                left.appendChild(skTitle);
+                left.appendChild(skMeta);
+                var skSalary = document.createElement("div");
+                skSalary.className = "job-suggest-sk-line job-suggest-sk-salary";
+                skItem.appendChild(left);
+                skItem.appendChild(skSalary);
+                list.appendChild(skItem);
+            }
+            list.hidden = false;
+            input.setAttribute("aria-expanded", "true");
+        }
+
+        function render(items, keyword) {
             while (list.firstChild) list.removeChild(list.firstChild);
             results = (items || []).slice(0, 5).filter(function (item) { return isLocalUrl(item.url); });
             activeIndex = -1;
+
+            if (results.length === 0) {
+                if (keyword && keyword.length >= 2) {
+                    var empty = document.createElement("div");
+                    empty.className = "job-suggest-empty";
+                    empty.textContent = "Không có kết quả phù hợp";
+                    list.appendChild(empty);
+                    list.hidden = false;
+                    input.setAttribute("aria-expanded", "true");
+                } else {
+                    list.hidden = true;
+                    input.setAttribute("aria-expanded", "false");
+                }
+                return;
+            }
+
             results.forEach(function (item, index) {
                 var option = document.createElement("a");
                 option.className = "job-suggest-item";
@@ -61,35 +100,50 @@
                 option.setAttribute("role", "option");
                 option.setAttribute("aria-selected", "false");
 
+                var main = document.createElement("div");
+                main.className = "job-suggest-main";
+
                 var title = document.createElement("span");
                 title.className = "job-suggest-title";
                 title.textContent = item.title || "Tin tuyển dụng";
+
                 var meta = document.createElement("span");
                 meta.className = "job-suggest-meta";
-                meta.textContent = [item.company, item.city, item.salary].filter(Boolean).join(" · ");
-                option.appendChild(title);
-                option.appendChild(meta);
+                meta.textContent = [item.company, item.city].filter(Boolean).join(" · ");
+
+                main.appendChild(title);
+                main.appendChild(meta);
+                option.appendChild(main);
+
+                if (item.salary) {
+                    var salary = document.createElement("span");
+                    salary.className = "job-suggest-salary";
+                    salary.textContent = item.salary;
+                    option.appendChild(salary);
+                }
+
                 option.addEventListener("mouseenter", function () { setActive(index); });
                 list.appendChild(option);
             });
 
-            list.hidden = results.length === 0;
-            input.setAttribute("aria-expanded", results.length ? "true" : "false");
+            list.hidden = false;
+            input.setAttribute("aria-expanded", "true");
         }
 
         function fetchResults() {
             var keyword = input.value.trim();
             if (request) request.abort();
             request = null;
-            if (keyword.length < 2 || keyword.length > 60) { render([]); return; }
+            if (keyword.length < 2 || keyword.length > 60) { render([], keyword); return; }
 
+            renderSkeleton();
             request = new AbortController();
             var url = new URL(endpoint, window.location.origin);
             url.searchParams.set("q", keyword);
             fetch(url.toString(), { credentials: "same-origin", cache: "no-store", signal: request.signal })
                 .then(function (response) { if (!response.ok) throw new Error("Suggestion request failed"); return response.json(); })
-                .then(render)
-                .catch(function (error) { if (error.name !== "AbortError") render([]); });
+                .then(function (items) { render(items, keyword); })
+                .catch(function (error) { if (error.name !== "AbortError") render([], keyword); });
         }
 
         input.addEventListener("input", function () {

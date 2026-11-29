@@ -46,5 +46,6 @@ namespace recruitment_website.DAL
         public virtual DbSet<news_articles> news_articles { get; set; }
         public virtual DbSet<notification_reads> notification_reads { get; set; }
         public virtual DbSet<notifications> notifications { get; set; }
+        public virtual DbSet<job_images> job_images { get; set; }
     }
 }

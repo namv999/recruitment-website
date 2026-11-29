@@ -1,6 +1,6 @@
 @model recruitment_website.Models.Job.JobCoverViewModel
 @{
-    string sizeClass = Model.Size == "large" ? "job-cover-large" : (Model.Size == "card" ? "job-cover-card" : "job-cover-small");
+    string sizeClass = Model.Size == "large" ? "job-cover-large" : (Model.Size == "card" || Model.Size == "small" ? "job-cover-card" : "job-cover-card");
     var logo = new recruitment_website.Models.Company.CompanyLogoViewModel
     {
         LogoUrl = Model.CompanyLogoUrl,
@@ -11,14 +11,20 @@
 <div class="job-cover @sizeClass">
     @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
     {
-        <img src="@Url.Content(Model.CoverImageUrl)" alt="Ảnh bìa tin tuyển dụng" loading="lazy"
-             onerror="this.onerror=null;this.hidden=true;this.nextElementSibling.hidden=false" />
+        <img src="@Url.Content(Model.CoverImageUrl)" alt="Ảnh bìa @(string.IsNullOrWhiteSpace(Model.CompanyName) ? "tin tuyển dụng" : Model.CompanyName)" loading="lazy"
+             onerror="this.onerror=null;this.hidden=true;var fb=this.parentElement.querySelector('.job-cover-fallback');if(fb)fb.hidden=false;var ov=this.parentElement.querySelector('.job-cover-overlay');if(ov)ov.hidden=true;" />
+        if (Model.Size == "large")
+        {
+            <div class="job-cover-overlay" aria-hidden="true"></div>
+        }
         <div class="job-cover-fallback" hidden>
             @Html.Partial("_CompanyLogo", logo)
         </div>
     }
     else
     {
-        @Html.Partial("_CompanyLogo", logo)
+        <div class="job-cover-fallback">
+            @Html.Partial("_CompanyLogo", logo)
+        </div>
     }
 </div>

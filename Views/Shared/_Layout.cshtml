@@ -56,15 +56,180 @@
                             <li class="nav-item">
                                 <a class="nav-link nav-link-site" href="@Url.Action("Index", "Home")">Trang chủ</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link nav-link-site" href="@Url.Action("Index", "Job", new { area = "" })">Việc làm</a>
+
+                            <!-- 1. Menu Việc làm: Dropdown 2 cấp -->
+                            <li class="nav-item nav-dropdown dropdown">
+                                <a class="nav-link nav-link-site nav-dropdown-toggle dropdown-toggle" href="@Url.Action("Index", "Job", new { area = "" })" id="navDropdownJob" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                    Việc làm
+                                </a>
+                                <div class="dropdown-menu nav-dropdown-menu nav-dropdown-mega shadow-lg border-0" aria-labelledby="navDropdownJob">
+                                    <div class="row g-3">
+                                        <!-- Cột 1: Theo loại hình -->
+                                        <div class="col-lg-4 col-12">
+                                            <div class="nav-dropdown-col">
+                                                <div class="nav-dropdown-group-title">
+                                                    <i class="bi bi-briefcase me-1 text-primary"></i>
+                                                    Theo loại hình
+                                                </div>
+                                                <ul class="nav-dropdown-list list-unstyled mb-0">
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { EmploymentType = "full_time" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Toàn thời gian
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { EmploymentType = "part_time" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Bán thời gian
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { EmploymentType = "internship" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Thực tập
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { EmploymentType = "contract" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Hợp đồng
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { EmploymentType = "freelance" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Freelance
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+
+                                        <!-- Cột 2: Theo hình thức -->
+                                        <div class="col-lg-4 col-12">
+                                            <div class="nav-dropdown-col">
+                                                <div class="nav-dropdown-group-title">
+                                                    <i class="bi bi-geo-alt me-1 text-primary"></i>
+                                                    Theo hình thức
+                                                </div>
+                                                <ul class="nav-dropdown-list list-unstyled mb-0">
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { WorkMode = "onsite" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Tại văn phòng
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { WorkMode = "remote" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Từ xa (Remote)
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { WorkMode = "hybrid" })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Hybrid (Linh hoạt)
+                                                        </a>
+                                                    </li>
+                                                </ul>
+
+                                                <div class="mt-3 pt-2 border-top">
+                                                    <a class="nav-dropdown-all-link fw-semibold text-primary" href="@Url.Action("Index", "Job", new { area = "" })">
+                                                        <i class="bi bi-arrow-right-circle me-1"></i>
+                                                        Tất cả việc làm
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Cột 3: Theo ngành nghề (top 6 ngành) -->
+                                        <div class="col-lg-4 col-12">
+                                            <div class="nav-dropdown-col">
+                                                <div class="nav-dropdown-group-title">
+                                                    <i class="bi bi-grid me-1 text-primary"></i>
+                                                    Ngành nghề phổ biến
+                                                </div>
+                                                <ul class="nav-dropdown-list list-unstyled mb-0">
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { CategoryId = 1 })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Công nghệ thông tin
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { CategoryId = 2 })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Kinh doanh / Bán hàng
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { CategoryId = 3 })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Marketing / Truyền thông
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { CategoryId = 4 })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Tài chính / Ngân hàng
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { CategoryId = 5 })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Nhân sự / Hành chính
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="nav-dropdown-subitem" href="@Url.Action("Index", "Job", new { CategoryId = 6 })">
+                                                            <span class="nav-dropdown-dot"></span>
+                                                            Thiết kế / Sáng tạo
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link nav-link-site" href="@Url.Action("Index", "Company", new { area = "" })">Công ty</a>
+
+                            <!-- 2. Menu Công ty: Dropdown 2 cấp -->
+                            <li class="nav-item nav-dropdown dropdown">
+                                <a class="nav-link nav-link-site nav-dropdown-toggle dropdown-toggle" href="@Url.Action("Index", "Company", new { area = "" })" id="navDropdownCompany" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Công ty
+                                </a>
+                                <ul class="dropdown-menu nav-dropdown-menu shadow-lg border-0" aria-labelledby="navDropdownCompany">
+                                    <li>
+                                        <a class="dropdown-item nav-dropdown-subitem py-2" href="@Url.Action("Index", "Company", new { area = "" })">
+                                            <i class="bi bi-buildings me-2 text-primary"></i>
+                                            Tất cả công ty
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link nav-link-site" href="@Url.Action("Index", "News", new { area = "" })">Tin tức</a>
+
+                            <!-- 3. Menu Tin tức: Dropdown 2 cấp -->
+                            <li class="nav-item nav-dropdown dropdown">
+                                <a class="nav-link nav-link-site nav-dropdown-toggle dropdown-toggle" href="@Url.Action("Index", "News", new { area = "" })" id="navDropdownNews" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Tin tức
+                                </a>
+                                <ul class="dropdown-menu nav-dropdown-menu shadow-lg border-0" aria-labelledby="navDropdownNews">
+                                    <li>
+                                        <a class="dropdown-item nav-dropdown-subitem py-2" href="@Url.Action("Index", "News", new { area = "" })">
+                                            <i class="bi bi-newspaper me-2 text-primary"></i>
+                                            Tất cả bài viết
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item nav-dropdown-subitem py-2" href="@Url.Action("Index", "News", new { area = "" })">
+                                            <i class="bi bi-clock-history me-2 text-primary"></i>
+                                            Mới nhất
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
+
                             <li class="nav-item">
                                 <a class="nav-link nav-link-site" href="@Url.Action("About", "Home")">Giới thiệu</a>
                             </li>
@@ -84,23 +249,26 @@
 
                             @if (isLoggedIn)
                             {
-                                <div class="dropdown notification-bell" id="notificationBell"
+                                <div class="dropdown notification-bell bell-wrapper" id="notificationBell"
                                      data-summary-url="@Url.Action("Summary", "Notification")"
                                      data-mark-read-url="@Url.Action("MarkRead", "Notification")"
                                      data-mark-all-url="@Url.Action("MarkAllRead", "Notification")">
-                                    <button class="btn btn-outline-secondary position-relative" type="button" id="notificationBellButton" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Thông báo">
-                                        <i class="bi bi-bell"></i>
-                                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" hidden>0</span>
+                                    <button class="btn btn-outline-secondary position-relative bell-btn" type="button" id="notificationBellButton" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Thông báo">
+                                        <i class="bi bi-bell-fill bell-icon"></i>
+                                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger bell-badge" hidden>0</span>
                                     </button>
-                                    <div class="dropdown-menu dropdown-menu-end p-0" style="width:min(360px, 92vw)" aria-labelledby="notificationBellButton">
-                                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
-                                            <strong>Thông báo</strong>
-                                            <button type="button" class="btn btn-link btn-sm p-0" id="notificationMarkAll">Đánh dấu đã đọc tất cả</button>
+                                    <div class="dropdown-menu dropdown-menu-end p-0 bell-dropdown shadow-lg border-0" style="width:min(360px, 92vw)" aria-labelledby="notificationBellButton">
+                                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bell-header bg-light rounded-top">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="bi bi-bell text-primary"></i>
+                                                <strong class="bell-title">Thông báo</strong>
+                                            </div>
+                                            <button type="button" class="btn btn-link btn-sm p-0 bell-mark-all text-decoration-none" id="notificationMarkAll">Đánh dấu đã đọc tất cả</button>
                                         </div>
-                                        <div id="notificationItems" class="list-group list-group-flush" aria-live="polite">
-                                            <div class="list-group-item small text-muted">Đang tải...</div>
+                                        <div id="notificationItems" class="list-group list-group-flush bell-list" aria-live="polite">
+                                            <div class="list-group-item small text-muted text-center py-3">Đang tải thông báo...</div>
                                         </div>
-                                        <a class="d-block text-center small py-2 border-top" href="@Url.Action("Index", "Notification")">Xem tất cả</a>
+                                        <a class="d-block text-center small py-2 border-top text-primary fw-semibold text-decoration-none bell-footer bg-light rounded-bottom" href="@Url.Action("Index", "Notification")">Xem tất cả thông báo &rarr;</a>
                                     </div>
                                 </div>
                                 using (Html.BeginForm("MarkRead", "Notification", FormMethod.Post, new { id = "notificationTokenForm", style = "display:none" }))
@@ -457,6 +625,48 @@
             </div>
         </footer>
     </div>
+
+    @{
+        var currentControllerName = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var isCurrentAdminPage = string.Equals(currentControllerName, "Admin", StringComparison.OrdinalIgnoreCase);
+    }
+    @if (!isCurrentAdminPage)
+    {
+        <!-- FLOATING ACTION BUTTON (FAB) HỖ TRỢ -->
+        <div class="fab-container" id="fabSupport">
+            <div class="fab-menu" id="fabMenu" aria-hidden="true">
+                <a href="tel:19008888" class="fab-item fab-item-phone" title="Gọi hotline 1900 8888">
+                    <span class="fab-label">Hotline 1900 8888</span>
+                    <span class="fab-icon-box">
+                        <i class="bi bi-telephone-fill"></i>
+                    </span>
+                </a>
+                <!-- Liên kết Zalo giữ chỗ, nhóm đồ án có thể cập nhật URL chính thức tại đây -->
+                <a href="#" class="fab-item fab-item-zalo" title="Chat qua Zalo (Liên kết giữ chỗ - Nhóm thay)">
+                    <span class="fab-label">Chat Zalo</span>
+                    <span class="fab-icon-box">
+                        <i class="bi bi-chat-dots-fill"></i>
+                    </span>
+                </a>
+                <a href="mailto:support@recruithub.vn" class="fab-item fab-item-email" title="Gửi email hỗ trợ: support@recruithub.vn">
+                    <span class="fab-label">support@recruithub.vn</span>
+                    <span class="fab-icon-box">
+                        <i class="bi bi-envelope-fill"></i>
+                    </span>
+                </a>
+                <button type="button" class="fab-item fab-item-top" id="fabScrollTop" title="Về đầu trang" aria-label="Cuộn về đầu trang">
+                    <span class="fab-label">Về đầu trang</span>
+                    <span class="fab-icon-box">
+                        <i class="bi bi-arrow-up"></i>
+                    </span>
+                </button>
+            </div>
+            <button type="button" class="fab-toggle" id="fabToggle" aria-label="Mở tiện ích hỗ trợ" aria-expanded="false" aria-controls="fabMenu">
+                <i class="bi bi-headset fab-icon-open"></i>
+                <i class="bi bi-x-lg fab-icon-close"></i>
+            </button>
+        </div>
+    }
 
     <!-- Global Scripts -->
     @Scripts.Render("~/bundles/jquery")

@@ -53,6 +53,8 @@
         <AssociationConnector Association="recruitment_dbModel.FK_nreads_user" />
         <AssociationConnector Association="recruitment_dbModel.FK_notifications_creator" />
         <AssociationConnector Association="recruitment_dbModel.FK_notifications_user" />
+        <EntityTypeShape EntityType="recruitment_dbModel.job_images" Width="1.5" PointX="17.125" PointY="12.25" />
+        <AssociationConnector Association="recruitment_dbModel.FK_job_images_job" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>
