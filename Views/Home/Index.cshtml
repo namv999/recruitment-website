@@ -6,7 +6,7 @@
 }
 
 @section styles {
-    <link rel="stylesheet" href="~/Content/css/home/home.css" />
+    <link rel="stylesheet" href="~/Content/css/home/home.css?v=6" />
     <link rel="stylesheet" href="~/Content/css/job/job.css" />
     <link rel="stylesheet" href="~/Content/css/news/news.css" />
 }
@@ -187,10 +187,145 @@
         </div>
     </section>
 
+    <!-- 1b. HERO CAROUSEL — thêm ngay dưới hero, trước ngành nghề -->
+    <section class="home-carousel mb-4" aria-label="Giới thiệu RecruitHub">
+        <div id="heroCarousel" class="carousel slide home-carousel-inner" data-bs-ride="carousel" data-bs-interval="3000" data-bs-pause="hover">
+            <!-- Chỉ báo chấm (dots) -->
+            <div class="carousel-indicators">
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+            </div>
+
+            <div class="carousel-inner">
+                <!-- Slide 1: Làm việc nhóm → Tìm việc ngay -->
+                <div class="carousel-item active">
+                    <div class="home-carousel-slide" style="background-image: url('@Url.Content("~/Content/images/hero/lam-viec-nhom.svg")');">
+                        <div class="home-carousel-overlay" aria-hidden="true"></div>
+                        <div class="home-carousel-body">
+                            <div class="home-carousel-content">
+                                <span class="home-carousel-badge">Cơ hội nghề nghiệp</span>
+                                <h2 class="home-carousel-title">Hàng ngàn cơ hội việc làm chờ bạn khám phá</h2>
+                                <p class="home-carousel-desc">Kết nối với các doanh nghiệp hàng đầu, ứng tuyển thông minh và bứt phá sự nghiệp cùng RecruitHub.</p>
+                                <div class="home-carousel-actions">
+                                    <a href="@Url.Action("Index", "Job")" class="btn btn-primary home-carousel-btn-main">
+                                        <i class="bi bi-search me-2"></i>Tìm việc ngay
+                                    </a>
+                                    @if (!isLoggedIn)
+                                    {
+                                        <a href="@Url.Action("Register", "Account")" class="btn home-carousel-btn-secondary">
+                                            Đăng ký miễn phí
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 2: Phỏng vấn → Đăng ký ứng viên -->
+                <div class="carousel-item">
+                    <div class="home-carousel-slide" style="background-image: url('@Url.Content("~/Content/images/hero/phong-van.svg")');">
+                        <div class="home-carousel-overlay" aria-hidden="true"></div>
+                        <div class="home-carousel-body">
+                            <div class="home-carousel-content">
+                                <span class="home-carousel-badge">Dành cho ứng viên</span>
+                                <h2 class="home-carousel-title">Tạo hồ sơ, ứng tuyển và theo dõi tiến trình dễ dàng</h2>
+                                <p class="home-carousel-desc">Hồ sơ chuyên nghiệp, trạng thái phỏng vấn minh bạch — tất cả trong một nền tảng duy nhất.</p>
+                                <div class="home-carousel-actions">
+                                    @if (!isLoggedIn)
+                                    {
+                                        <a href="@Url.Action("Register", "Account")" class="btn btn-primary home-carousel-btn-main">
+                                            <i class="bi bi-person-plus me-2"></i>Đăng ký ứng viên
+                                        </a>
+                                        <a href="@Url.Action("Login", "Account")" class="btn home-carousel-btn-secondary">
+                                            Đã có tài khoản?
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Url.Action("Index", "Job")" class="btn btn-primary home-carousel-btn-main">
+                                            <i class="bi bi-search me-2"></i>Tìm việc phù hợp
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 3: Văn phòng công nghệ → Đăng tin (Employer) / Đăng ký (Guest) -->
+                <div class="carousel-item">
+                    <div class="home-carousel-slide" style="background-image: url('@Url.Content("~/Content/images/hero/van-phong-cong-nghe.svg")');">
+                        <div class="home-carousel-overlay" aria-hidden="true"></div>
+                        <div class="home-carousel-body">
+                            <div class="home-carousel-content">
+                                <span class="home-carousel-badge">Dành cho nhà tuyển dụng</span>
+                                <h2 class="home-carousel-title">Tiếp cận nhân tài công nghệ chất lượng cao</h2>
+                                <p class="home-carousel-desc">Đăng tin tuyển dụng, quản lý hồ sơ ứng viên và xây dựng thương hiệu nhà tuyển dụng uy tín.</p>
+                                <div class="home-carousel-actions">
+                                    @if (isLoggedIn && userRole == recruitment_website.Constants.UserRole.Employer)
+                                    {
+                                        <a href="@Url.Action("Create", "Job")" class="btn btn-primary home-carousel-btn-main">
+                                            <i class="bi bi-plus-circle me-2"></i>Đăng tin tuyển dụng
+                                        </a>
+                                    }
+                                    else if (!isLoggedIn)
+                                    {
+                                        <a href="@Url.Action("Register", "Account")" class="btn btn-primary home-carousel-btn-main">
+                                            <i class="bi bi-building me-2"></i>Đăng ký doanh nghiệp
+                                        </a>
+                                        <a href="@Url.Action("Index", "Company")" class="btn home-carousel-btn-secondary">
+                                            Xem công ty đang tuyển
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Url.Action("Index", "Company")" class="btn btn-primary home-carousel-btn-main">
+                                            <i class="bi bi-buildings me-2"></i>Xem công ty đang tuyển
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nút trước/sau -->
+            <button class="carousel-control-prev home-carousel-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev" aria-label="Slide trước">
+                <span class="home-carousel-ctrl-icon" aria-hidden="true">
+                    <i class="bi bi-chevron-left"></i>
+                </span>
+            </button>
+            <button class="carousel-control-next home-carousel-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next" aria-label="Slide tiếp theo">
+                <span class="home-carousel-ctrl-icon" aria-hidden="true">
+                    <i class="bi bi-chevron-right"></i>
+                </span>
+            </button>
+        </div>
+    </section>
+
     <!-- 2. NGÀNH NGHỀ NỔI BẬT (TOP CATEGORIES) -->
     @if (Model.TopCategories != null && Model.TopCategories.Count > 0)
     {
         var topCats = Model.TopCategories.Take(6).ToList();
+        // Ánh xạ tên ngành → file SVG icon
+        var categoryIconMap = new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
+        {
+            { "Phát triển phần mềm", "phat-trien-phan-mem" },
+            { "Công nghệ thông tin", "phat-trien-phan-mem" },
+            { "Lập trình viên", "lap-trinh-vien" },
+            { "Dữ liệu", "du-lieu" },
+            { "Data", "du-lieu" },
+            { "Hạ tầng và Cloud", "ha-tang-cloud" },
+            { "Cloud", "ha-tang-cloud" },
+            { "Hạ tầng", "ha-tang-cloud" },
+            { "Thiết kế sản phẩm", "thiet-ke-san-pham" },
+            { "Thiết kế", "thiet-ke-san-pham" },
+            { "An toàn thông tin", "an-toan-thong-tin" },
+            { "Bảo mật", "an-toan-thong-tin" },
+        };
         <section class="mb-5" aria-labelledby="home-top-categories-title">
             <div class="d-flex justify-content-between align-items-end mb-3">
                 <div>
@@ -205,11 +340,19 @@
                     <div class="col">
                         <a href="@Url.Action("Index", "Job", new { CategoryId = category.Id })" class="home-category-card">
                             <div class="home-category-icon">
-                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                                </svg>
+                                @{
+                                    string catIconFile = "phat-trien-phan-mem";
+                                    foreach (var kv in categoryIconMap)
+                                    {
+                                        if (category.Name != null && category.Name.IndexOf(kv.Key, StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            catIconFile = kv.Value;
+                                            break;
+                                        }
+                                    }
+                                    string catIconPath = Url.Content("~/Content/images/categories/" + catIconFile + ".svg");
+                                }
+                                <img src="@catIconPath" alt="" width="40" height="40" loading="lazy" class="home-category-svg-icon" aria-hidden="true" />
                             </div>
                             <div class="flex-grow-1 min-w-0">
                                 <div class="home-category-name text-truncate">@category.Name</div>
@@ -442,4 +585,109 @@
 @section scripts {
     <script src="~/Scripts/job/job-search-suggest.js?v=2"></script>
     <script src="~/Scripts/job/job-preview.js?v=2"></script>
+    <script>
+        (function () {
+            function initHeroCarousel() {
+                var el = document.getElementById('heroCarousel');
+                if (!el) return;
+
+                var carousel = null;
+                if (typeof bootstrap !== 'undefined' && bootstrap.Carousel) {
+                    carousel = bootstrap.Carousel.getOrCreateInstance(el, {
+                        interval: 3000,
+                        ride: 'carousel',
+                        pause: 'hover',
+                        wrap: true
+                    });
+                    try {
+                        carousel.cycle();
+                    } catch (_) {}
+                }
+
+                // Active timer to guarantee auto-scroll every 3 seconds
+                var slideInterval = 3000;
+                var autoTimer = null;
+                var isHovered = false;
+
+                function doNext() {
+                    if (carousel) {
+                        carousel.next();
+                    } else if (typeof bootstrap !== 'undefined' && bootstrap.Carousel) {
+                        bootstrap.Carousel.getOrCreateInstance(el).next();
+                    }
+                }
+
+                function doPrev() {
+                    if (carousel) {
+                        carousel.prev();
+                    } else if (typeof bootstrap !== 'undefined' && bootstrap.Carousel) {
+                        bootstrap.Carousel.getOrCreateInstance(el).prev();
+                    }
+                }
+
+                function restartAutoScroll() {
+                    if (autoTimer) {
+                        clearInterval(autoTimer);
+                        autoTimer = null;
+                    }
+                    autoTimer = setInterval(function () {
+                        if (!isHovered && document.visibilityState !== 'hidden') {
+                            doNext();
+                        }
+                    }, slideInterval);
+                }
+
+                // Pause on hover, resume on leave
+                el.addEventListener('mouseenter', function () {
+                    isHovered = true;
+                });
+
+                el.addEventListener('mouseleave', function () {
+                    isHovered = false;
+                    restartAutoScroll();
+                });
+
+                // Reset timer when slide changes
+                el.addEventListener('slide.bs.carousel', function () {
+                    restartAutoScroll();
+                });
+
+                // Prev / Next button clicks
+                var prevBtn = el.querySelector('.home-carousel-prev');
+                var nextBtn = el.querySelector('.home-carousel-next');
+
+                if (prevBtn) {
+                    prevBtn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        doPrev();
+                        restartAutoScroll();
+                    });
+                }
+
+                if (nextBtn) {
+                    nextBtn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        doNext();
+                        restartAutoScroll();
+                    });
+                }
+
+                // Indicators click
+                var indicators = el.querySelectorAll('.carousel-indicators [data-bs-target]');
+                indicators.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        restartAutoScroll();
+                    });
+                });
+
+                restartAutoScroll();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initHeroCarousel);
+            } else {
+                initHeroCarousel();
+            }
+        })();
+    </script>
 }

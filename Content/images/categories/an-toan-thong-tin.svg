@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <circle cx="24" cy="24" r="22" fill="#dbeafe"/>
+  <!-- Shield -->
+  <path d="M24 8 L38 14 L38 26 Q38 36 24 42 Q10 36 10 26 L10 14 Z" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Lock icon inside shield -->
+  <rect x="18" y="23" width="12" height="9" rx="2" fill="#2563eb" opacity="0.3" stroke="#2563eb" stroke-width="2"/>
+  <path d="M19 23 L19 20 Q19 16 24 16 Q29 16 29 20 L29 23" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="24" cy="27" r="2" fill="#2563eb"/>
+</svg>
