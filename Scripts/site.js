@@ -76,22 +76,59 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 6. Multi-level Navigation Keyboard Support (Esc to close)
+    // 6. Multi-level Navigation (.nav-*)
+    // Mobile (<992px): Bấm liên kết toggle thì preventDefault và bật/tắt class .is-open để xổ accordion
+    var navDropdownToggles = document.querySelectorAll('.nav-dropdown .nav-dropdown-toggle');
+    navDropdownToggles.forEach(function (toggle) {
+        toggle.addEventListener('click', function (e) {
+            var isMobile = window.matchMedia('(max-width: 991.98px)').matches || window.innerWidth < 992;
+            if (isMobile) {
+                e.preventDefault();
+                var parentNav = toggle.closest('.nav-dropdown');
+                if (parentNav) {
+                    var isAlreadyOpen = parentNav.classList.contains('is-open');
+                    // Đóng các dropdown khác trên mobile accordion
+                    document.querySelectorAll('.nav-dropdown.is-open').forEach(function (other) {
+                        if (other !== parentNav) {
+                            other.classList.remove('is-open');
+                            var otherToggle = other.querySelector('.nav-dropdown-toggle');
+                            if (otherToggle) otherToggle.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                    if (isAlreadyOpen) {
+                        parentNav.classList.remove('is-open');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    } else {
+                        parentNav.classList.add('is-open');
+                        toggle.setAttribute('aria-expanded', 'true');
+                    }
+                }
+            }
+        });
+    });
+
+    // Close open nav dropdowns when clicking outside
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.nav-dropdown')) {
+            document.querySelectorAll('.nav-dropdown.is-open').forEach(function (item) {
+                item.classList.remove('is-open');
+                var toggle = item.querySelector('.nav-dropdown-toggle');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+            });
+        }
+    });
+
+    // Desktop & Keyboard: Esc to close
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
             var activeNav = document.activeElement && document.activeElement.closest('.nav-dropdown');
             if (activeNav) {
+                activeNav.classList.remove('is-open');
                 var toggle = activeNav.querySelector('.nav-dropdown-toggle');
                 if (toggle) {
+                    toggle.setAttribute('aria-expanded', 'false');
                     toggle.focus();
-                    if (typeof bootstrap !== 'undefined' && bootstrap.Dropdown) {
-                        var bsDropdown = bootstrap.Dropdown.getInstance(toggle);
-                        if (bsDropdown) bsDropdown.hide();
-                    }
                 }
-                activeNav.classList.remove('show');
-                var menu = activeNav.querySelector('.nav-dropdown-menu');
-                if (menu) menu.classList.remove('show');
             }
         }
     });

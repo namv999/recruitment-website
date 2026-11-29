@@ -205,14 +205,21 @@
     <Compile Include="DAL\job_categories.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="DAL\job_images.cs">
+      <DependentUpon>RecruitmentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="DAL\job_skills.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="DAL\news_articles.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="DAL\notification_reads.cs" />
-    <Compile Include="DAL\notifications.cs" />
+    <Compile Include="DAL\notification_reads.cs">
+      <DependentUpon>RecruitmentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="DAL\notifications.cs">
+      <DependentUpon>RecruitmentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="DAL\RecruitmentModel.Context.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -367,6 +374,7 @@
     </Content>
     <Content Include="ConnectionStrings.config" />
     <Content Include="docs\sql\db_recruitment_2.md" />
+    <Content Include="docs\PROJECT-STRUCTURE.md" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\candidate\cv-upload.js" />
     <Content Include="Scripts\candidate\saved-job.js" />
