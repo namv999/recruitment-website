@@ -94,22 +94,34 @@ namespace recruitment_website.Services
                 .Take(6)
                 .ToList();
 
-            var featuredCompanies = _db.companies
+            var featuredCompaniesRaw = _db.companies
                 .AsNoTracking()
                 .Where(company => company.is_verified
                     && company.jobs.Any(job => job.status == JobStatus.Published && !job.closed_by_admin
                         && (job.reject_reason == null || job.reject_reason == string.Empty)))
-                .Select(company => new FeaturedCompanyItemViewModel
+                .Select(company => new
                 {
                     Id = company.id,
                     Name = company.name,
                     LogoUrl = company.logo_url,
+                    Description = company.description,
                     JobCount = company.jobs.Count(job => job.status == JobStatus.Published && !job.closed_by_admin
                         && (job.reject_reason == null || job.reject_reason == string.Empty))
                 })
                 .OrderByDescending(company => company.JobCount)
                 .ThenBy(company => company.Name)
                 .Take(6)
+                .ToList();
+
+            var featuredCompanies = featuredCompaniesRaw
+                .Select(company => new FeaturedCompanyItemViewModel
+                {
+                    Id = company.Id,
+                    Name = company.Name,
+                    LogoUrl = company.LogoUrl,
+                    JobCount = company.JobCount,
+                    Description = CleanDescription(company.Description, 120)
+                })
                 .ToList();
 
             var latestNews = _db.news_articles.AsNoTracking()
@@ -139,6 +151,28 @@ namespace recruitment_website.Services
                 FeaturedCompanies = featuredCompanies,
                 LatestNews = latestNews
             };
+        }
+
+        private static string CleanDescription(string text, int maxLength = 120)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+
+            var cleaned = text.Replace("\r\n", " ").Replace("\r", " ").Replace("\n", " ").Trim();
+            while (cleaned.Contains("  "))
+            {
+                cleaned = cleaned.Replace("  ", " ");
+            }
+
+            if (string.IsNullOrWhiteSpace(cleaned))
+                return null;
+
+            if (cleaned.Length > maxLength)
+            {
+                cleaned = cleaned.Substring(0, maxLength).TrimEnd();
+            }
+
+            return cleaned;
         }
 
         private class HomeJobSkillRow
