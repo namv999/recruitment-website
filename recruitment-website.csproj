@@ -346,6 +346,21 @@
     <Content Include="Content\css\job\job.css" />
     <Content Include="Content\css\Shared\skill-selector.css" />
     <Content Include="Content\css\site.css" />
+    <!-- Hero images (Prompt U2) -->
+    <Content Include="Content\images\hero\lam-viec-nhom.svg" />
+    <Content Include="Content\images\hero\phong-van.svg" />
+    <Content Include="Content\images\hero\van-phong-cong-nghe.svg" />
+    <!-- Category icons (Prompt U2) -->
+    <Content Include="Content\images\categories\phat-trien-phan-mem.svg" />
+    <Content Include="Content\images\categories\du-lieu.svg" />
+    <Content Include="Content\images\categories\ha-tang-cloud.svg" />
+    <Content Include="Content\images\categories\thiet-ke-san-pham.svg" />
+    <Content Include="Content\images\categories\an-toan-thong-tin.svg" />
+    <Content Include="Content\images\categories\lap-trinh-vien.svg" />
+    <!-- Placeholder images (Prompt U2) -->
+    <Content Include="Content\images\placeholders\company-logo-placeholder.svg" />
+    <Content Include="Content\images\placeholders\job-cover-placeholder.svg" />
+    <Content Include="Content\images\placeholders\news-cover-placeholder.svg" />
     <Content Include="DAL\RecruitmentModel.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <DependentUpon>RecruitmentModel.edmx</DependentUpon>

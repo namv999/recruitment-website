@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <circle cx="24" cy="24" r="22" fill="#dbeafe"/>
+  <!-- Code brackets -->
+  <polyline points="18,14 10,24 18,34" stroke="#2563eb" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="30,14 38,24 30,34" stroke="#2563eb" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="21" y1="30" x2="27" y2="18" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+</svg>

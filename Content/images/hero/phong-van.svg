@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" width="1600" height="640">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="640" fill="url(#bg2)"/>
+  <!-- Blobs -->
+  <circle cx="200" cy="200" r="220" fill="#2563eb" opacity="0.06"/>
+  <circle cx="1450" cy="450" r="180" fill="#0ea5e9" opacity="0.07"/>
+  <!-- Dot grid -->
+  <g opacity="0.07">
+    <circle cx="1400" cy="80" r="3" fill="#2563eb"/>
+    <circle cx="1480" cy="80" r="3" fill="#2563eb"/>
+    <circle cx="1560" cy="80" r="3" fill="#2563eb"/>
+    <circle cx="1400" cy="160" r="3" fill="#2563eb"/>
+    <circle cx="1480" cy="160" r="3" fill="#2563eb"/>
+    <circle cx="1560" cy="160" r="3" fill="#2563eb"/>
+    <circle cx="1400" cy="240" r="3" fill="#2563eb"/>
+    <circle cx="1480" cy="240" r="3" fill="#2563eb"/>
+    <circle cx="1560" cy="240" r="3" fill="#2563eb"/>
+  </g>
+
+  <!-- Office desk - interview table -->
+  <rect x="460" y="390" width="680" height="20" rx="8" fill="#bfdbfe"/>
+  <rect x="500" y="410" width="16" height="100" rx="4" fill="#93c5fd"/>
+  <rect x="1104" y="410" width="16" height="100" rx="4" fill="#93c5fd"/>
+
+  <!-- Interviewer (left) -->
+  <ellipse cx="560" cy="380" rx="42" ry="52" fill="#2563eb"/>
+  <circle cx="560" cy="300" r="44" fill="#fbbf24"/>
+  <ellipse cx="560" cy="276" rx="44" ry="24" fill="#1f2937"/>
+  <circle cx="545" cy="298" r="5" fill="#1e40af"/>
+  <circle cx="575" cy="298" r="5" fill="#1e40af"/>
+  <path d="M548 316 Q560 326 572 316" stroke="#1e40af" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- Interviewer notepad -->
+  <rect x="596" y="370" width="80" height="100" rx="6" fill="white" stroke="#bfdbfe" stroke-width="2"/>
+  <rect x="606" y="382" width="60" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="606" y="396" width="50" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="606" y="410" width="55" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="606" y="424" width="45" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="606" y="438" width="58" height="6" rx="2" fill="#bfdbfe"/>
+  <!-- Pen in hand -->
+  <line x1="640" y1="368" x2="646" y2="385" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Interviewer 2 (left+1) -->
+  <ellipse cx="720" cy="385" rx="38" ry="48" fill="#1d4ed8"/>
+  <circle cx="720" cy="310" r="40" fill="#f97316"/>
+  <ellipse cx="720" cy="288" rx="40" ry="22" fill="#7c2d12"/>
+  <circle cx="706" cy="308" r="4.5" fill="#1e40af"/>
+  <circle cx="734" cy="308" r="4.5" fill="#1e40af"/>
+  <path d="M708 324 Q720 334 732 324" stroke="#1e40af" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- Laptop -->
+  <rect x="748" y="330" width="160" height="100" rx="6" fill="#1e40af"/>
+  <rect x="754" y="336" width="148" height="88" rx="4" fill="#2563eb"/>
+  <rect x="762" y="346" width="80" height="6" rx="2" fill="#bfdbfe" opacity="0.6"/>
+  <rect x="762" y="360" width="60" height="6" rx="2" fill="#93c5fd" opacity="0.5"/>
+  <rect x="762" y="374" width="70" height="6" rx="2" fill="#bfdbfe" opacity="0.6"/>
+  <!-- Progress/score chart on laptop -->
+  <circle cx="862" cy="372" r="26" fill="none" stroke="#bfdbfe" stroke-width="4" opacity="0.4"/>
+  <circle cx="862" cy="372" r="26" fill="none" stroke="#60a5fa" stroke-width="4"
+    stroke-dasharray="109 55" stroke-dashoffset="0" opacity="0.9"/>
+  <text x="855" y="377" font-family="Inter,sans-serif" font-size="11" fill="white" font-weight="700">75%</text>
+
+  <!-- Candidate (right) -->
+  <ellipse cx="1060" cy="378" rx="44" ry="54" fill="#16a34a"/>
+  <circle cx="1060" cy="294" r="46" fill="#fde68a"/>
+  <ellipse cx="1060" cy="272" rx="46" ry="22" fill="#1f2937"/>
+  <circle cx="1044" cy="292" r="5" fill="#1e40af"/>
+  <circle cx="1076" cy="292" r="5" fill="#1e40af"/>
+  <path d="M1046 310 Q1060 322 1074 310" stroke="#1e40af" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- Candidate CV/resume -->
+  <rect x="994" y="362" width="88" height="118" rx="8" fill="white" stroke="#bfdbfe" stroke-width="2"/>
+  <rect x="1004" y="378" width="68" height="8" rx="3" fill="#2563eb" opacity="0.7"/>
+  <rect x="1004" y="394" width="52" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="1004" y="408" width="60" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="1004" y="420" width="48" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="1004" y="434" width="55" height="6" rx="2" fill="#bfdbfe"/>
+  <rect x="1004" y="448" width="50" height="6" rx="2" fill="#bfdbfe"/>
+  <circle cx="1010" cy="380" r="10" fill="#bfdbfe"/>
+
+  <!-- Office plants (decorative) -->
+  <!-- Left plant -->
+  <rect x="280" y="440" width="30" height="60" rx="4" fill="#854d0e" opacity="0.6"/>
+  <ellipse cx="295" cy="420" rx="50" ry="80" fill="#16a34a" opacity="0.5"/>
+  <ellipse cx="265" cy="440" rx="35" ry="55" fill="#15803d" opacity="0.4"/>
+  <ellipse cx="325" cy="435" rx="38" ry="60" fill="#166534" opacity="0.4"/>
+
+  <!-- Right plant -->
+  <rect x="1290" y="440" width="30" height="60" rx="4" fill="#854d0e" opacity="0.6"/>
+  <ellipse cx="1305" cy="420" rx="50" ry="80" fill="#16a34a" opacity="0.5"/>
+  <ellipse cx="1275" cy="440" rx="35" ry="55" fill="#15803d" opacity="0.4"/>
+  <ellipse cx="1335" cy="435" rx="38" ry="60" fill="#166534" opacity="0.4"/>
+
+  <!-- Floating badge: "Phỏng vấn chuyên nghiệp" -->
+  <rect x="80" y="120" width="220" height="58" rx="14" fill="white" stroke="#bfdbfe" stroke-width="1.5"/>
+  <circle cx="114" cy="149" r="18" fill="#dbeafe"/>
+  <svg xmlns="http://www.w3.org/2000/svg" x="104" y="139" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+    <circle cx="12" cy="7" r="4"/>
+  </svg>
+  <text x="140" y="145" font-family="Inter,sans-serif" font-size="12" fill="#1e40af" font-weight="600">Phỏng vấn</text>
+  <text x="140" y="162" font-family="Inter,sans-serif" font-size="11" fill="#6b7280">chuyên nghiệp</text>
+
+  <!-- Badge: success rate -->
+  <rect x="1310" y="100" width="200" height="58" rx="14" fill="white" stroke="#bfdbfe" stroke-width="1.5"/>
+  <circle cx="1340" cy="129" r="18" fill="#dcfce7"/>
+  <text x="1364" y="124" font-family="Inter,sans-serif" font-size="12" fill="#16a34a" font-weight="700">Tỷ lệ đậu</text>
+  <text x="1364" y="142" font-family="Inter,sans-serif" font-size="20" fill="#2563eb" font-weight="800">87%</text>
+</svg>
