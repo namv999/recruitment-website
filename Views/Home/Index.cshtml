@@ -37,12 +37,12 @@
                         @using (Html.BeginForm("Index", "Job", FormMethod.Get, new { @class = "row g-2 align-items-center m-0", role = "search" }))
                         {
                             <div class="col-md-5">
-                                <div class="home-search-input-group">
+                                <div class="home-search-input-group job-suggest-control" data-job-suggest data-suggest-url="@Url.Action("Suggest", "Job")">
                                     <svg class="home-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <circle cx="11" cy="11" r="8"></circle>
                                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                                     </svg>
-                                    <input type="text" name="Keyword" class="home-search-input" placeholder="Vị trí, chức danh hoặc từ khóa..." />
+                                    <input type="text" name="Keyword" class="home-search-input" placeholder="Vị trí, chức danh hoặc từ khóa..." autocomplete="off" aria-autocomplete="list" />
                                 </div>
                             </div>
                             <div class="col-md-4 d-flex align-items-center">
@@ -380,3 +380,8 @@
         </div>
     </section>
 </div>
+
+@section scripts {
+    <script src="~/Scripts/job/job-search-suggest.js?v=1"></script>
+    <script src="~/Scripts/job/job-preview.js?v=1"></script>
+}

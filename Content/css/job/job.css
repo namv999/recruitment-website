@@ -438,3 +438,33 @@
         font-size: 1.2rem;
     }
 }
+/* Cover image and lightweight discovery popovers */
+.job-cover {
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #e8eef8, #dbeafe);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.job-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.job-cover-small { width: 64px; height: 64px; flex: 0 0 64px; }
+.job-cover-card { width: 100%; aspect-ratio: 16 / 6; }
+.job-cover-large { width: 100%; aspect-ratio: 16 / 5; margin: 0 0 1rem; }
+.job-cover-fallback { width: 100%; height: 100%; align-items: center; justify-content: center; }
+.job-cover-fallback:not([hidden]) { display: flex; }
+.job-cover-form-preview { width: min(100%, 420px); max-height: 180px; overflow: hidden; border-radius: 0.75rem; background: #eef2f7; }
+.job-cover-form-preview img { display: block; max-width: 100%; max-height: 180px; object-fit: contain; }
+.job-suggest-control { position: relative; }
+.job-suggest-list { position: absolute; z-index: 1080; inset-inline: 0; top: 100%; max-height: 360px; overflow-y: auto; margin-top: 0.25rem; border: 1px solid #d8dee9; border-radius: 0.65rem; background: #fff; box-shadow: 0 0.75rem 1.75rem rgba(15, 23, 42, 0.16); }
+.job-suggest-item { display: block; width: 100%; padding: 0.65rem 0.8rem; border: 0; background: #fff; text-align: left; color: inherit; }
+.job-suggest-item:hover, .job-suggest-item.is-active { background: #f1f5f9; }
+.job-suggest-title, .job-suggest-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-suggest-title { font-weight: 650; }
+.job-suggest-meta { color: #64748b; font-size: 0.82rem; }
+.job-preview-popover { position: fixed; z-index: 1090; width: min(360px, calc(100vw - 24px)); padding: 0.9rem; border: 1px solid #d8dee9; border-radius: 0.8rem; background: #fff; box-shadow: 0 1rem 2.5rem rgba(15, 23, 42, 0.2); color: #1e293b; pointer-events: none; }
+.job-preview-image { display: block; width: 100%; height: 92px; margin-bottom: 0.65rem; border-radius: 0.5rem; object-fit: cover; background: linear-gradient(135deg, #e8eef8, #dbeafe); }
+.job-preview-title { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 700; }
+.job-preview-meta, .job-preview-summary, .job-preview-skills { margin: 0.25rem 0; font-size: 0.84rem; }
+.job-preview-summary { color: #475569; white-space: pre-line; }
+.job-preview-skills { color: #475569; }

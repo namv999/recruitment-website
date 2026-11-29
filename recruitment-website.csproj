@@ -288,6 +288,7 @@
     <Compile Include="Models\SavedJob\SavedJobItemViewModel.cs" />
     <Compile Include="Models\Job\JobCardViewModel.cs" />
     <Compile Include="Models\Job\JobCreateViewModel.cs" />
+    <Compile Include="Models\Job\JobDiscoveryViewModels.cs" />
     <Compile Include="Models\Job\JobDetailViewModel.cs" />
     <Compile Include="Models\Job\JobDisplayHelper.cs" />
     <Compile Include="Models\Job\JobEditViewModel.cs" />
@@ -371,6 +372,8 @@
     <Content Include="Scripts\candidate\saved-job.js" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\job\job.js" />
+    <Content Include="Scripts\job\job-search-suggest.js" />
+    <Content Include="Scripts\job\job-preview.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
     <Content Include="Scripts\jquery-3.7.0.slim.js" />
@@ -433,6 +436,7 @@
     <Content Include="Views\Company\Index.cshtml" />
     <Content Include="Views\Company\Profile.cshtml" />
     <Content Include="Views\Shared\_JobCard.cshtml" />
+    <Content Include="Views\Shared\_JobCover.cshtml" />
     <Content Include="Views\Shared\_CompanyLogo.cshtml" />
     <Content Include="Views\Shared\_Pagination.cshtml" />
     <Content Include="Views\Shared\_SkillSelector.cshtml" />

@@ -85,6 +85,8 @@ Script SQL hiện có chỉ tạo tài khoản demo, không seed tin tuyển d�
 
 ### `GET /api/JobsApi/1`
 
+`JobDetailDto` hiện không có `coverImageUrl`; trường này được bỏ qua vì API trả về URL tuyệt đối cần ngữ cảnh request, còn API hiện tại chỉ cung cấp dữ liệu lưu trong DB.
+
 ```json
 {
   "id": 1,

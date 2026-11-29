@@ -29,6 +29,7 @@ namespace recruitment_website.Models.Job
         public string Description { get; set; }
         public string Requirements { get; set; }
         public string Benefits { get; set; }
+        public string CoverImageUrl { get; set; }
 
         public string EmploymentType { get; set; }
         public string Level { get; set; }

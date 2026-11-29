@@ -35,6 +35,14 @@
         </div>
     }
 
+    @Html.Partial("_JobCover", new recruitment_website.Models.Job.JobCoverViewModel
+    {
+        CoverImageUrl = Model.CoverImageUrl,
+        CompanyLogoUrl = Model.CompanyLogoUrl,
+        CompanyName = Model.CompanyName,
+        Size = "large"
+    })
+
     <!-- HEADER TIN TUYỂN DỤNG + THANH HÀNH ĐỘNG -->
     <div class="job-detail-header mb-4">
         <div class="row align-items-center g-4">

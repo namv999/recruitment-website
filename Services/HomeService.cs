@@ -36,6 +36,7 @@ namespace recruitment_website.Services
                     Title = job.title,
                     CompanyName = job.companies.name,
                     CompanyLogoUrl = job.companies.logo_url,
+                    CoverImageUrl = job.cover_image_url,
                     City = job.city,
                     EmploymentType = job.employment_type,
                     Level = job.level,

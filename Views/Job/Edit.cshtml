@@ -38,7 +38,7 @@
         </div>
     }
 
-    @using (Html.BeginForm("Edit", "Job", FormMethod.Post))
+    @using (Html.BeginForm("Edit", "Job", FormMethod.Post, new { enctype = "multipart/form-data" }))
     {
         @Html.AntiForgeryToken()
         @Html.HiddenFor(m => m.Id)
