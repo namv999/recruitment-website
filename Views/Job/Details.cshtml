@@ -43,6 +43,24 @@
         Size = "large"
     })
 
+    @if (Model.Gallery != null && Model.Gallery.Count > 0)
+    {
+        <div class="row g-2 mb-4" aria-label="Ảnh thêm của tin tuyển dụng">
+            @foreach (var image in Model.Gallery)
+            {
+                <div class="col-6 col-md-3">
+                    <figure class="mb-0">
+                        <img src="@Url.Content(image.Url)" alt="@(string.IsNullOrWhiteSpace(image.Caption) ? Model.Title : image.Caption)" class="img-fluid rounded" onerror="this.closest('figure').hidden=true" />
+                        @if (!string.IsNullOrWhiteSpace(image.Caption))
+                        {
+                            <figcaption class="small text-muted mt-1">@image.Caption</figcaption>
+                        }
+                    </figure>
+                </div>
+            }
+        </div>
+    }
+
     <!-- HEADER TIN TUYỂN DỤNG + THANH HÀNH ĐỘNG -->
     <div class="job-detail-header mb-4">
         <div class="row align-items-center g-4">
@@ -495,5 +513,5 @@
 </div>
 
 @section scripts {
-    <script src="~/Scripts/job/job.js"></script>
+    <script src="~/Scripts/job/job.js?v=4"></script>
 }

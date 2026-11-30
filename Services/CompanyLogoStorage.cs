@@ -10,6 +10,7 @@ namespace recruitment_website.Services
         private const int MaxSizeBytes = 2 * 1024 * 1024;
         private const string VirtualFolder = "~/Content/uploads/logos";
         private const string JobCoverVirtualFolder = "~/Content/uploads/jobs";
+        private const string JobGalleryVirtualFolder = "~/Content/uploads/jobs/gallery";
 
         public static string Validate(HttpPostedFileBase file)
         {
@@ -57,6 +58,34 @@ namespace recruitment_website.Services
             string name = Guid.NewGuid().ToString("N") + ext;
             file.SaveAs(Path.Combine(folder, name));
             return JobCoverVirtualFolder + "/" + name;
+        }
+
+        public static string ValidateJobGalleryImage(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength == 0) return null;
+            string ext = Path.GetExtension(file.FileName ?? "").ToLowerInvariant();
+            if (Array.IndexOf(AllowedExtensions, ext) < 0)
+                return "Ảnh thư viện chỉ chấp nhận .jpg, .jpeg, .png, .webp.";
+            if (file.ContentLength > MaxSizeBytes)
+                return "Mỗi ảnh thư viện tối đa 2 MiB.";
+            if (!HasValidSignature(file, ext))
+                return "Nội dung file không phải ảnh hợp lệ.";
+            return null;
+        }
+
+        public static string SaveJobGalleryImage(HttpPostedFileBase file, HttpServerUtilityBase server)
+        {
+            string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            string folder = server.MapPath(JobGalleryVirtualFolder);
+            Directory.CreateDirectory(folder);
+            string name = Guid.NewGuid().ToString("N") + ext;
+            file.SaveAs(Path.Combine(folder, name));
+            return JobGalleryVirtualFolder + "/" + name;
+        }
+
+        public static void DeleteOwnedJobGalleryImage(string imageUrl, HttpServerUtilityBase server)
+        {
+            DeleteOwnedFile(imageUrl, JobGalleryVirtualFolder, server);
         }
 
         public static void DeleteOwnedJobCover(string coverUrl, HttpServerUtilityBase server)

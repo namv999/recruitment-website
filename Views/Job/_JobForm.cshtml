@@ -26,6 +26,38 @@
         }
     </div>
 
+    <div class="mb-3" data-job-gallery data-existing-count="@(Model.ExistingGalleryImages == null ? 0 : Model.ExistingGalleryImages.Count)">
+        <label class="form-label fw-semibold text-secondary" for="GalleryImages">Ảnh thư viện (tối đa 8 ảnh)</label>
+        <input type="file" id="GalleryImages" name="GalleryImages" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple />
+        <div class="form-text">JPG, JPEG, PNG hoặc WebP; tối đa 2 MiB mỗi ảnh.</div>
+        <div class="small text-muted mt-1" data-job-gallery-count aria-live="polite">@(Model.ExistingGalleryImages == null ? 0 : Model.ExistingGalleryImages.Count)/8 ảnh</div>
+        @Html.ValidationMessage("GalleryImages", "", new { @class = "text-danger small mt-1 d-block" })
+
+        @if (Model.ExistingGalleryImages != null && Model.ExistingGalleryImages.Count > 0)
+        {
+            <div class="row g-2 mt-1">
+                @for (int i = 0; i < Model.ExistingGalleryImages.Count; i++)
+                {
+                    var image = Model.ExistingGalleryImages[i];
+                    <div class="col-6 col-md-3">
+                        <div class="border rounded p-2 h-100">
+                            <img src="@Url.Content(image.Url)" alt="Ảnh thư viện tin tuyển dụng" class="img-fluid rounded mb-2" onerror="this.hidden=true" />
+                            <input type="hidden" name="ExistingGalleryImages[@i].Id" value="@image.Id" />
+                            <label class="form-label small mb-1" for="GalleryCaption_@i">Chú thích</label>
+                            <input type="text" id="GalleryCaption_@i" name="ExistingGalleryImages[@i].Caption" value="@image.Caption" maxlength="200" class="form-control form-control-sm mb-2" />
+                            <label class="form-label small mb-1" for="GallerySort_@i">Thứ tự</label>
+                            <input type="number" id="GallerySort_@i" name="ExistingGalleryImages[@i].SortOrder" value="@image.SortOrder" min="0" max="32767" class="form-control form-control-sm mb-2" />
+                            <label class="form-check-label small">
+                                <input type="checkbox" name="RemoveGalleryImageIds" value="@image.Id" class="form-check-input" data-job-gallery-remove />
+                                Xóa ảnh
+                            </label>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
     <div class="mb-3">
         @Html.LabelFor(m => m.Title, new { @class = "form-label fw-semibold text-secondary" })
         @Html.TextBoxFor(m => m.Title, new { @class = "form-control", maxlength = 255, placeholder = "VD: Lập trình viên ASP.NET MVC" })

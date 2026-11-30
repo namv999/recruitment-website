@@ -30,6 +30,9 @@ namespace recruitment_website.Services
         /// <summary>Kiểm tra tiêu chí kỹ năng và bảo đảm khớp với các checkbox kỹ năng đã chọn.</summary>
         bool ValidateSkillCriteria(JobFormViewModel model, out string error);
 
+        /// <summary>Kiểm tra file gallery và giới hạn 8 ảnh sau khi xóa các ảnh thuộc tin.</summary>
+        string ValidateGalleryChange(JobFormViewModel model, long? jobId);
+
         /// <summary>Nạp dữ liệu dropdown ngành nghề + danh sách kỹ năng cho form Đăng/Sửa tin.</summary>
         void LoadFormOptions(JobFormViewModel model);
 

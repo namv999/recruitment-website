@@ -27,6 +27,9 @@ namespace recruitment_website.Models.Job
             MinExperienceYears = 0;
             SelectedSkillIds = new List<int>();
             SkillCriteria = new List<JobSkillCriteriaViewModel>();
+            GalleryImages = Enumerable.Empty<HttpPostedFileBase>();
+            RemoveGalleryImageIds = new List<long>();
+            ExistingGalleryImages = new List<JobGalleryFormImageViewModel>();
             CategoryOptions = new List<SelectListItem>();
             SkillSelector = new SkillSelectorViewModel();
         }
@@ -89,6 +92,13 @@ namespace recruitment_website.Models.Job
         public bool RemoveCoverImage { get; set; }
 
         public string CoverImageUrl { get; set; }
+
+        [Display(Name = "Ảnh thư viện tin tuyển dụng")]
+        public IEnumerable<HttpPostedFileBase> GalleryImages { get; set; }
+
+        public List<long> RemoveGalleryImageIds { get; set; }
+
+        public List<JobGalleryFormImageViewModel> ExistingGalleryImages { get; set; }
 
         // ---- Yêu cầu tuyển ----
         [Range(0, 50, ErrorMessage = "Số năm kinh nghiệm phải từ 0 đến 50.")]
@@ -176,5 +186,18 @@ namespace recruitment_website.Models.Job
                     yield return new ValidationResult("Số năm kinh nghiệm phải không âm và theo bước 0,5.", new[] { "SkillCriteria[" + i + "].MinYears" });
             }
         }
+    }
+
+    public class JobGalleryFormImageViewModel
+    {
+        public long Id { get; set; }
+
+        [StringLength(200, ErrorMessage = "Chú thích ảnh tối đa 200 ký tự.")]
+        public string Caption { get; set; }
+
+        [Range(0, short.MaxValue, ErrorMessage = "Thứ tự ảnh không hợp lệ.")]
+        public int SortOrder { get; set; }
+
+        public string Url { get; set; }
     }
 }

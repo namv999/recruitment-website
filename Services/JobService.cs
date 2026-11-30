@@ -296,6 +296,13 @@ namespace recruitment_website.Services
                 .Select(s => new JobSkillItemViewModel { Name = s.Name, Importance = s.importance })
                 .ToList();
 
+            var gallery = _db.job_images.AsNoTracking()
+                .Where(image => image.job_id == id)
+                .OrderBy(image => image.sort_order)
+                .ThenBy(image => image.id)
+                .Select(image => new JobImageViewModel { Url = image.image_url, Caption = image.caption })
+                .ToList();
+
             var company = job.companies;
             var companyContact = _db.company_members.AsNoTracking()
                 .Where(m => m.company_id == job.company_id
@@ -365,6 +372,7 @@ namespace recruitment_website.Services
                 ExpiresAt = job.expires_at,
                 ViewCount = viewCount,
                 Skills = skills,
+                Gallery = gallery,
                 CompanyId = company.id,
                 CompanyName = company.name,
                 CompanyLogoUrl = company.logo_url,
@@ -393,6 +401,41 @@ namespace recruitment_website.Services
                 .Where(m => m.user_id == userId && m.member_role != CompanyMemberRole.Viewer)
                 .Select(m => (long?)m.company_id)
                 .FirstOrDefault();
+        }
+
+        public string ValidateGalleryChange(JobFormViewModel model, long? jobId)
+        {
+            var uploads = GetGalleryUploads(model);
+            var removeIds = (model.RemoveGalleryImageIds ?? new List<long>()).Where(id => id > 0).Distinct().ToList();
+            int existingCount = 0;
+            if (jobId.HasValue)
+            {
+                var currentImages = _db.job_images.AsNoTracking()
+                    .Where(image => image.job_id == jobId.Value)
+                    .Select(image => image.id)
+                    .ToList();
+                existingCount = currentImages.Count - currentImages.Count(id => removeIds.Contains(id));
+            }
+
+            if (existingCount + uploads.Count > 8)
+                return "Mỗi tin tuyển dụng tối đa 8 ảnh trong thư viện.";
+
+            for (int i = 0; i < uploads.Count; i++)
+            {
+                string error = CompanyLogoStorage.ValidateJobGalleryImage(uploads[i]);
+                if (error != null) return error;
+            }
+
+            foreach (var image in model.ExistingGalleryImages ?? new List<JobGalleryFormImageViewModel>())
+            {
+                if (image == null) continue;
+                if (image.Caption != null && image.Caption.Length > 200)
+                    return "Chú thích ảnh tối đa 200 ký tự.";
+                if (image.SortOrder < 0 || image.SortOrder > short.MaxValue)
+                    return "Thứ tự ảnh không hợp lệ.";
+            }
+
+            return null;
         }
 
         /// <summary>
@@ -588,6 +631,9 @@ namespace recruitment_website.Services
 
         public long Create(JobCreateViewModel model, long userId, HttpServerUtilityBase server)
         {
+            string galleryError = ValidateGalleryChange(model, null);
+            if (galleryError != null) throw new InvalidDataException(galleryError);
+
             long? companyId = GetCompanyId(userId);
             if (!companyId.HasValue)
                 throw new InvalidOperationException("Tài khoản chưa thuộc công ty nào.");
@@ -617,6 +663,30 @@ namespace recruitment_website.Services
                 job.cover_image_url = newCoverUrl;
             }
 
+            var newGalleryUrls = new List<string>();
+            try
+            {
+                foreach (var file in GetGalleryUploads(model))
+                {
+                    string validationError = CompanyLogoStorage.ValidateJobGalleryImage(file);
+                    if (validationError != null) throw new InvalidDataException(validationError);
+                    string imageUrl = CompanyLogoStorage.SaveJobGalleryImage(file, server);
+                    newGalleryUrls.Add(imageUrl);
+                    job.job_images.Add(new job_images
+                    {
+                        image_url = imageUrl,
+                        sort_order = (short)(job.job_images.Count + 1),
+                        created_at = now
+                    });
+                }
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
+                throw;
+            }
+
             foreach (var criteria in model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
             {
                 job.job_skills.Add(new job_skills
@@ -637,6 +707,7 @@ namespace recruitment_website.Services
             catch
             {
                 DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
                 throw;
             }
 
@@ -647,6 +718,7 @@ namespace recruitment_website.Services
         {
             var job = ManageableJobs(userId)
                 .Include(j => j.job_skills.Select(js => js.skills))
+                .Include(j => j.job_images)
                 .AsNoTracking()
                 .FirstOrDefault(j => j.id == id);
 
@@ -665,6 +737,13 @@ namespace recruitment_website.Services
                 Requirements = job.requirements,
                 Benefits = job.benefits,
                 CoverImageUrl = job.cover_image_url,
+                 ExistingGalleryImages = job.job_images.OrderBy(image => image.sort_order).ThenBy(image => image.id).Select(image => new JobGalleryFormImageViewModel
+                 {
+                     Id = image.id,
+                     Url = image.image_url,
+                     Caption = image.caption,
+                     SortOrder = image.sort_order
+                 }).ToList(),
                 EmploymentType = job.employment_type,
                 Level = job.level,
                 WorkMode = job.work_mode,
@@ -697,14 +776,23 @@ namespace recruitment_website.Services
         {
             var job = ManageableJobs(userId)
                 .Include(j => j.job_skills)
+                .Include(j => j.job_images)
                 .FirstOrDefault(j => j.id == model.Id);
 
             if (job == null || job.closed_by_admin) return null;
             if (!JobStatus.IsEditable(job.status)) return null;
 
+            string galleryError = ValidateGalleryChange(model, job.id);
+            if (galleryError != null) throw new InvalidDataException(galleryError);
+
             bool hasNewCover = model.CoverImage != null && model.CoverImage.ContentLength > 0;
+            var galleryUploads = GetGalleryUploads(model);
+            var removeIds = (model.RemoveGalleryImageIds ?? new List<long>()).Where(id => id > 0).Distinct().ToList();
+            var imagesToRemove = job.job_images.Where(image => removeIds.Contains(image.id)).ToList();
+            var newGalleryUrls = new List<string>();
             bool removeCover = model.RemoveCoverImage && !string.IsNullOrEmpty(job.cover_image_url) && !hasNewCover;
-            bool mediaOnlyChange = (hasNewCover || removeCover) && !HasNonMediaChanges(job, model);
+            bool hasGalleryChanges = galleryUploads.Count > 0 || imagesToRemove.Count > 0 || HasGalleryMetadataChanges(job, model);
+            bool mediaOnlyChange = (hasNewCover || removeCover || hasGalleryChanges) && !HasNonMediaChanges(job, model);
             string oldCoverUrl = job.cover_image_url;
             string newCoverUrl = null;
             if (hasNewCover)
@@ -719,12 +807,45 @@ namespace recruitment_website.Services
                 job.cover_image_url = null;
             }
 
+            foreach (var image in model.ExistingGalleryImages ?? new List<JobGalleryFormImageViewModel>())
+            {
+                if (image == null) continue;
+                var existingImage = job.job_images.FirstOrDefault(item => item.id == image.Id);
+                if (existingImage == null || imagesToRemove.Any(item => item.id == existingImage.id)) continue;
+                existingImage.caption = string.IsNullOrWhiteSpace(image.Caption) ? null : image.Caption.Trim();
+                existingImage.sort_order = (short)Math.Max(0, Math.Min(short.MaxValue, image.SortOrder));
+            }
+
+            try
+            {
+                foreach (var file in galleryUploads)
+                {
+                    string validationError = CompanyLogoStorage.ValidateJobGalleryImage(file);
+                    if (validationError != null) throw new InvalidDataException(validationError);
+                    string imageUrl = CompanyLogoStorage.SaveJobGalleryImage(file, server);
+                    newGalleryUrls.Add(imageUrl);
+                    job.job_images.Add(new job_images
+                    {
+                        image_url = imageUrl,
+                        sort_order = (short)(job.job_images.Count + 1),
+                        created_at = DateTime.Now
+                    });
+                }
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
+                throw;
+            }
+            foreach (var image in imagesToRemove) _db.job_images.Remove(image);
+
             bool wasRejected = job.status == JobStatus.Draft && !string.IsNullOrWhiteSpace(job.reject_reason);
             ApplyFormFields(job, model); // slug giữ nguyên để link cũ không hỏng
 
             if (mediaOnlyChange)
             {
-                // Chỉ đổi ảnh bìa thì giữ nguyên trạng thái và lý do xử lý hiện tại.
+                // Chỉ đổi ảnh bìa hoặc gallery thì giữ nguyên trạng thái và lý do xử lý hiện tại.
             }
             else if (wasRejected)
             {
@@ -769,11 +890,13 @@ namespace recruitment_website.Services
             catch
             {
                 DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
                 throw;
             }
 
             if ((hasNewCover || removeCover) && !string.IsNullOrEmpty(oldCoverUrl) && oldCoverUrl != job.cover_image_url)
                 DeleteOldCoverQuietly(oldCoverUrl, server);
+            foreach (var image in imagesToRemove) DeleteOldGalleryQuietly(image.image_url, server);
 
             return job.status;
         }
@@ -941,6 +1064,42 @@ namespace recruitment_website.Services
             if (string.IsNullOrEmpty(coverUrl)) return;
             try { CompanyLogoStorage.DeleteOwnedJobCover(coverUrl, server); }
             catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove uncommitted job cover: {0}", ex); }
+        }
+
+        private static List<HttpPostedFileBase> GetGalleryUploads(JobFormViewModel model)
+        {
+            return (model.GalleryImages ?? Enumerable.Empty<HttpPostedFileBase>())
+                .Where(file => file != null && file.ContentLength > 0)
+                .ToList();
+        }
+
+        private static bool HasGalleryMetadataChanges(jobs job, JobFormViewModel model)
+        {
+            foreach (var posted in model.ExistingGalleryImages ?? new List<JobGalleryFormImageViewModel>())
+            {
+                if (posted == null) continue;
+                var existing = job.job_images.FirstOrDefault(image => image.id == posted.Id);
+                if (existing == null) continue;
+                if (existing.caption != (string.IsNullOrWhiteSpace(posted.Caption) ? null : posted.Caption.Trim())
+                    || existing.sort_order != posted.SortOrder)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void DeleteNewGalleryQuietly(IEnumerable<string> imageUrls, HttpServerUtilityBase server)
+        {
+            foreach (string imageUrl in imageUrls ?? Enumerable.Empty<string>())
+            {
+                try { CompanyLogoStorage.DeleteOwnedJobGalleryImage(imageUrl, server); }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove uncommitted job gallery image: {0}", ex); }
+            }
+        }
+
+        private static void DeleteOldGalleryQuietly(string imageUrl, HttpServerUtilityBase server)
+        {
+            try { CompanyLogoStorage.DeleteOwnedJobGalleryImage(imageUrl, server); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove deleted job gallery image: {0}", ex); }
         }
 
         private static void DeleteOldCoverQuietly(string coverUrl, HttpServerUtilityBase server)
