@@ -22,6 +22,9 @@ namespace recruitment_website.Services
         /// </summary>
         JobDetailViewModel GetDetail(long id, long? currentUserId, string currentUserRole);
 
+        /// <summary>Lấy danh sách việc làm tương tự (cùng ngành hoặc cùng thành phố, tin công khai còn hạn).</summary>
+        List<JobCardViewModel> GetSimilarJobs(long jobId, int? categoryId, string city, int limit = 4);
+
         /// <summary>company_id của công ty mà user đang thuộc về (null nếu chưa thuộc công ty nào).</summary>
         long? GetCompanyId(long userId);
 

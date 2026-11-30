@@ -21,6 +21,7 @@ namespace recruitment_website.Models.Job
         {
             Skills = new List<JobSkillItemViewModel>();
             Gallery = new List<JobImageViewModel>();
+            SimilarJobs = new List<JobCardViewModel>();
         }
 
         // ---- Tin ----
@@ -54,6 +55,7 @@ namespace recruitment_website.Models.Job
 
         public List<JobSkillItemViewModel> Skills { get; set; }
         public List<JobImageViewModel> Gallery { get; set; }
+        public List<JobCardViewModel> SimilarJobs { get; set; }
 
         // ---- Công ty đăng tin ----
         public long CompanyId { get; set; }

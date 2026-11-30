@@ -43,24 +43,6 @@
         Size = "large"
     })
 
-    @if (Model.Gallery != null && Model.Gallery.Count > 0)
-    {
-        <div class="row g-2 mb-4" aria-label="Ảnh thêm của tin tuyển dụng">
-            @foreach (var image in Model.Gallery)
-            {
-                <div class="col-6 col-md-3">
-                    <figure class="mb-0">
-                        <img src="@Url.Content(image.Url)" alt="@(string.IsNullOrWhiteSpace(image.Caption) ? Model.Title : image.Caption)" class="img-fluid rounded" onerror="this.closest('figure').hidden=true" />
-                        @if (!string.IsNullOrWhiteSpace(image.Caption))
-                        {
-                            <figcaption class="small text-muted mt-1">@image.Caption</figcaption>
-                        }
-                    </figure>
-                </div>
-            }
-        </div>
-    }
-
     <!-- HEADER TIN TUYỂN DỤNG + THANH HÀNH ĐỘNG -->
     <div class="job-detail-header mb-4">
         <div class="row align-items-center g-4">
@@ -256,11 +238,105 @@
                     <p class="job-detail-text">@Model.Benefits</p>
                 </div>
             }
-        </div>
 
-        <!-- CỘT SIDEBAR (PHẢI) -->
-        <aside class="col-lg-4">
-            <!-- 1. TỔNG QUAN TIN TUYỂN DỤNG -->
+            <!-- KỸ NĂNG YÊU CẦU -->
+            @if (Model.Skills != null && Model.Skills.Count > 0)
+            {
+                <div class="job-detail-card">
+                    <h2 class="job-detail-card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                        Kỹ năng yêu cầu
+                    </h2>
+
+                    @if (requiredSkills.Any())
+                    {
+                        <div class="job-skill-group-label text-primary">Bắt buộc</div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @foreach (var s in requiredSkills)
+                            {
+                                <span class="job-skill-pill job-skill-pill-required">@s.Name</span>
+                            }
+                        </div>
+                    }
+
+                    @if (preferredSkills.Any())
+                    {
+                        <div class="job-skill-group-label text-warning">Ưu tiên</div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @foreach (var s in preferredSkills)
+                            {
+                                <span class="job-skill-pill job-skill-pill-preferred">@s.Name</span>
+                            }
+                        </div>
+                    }
+
+                    @if (niceToHaveSkills.Any())
+                    {
+                        <div class="job-skill-group-label">Nên có / Có thì tốt</div>
+                        <div class="d-flex flex-wrap gap-2 @(otherSkills.Any() ? "mb-3" : "")">
+                            @foreach (var s in niceToHaveSkills)
+                            {
+                                <span class="job-skill-pill">@s.Name</span>
+                            }
+                        </div>
+                    }
+
+                    @if (otherSkills.Any())
+                    {
+                        <div class="job-skill-group-label">Khác</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var s in otherSkills)
+                            {
+                                <span class="job-skill-pill">@s.Name</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- HÌNH ẢNH (GỌN NHƯ CHOTOT) -->
+            @if (Model.Gallery != null && Model.Gallery.Count > 0)
+            {
+                <div class="job-detail-card job-gallery-card" id="jobGallery" aria-label="Hình ảnh không gian làm việc">
+                    <h2 class="job-detail-card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                        Hình ảnh
+                    </h2>
+                    <div class="job-gallery-chotot-list" role="list">
+                        @for (int i = 0; i < Model.Gallery.Count; i++)
+                        {
+                            var img = Model.Gallery[i];
+                            var thumbAlt = string.IsNullOrWhiteSpace(img.Caption) ? Model.Title + " - Ảnh " + (i + 1) : img.Caption;
+                            <button type="button"
+                                    class="job-gallery-chotot-thumb"
+                                    data-index="@i"
+                                    data-url="@Url.Content(img.Url)"
+                                    data-caption="@(img.Caption ?? "")"
+                                    data-alt="@thumbAlt"
+                                    aria-label="Phóng to ảnh @(i + 1)"
+                                    title="Bấm để xem ảnh phóng to">
+                                <img src="@Url.Content(img.Url)" alt="@thumbAlt" loading="lazy" />
+                                <span class="job-gallery-chotot-zoom" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="15 3 21 3 21 9"></polyline>
+                                        <polyline points="9 21 3 21 3 15"></polyline>
+                                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                                    </svg>
+                                </span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- TỔNG QUAN VIỆC LÀM -->
             <div class="job-detail-card">
                 <h2 class="job-detail-card-title">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
@@ -333,65 +409,11 @@
                     }
                 </dl>
             </div>
+        </div>
 
-            <!-- 2. KỸ NĂNG YÊU CẦU (BẮT BUỘC / ƯU TIÊN / NÊN CÓ) -->
-            @if (Model.Skills != null && Model.Skills.Count > 0)
-            {
-                <div class="job-detail-card">
-                    <h2 class="job-detail-card-title">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                        Kỹ năng yêu cầu
-                    </h2>
-
-                    @if (requiredSkills.Any())
-                    {
-                        <div class="job-skill-group-label text-primary">Bắt buộc</div>
-                        <div class="d-flex flex-wrap gap-2 mb-3">
-                            @foreach (var s in requiredSkills)
-                            {
-                                <span class="job-skill-pill job-skill-pill-required">@s.Name</span>
-                            }
-                        </div>
-                    }
-
-                    @if (preferredSkills.Any())
-                    {
-                        <div class="job-skill-group-label text-warning">Ưu tiên</div>
-                        <div class="d-flex flex-wrap gap-2 mb-3">
-                            @foreach (var s in preferredSkills)
-                            {
-                                <span class="job-skill-pill job-skill-pill-preferred">@s.Name</span>
-                            }
-                        </div>
-                    }
-
-                    @if (niceToHaveSkills.Any())
-                    {
-                        <div class="job-skill-group-label">Nên có / Có thì tốt</div>
-                        <div class="d-flex flex-wrap gap-2 @(otherSkills.Any() ? "mb-3" : "")">
-                            @foreach (var s in niceToHaveSkills)
-                            {
-                                <span class="job-skill-pill">@s.Name</span>
-                            }
-                        </div>
-                    }
-
-                    @if (otherSkills.Any())
-                    {
-                        <div class="job-skill-group-label">Khác</div>
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var s in otherSkills)
-                            {
-                                <span class="job-skill-pill">@s.Name</span>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-
-            <!-- 3. VỀ CÔNG TY -->
+        <!-- CỘT SIDEBAR (PHẢI) -->
+        <aside class="col-lg-4">
+            <!-- 1. VỀ CÔNG TY -->
             <div class="job-detail-card">
                 <h2 class="job-detail-card-title">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
@@ -450,7 +472,7 @@
                 </div>
             </div>
 
-            <!-- 4. KHỐI LIÊN HỆ TUYỂN DỤNG (3A) -->
+            <!-- 2. KHỐI LIÊN HỆ TUYỂN DỤNG (3A) -->
             @if ((Model.CompanyContact != null && (!string.IsNullOrWhiteSpace(Model.CompanyContact.FullName)
                 || !string.IsNullOrWhiteSpace(Model.CompanyContact.Position)
                 || !string.IsNullOrWhiteSpace(Model.CompanyContact.Phone)))
@@ -508,10 +530,60 @@
                     </dl>
                 </div>
             }
+
+
+
+            <!-- 3. VIỆC LÀM TƯƠNG TỰ CHO BẠN (ẢNH 2) -->
+            @if (Model.SimilarJobs != null && Model.SimilarJobs.Count > 0)
+            {
+                <div class="job-detail-card job-similar-card">
+                    <h2 class="job-detail-card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary" aria-hidden="true">
+                            <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                        Việc làm tương tự cho bạn
+                    </h2>
+                    <div class="job-similar-list">
+                        @foreach (var similar in Model.SimilarJobs)
+                        {
+                            <div class="job-similar-item position-relative">
+                                <div class="d-flex align-items-start gap-3">
+                                    @Html.Partial("_CompanyLogo", new recruitment_website.Models.Company.CompanyLogoViewModel
+                                    {
+                                        LogoUrl = similar.CompanyLogoUrl,
+                                        CompanyName = similar.CompanyName,
+                                        Size = "small"
+                                    })
+                                    <div class="flex-grow-1 min-w-0">
+                                        <h3 class="job-similar-title mb-1">
+                                            <a href="@Url.Action("Details", "Job", new { id = similar.Id })" class="job-similar-title-link stretched-link text-decoration-none">
+                                                @similar.Title
+                                            </a>
+                                        </h3>
+                                        <div class="job-similar-company text-truncate mb-1">
+                                            @similar.CompanyName
+                                        </div>
+                                        <div class="job-similar-meta">
+                                            <span class="job-similar-salary">@similar.SalaryText</span>
+                                            @if (!string.IsNullOrWhiteSpace(similar.City))
+                                            {
+                                                <span class="job-similar-dot">&bull;</span>
+                                                <span class="job-similar-city">@similar.City</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
         </aside>
     </div>
 </div>
 
 @section scripts {
-    <script src="~/Scripts/job/job.js?v=4"></script>
+    <script src="~/Scripts/job/job.js?v=2"></script>
+    <script src="~/Scripts/job/job-gallery.js?v=2"></script>
 }
