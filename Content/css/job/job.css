@@ -691,3 +691,329 @@
 .job-preview-cta {
     font-weight: 600;
 }
+
+/* --------------------------------------------------------------------------
+   JOB GALLERY & LIGHTBOX (ChoTot compact style)
+   -------------------------------------------------------------------------- */
+.job-gallery-card {
+    /* Uses existing .job-detail-card styles */
+}
+
+.job-gallery-chotot-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.job-gallery-chotot-thumb {
+    width: 84px;
+    height: 84px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md, 8px);
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    background: #0f172a;
+    transition: transform var(--transition-fast, 0.15s ease), box-shadow var(--transition-fast, 0.15s ease), border-color var(--transition-fast, 0.15s ease);
+    outline: none;
+    flex-shrink: 0;
+}
+
+.job-gallery-chotot-thumb:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-primary, #2563eb);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
+}
+
+.job-gallery-chotot-thumb:focus-visible {
+    box-shadow: 0 0 0 3px var(--color-primary, #2563eb);
+}
+
+.job-gallery-chotot-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.2s ease;
+}
+
+.job-gallery-chotot-thumb:hover img {
+    transform: scale(1.05);
+}
+
+.job-gallery-chotot-zoom {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: rgba(15, 23, 42, 0.75);
+    color: #ffffff;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+    pointer-events: none;
+    opacity: 0.85;
+    transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.job-gallery-chotot-thumb:hover .job-gallery-chotot-zoom {
+    opacity: 1;
+    background: rgba(15, 23, 42, 0.95);
+}
+
+/* --------------------------------------------------------------------------
+   SIMILAR JOBS COMPONENT (_JobDetails sidebar)
+   -------------------------------------------------------------------------- */
+.job-similar-card {
+    /* Uses existing .job-detail-card styles */
+}
+
+.job-similar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.job-similar-item {
+    padding: 0.85rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md, 8px);
+    transition: transform var(--transition-fast, 0.15s ease), box-shadow var(--transition-fast, 0.15s ease), border-color var(--transition-fast, 0.15s ease);
+}
+
+.job-similar-item:hover {
+    border-color: var(--color-primary-border, #bfdbfe);
+    box-shadow: var(--shadow-card-hover, 0 4px 12px rgba(0, 0, 0, 0.06));
+    transform: translateY(-1px);
+}
+
+.job-similar-title {
+    font-size: 0.925rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: 0.25rem;
+}
+
+.job-similar-title-link {
+    color: var(--color-text);
+    transition: color 0.15s ease;
+}
+
+.job-similar-item:hover .job-similar-title-link {
+    color: var(--color-primary);
+}
+
+.job-similar-company {
+    font-size: 0.8125rem;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+}
+
+.job-similar-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+}
+
+.job-similar-salary {
+    font-weight: 700;
+    color: #047857;
+}
+
+.job-similar-dot {
+    color: var(--color-border-strong);
+}
+
+.job-similar-city {
+    color: var(--color-text-muted);
+}
+
+/* Lightbox Modal */
+body.job-gallery-locked {
+    overflow: hidden !important;
+}
+
+.job-gallery-lightbox {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1060;
+    background: rgba(11, 17, 32, 0.94);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    outline: none;
+}
+
+.job-gallery-lightbox.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.job-gallery-lightbox-header {
+    width: 100%;
+    max-width: 1280px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #ffffff;
+    padding: 0.5rem 0.75rem;
+    z-index: 2;
+}
+
+.job-gallery-lightbox-counter {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-full, 9999px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.job-gallery-lightbox-close {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    padding: 0;
+}
+
+.job-gallery-lightbox-close:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: scale(1.08);
+}
+
+.job-gallery-lightbox-stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    max-width: 1280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 0.5rem 0;
+}
+
+.job-gallery-lightbox-img {
+    max-width: 90vw;
+    max-height: calc(85vh - 75px);
+    object-fit: contain;
+    border-radius: var(--radius-md, 6px);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    user-select: none;
+}
+
+.job-gallery-lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.75);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    z-index: 3;
+    padding: 0;
+}
+
+.job-gallery-lightbox-nav:hover {
+    background: rgba(15, 23, 42, 0.95);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: translateY(-50%) scale(1.08);
+}
+
+.job-gallery-lightbox-prev {
+    left: 1rem;
+}
+
+.job-gallery-lightbox-next {
+    right: 1rem;
+}
+
+.job-gallery-lightbox-footer {
+    width: 100%;
+    max-width: 1280px;
+    text-align: center;
+    color: #f1f5f9;
+    padding: 0.5rem 1rem;
+    font-size: 0.95rem;
+    z-index: 2;
+}
+
+.job-gallery-lightbox-caption {
+    margin: 0;
+    font-weight: 500;
+}
+
+@media (max-width: 576px) {
+    .job-gallery-stage {
+        aspect-ratio: 4 / 3;
+        min-height: 200px;
+    }
+
+    .job-gallery-nav {
+        width: 36px;
+        height: 36px;
+    }
+
+    .job-gallery-nav-prev {
+        left: 0.5rem;
+    }
+
+    .job-gallery-nav-next {
+        right: 0.5rem;
+    }
+
+    .job-gallery-thumb {
+        flex: 0 0 76px;
+        height: 52px;
+    }
+
+    .job-gallery-lightbox-nav {
+        width: 40px;
+        height: 40px;
+    }
+
+    .job-gallery-lightbox-prev {
+        left: 0.25rem;
+    }
+
+    .job-gallery-lightbox-next {
+        right: 0.25rem;
+    }
+
+    .job-gallery-lightbox-img {
+        max-width: 95vw;
+        max-height: calc(80vh - 60px);
+    }
+}

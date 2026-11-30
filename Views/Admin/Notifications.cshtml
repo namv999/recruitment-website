@@ -1,58 +1,107 @@
 @model recruitment_website.Models.Notification.AdminNotificationsViewModel
 @{
-    ViewBag.Title = ViewBag.Title ?? "Thông báo chung";
+    ViewBag.Title = "Thông báo chung";
+    ViewBag.Subtitle = "Các thông báo đã gửi tới ứng viên và nhà tuyển dụng.";
+    ViewBag.ActiveTab = "Notifications";
     int pages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
 }
-<div class="container py-4">
+
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/admin/admin.css" />
+}
+
+<div class="container py-3">
     @Html.Partial("_AdminNav")
-    @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-    @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
-    @Html.ValidationSummary(false, "", new { @class = "alert alert-danger" })
-    <div class="card mb-4">
-        <div class="card-body">
-            <h2 class="h5">Gửi thông báo chung</h2>
-            @using (Html.BeginForm("Broadcast", "Admin", FormMethod.Post))
-            {
-                @Html.AntiForgeryToken()
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label" for="targetRole">Người nhận</label>
-                        <select id="targetRole" name="targetRole" class="form-select">
-                            <option value="" @(Model.TargetRole == null ? "selected" : "")>Mọi vai trò</option>
-                            <option value="candidate" @(Model.TargetRole == "candidate" ? "selected" : "")>Ứng viên</option>
-                            <option value="employer" @(Model.TargetRole == "employer" ? "selected" : "")>Nhà tuyển dụng</option>
-                        </select>
-                    </div>
-                    <div class="col-md-9">
-                        <label class="form-label" for="title">Tiêu đề</label>
-                        <input id="title" name="title" class="form-control" maxlength="200" required value="@Model.Title" />
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label" for="body">Nội dung</label>
-                        <textarea id="body" name="body" class="form-control" rows="3" maxlength="1000" required>@Model.Body</textarea>
-                    </div>
-                    <div class="col-12"><button class="btn btn-primary" type="submit">Gửi thông báo</button></div>
-                </div>
-            }
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, "", new { @class = "alert alert-danger" })
+    }
+
+    <!-- Gửi thông báo chung -->
+    <div class="admin-filter-card mb-4">
+        <h2 class="h6 fw-bold mb-3 text-slate-800">
+            <i class="bi bi-send-fill me-2 text-primary"></i>Gửi thông báo chung
+        </h2>
+        @using (Html.BeginForm("Broadcast", "Admin", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-secondary" for="targetRole">Người nhận</label>
+                    <select id="targetRole" name="targetRole" class="form-select">
+                        <option value="" @(Model.TargetRole == null ? "selected" : "")>Mọi vai trò</option>
+                        <option value="candidate" @(Model.TargetRole == "candidate" ? "selected" : "")>Ứng viên</option>
+                        <option value="employer" @(Model.TargetRole == "employer" ? "selected" : "")>Nhà tuyển dụng</option>
+                    </select>
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label small fw-semibold text-secondary" for="title">Tiêu đề</label>
+                    <input id="title" name="title" class="form-control" maxlength="200" required value="@Model.Title" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold text-secondary" for="body">Nội dung</label>
+                    <textarea id="body" name="body" class="form-control" rows="3" maxlength="1000" required>@Model.Body</textarea>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="bi bi-send me-2"></i>Gửi thông báo
+                    </button>
+                </div>
+            </div>
+        }
     </div>
-    <h2 class="h5">Thông báo đã gửi</h2>
-    @if (Model.Items.Count == 0)
-    {
-        <p class="text-muted">Chưa có thông báo chung.</p>
-    }
-    else
-    {
-        <div class="list-group">
-            @foreach (var item in Model.Items)
-            {
-                <div class="list-group-item">
-                    <div class="d-flex justify-content-between"><strong>@item.Title</strong><small>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small></div>
-                    <div class="small text-muted">@(item.TargetRole ?? "Mọi vai trò") · @item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
-                    <p class="mb-0" style="white-space: pre-line">@item.Body</p>
-                </div>
-            }
+
+    <!-- Danh sách thông báo đã gửi -->
+    <div class="admin-table-card">
+        <div class="admin-table-header">
+            <div>
+                <h2 class="h6 fw-bold mb-0 text-slate-800">Thông báo đã gửi</h2>
+                <span class="small text-muted">Tổng cộng @Model.Total thông báo</span>
+            </div>
         </div>
-        @Html.Partial("_Pagination", new recruitment_website.Models.Shared.PaginationViewModel { Page = Model.Page, TotalPages = pages, Action = "Notifications", Controller = "Admin" })
-    }
+
+        @if (Model.Items.Count == 0)
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-bell-slash fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                Chưa có thông báo chung nào được gửi.
+            </div>
+        }
+        else
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="list-group-item px-4 py-3">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <strong class="text-slate-800">@item.Title</strong>
+                            <span class="badge bg-secondary-subtle text-secondary border flex-shrink-0">
+                                @(item.TargetRole ?? "Mọi vai trò")
+                            </span>
+                        </div>
+                        <div class="small text-muted mb-1">
+                            <i class="bi bi-clock me-1"></i>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                        <p class="mb-0 small" style="white-space: pre-line">@item.Body</p>
+                    </div>
+                }
+            </div>
+            @Html.Partial("_Pagination", new recruitment_website.Models.Shared.PaginationViewModel { Page = Model.Page, TotalPages = pages, Action = "Notifications", Controller = "Admin" })
+        }
+    </div>
 </div>

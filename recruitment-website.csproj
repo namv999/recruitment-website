@@ -396,6 +396,7 @@
     <Content Include="Scripts\candidate\saved-job.js" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\job\job.js" />
+    <Content Include="Scripts\job\job-gallery.js" />
     <Content Include="Scripts\job\job-search-suggest.js" />
     <Content Include="Scripts\job\job-preview.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />

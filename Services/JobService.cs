@@ -373,6 +373,7 @@ namespace recruitment_website.Services
                 ViewCount = viewCount,
                 Skills = skills,
                 Gallery = gallery,
+                SimilarJobs = GetSimilarJobs(id, job.category_id, job.city, 4),
                 CompanyId = company.id,
                 CompanyName = company.name,
                 CompanyLogoUrl = company.logo_url,
@@ -393,6 +394,53 @@ namespace recruitment_website.Services
                 ProfileIncomplete = profileIncomplete,
                 HasNoCv = hasNoCv
             };
+        }
+
+        public List<JobCardViewModel> GetSimilarJobs(long jobId, int? categoryId, string city, int limit = 4)
+        {
+            var now = DateTime.Now;
+            var query = _db.jobs.AsNoTracking()
+                .Where(j => j.id != jobId
+                    && j.status == JobStatus.Published
+                    && (!j.expires_at.HasValue || j.expires_at.Value >= now));
+
+            if (categoryId.HasValue)
+            {
+                query = query.OrderByDescending(j => j.category_id == categoryId.Value)
+                    .ThenByDescending(j => j.city == city)
+                    .ThenByDescending(j => j.published_at)
+                    .ThenByDescending(j => j.id);
+            }
+            else if (!string.IsNullOrEmpty(city))
+            {
+                query = query.OrderByDescending(j => j.city == city)
+                    .ThenByDescending(j => j.published_at)
+                    .ThenByDescending(j => j.id);
+            }
+            else
+            {
+                query = query.OrderByDescending(j => j.published_at)
+                    .ThenByDescending(j => j.id);
+            }
+
+            return query.Take(limit)
+                .Select(j => new JobCardViewModel
+                {
+                    Id = j.id,
+                    Title = j.title,
+                    CompanyName = j.companies.name,
+                    CompanyLogoUrl = j.companies.logo_url,
+                    CoverImageUrl = j.cover_image_url,
+                    City = j.city,
+                    EmploymentType = j.employment_type,
+                    Level = j.level,
+                    WorkMode = j.work_mode,
+                    SalaryMin = j.salary_min,
+                    SalaryMax = j.salary_max,
+                    Currency = j.currency,
+                    PublishedAt = j.published_at
+                })
+                .ToList();
         }
 
         public long? GetCompanyId(long userId)

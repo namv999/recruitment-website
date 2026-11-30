@@ -6,12 +6,14 @@
 }
 
 @section styles {
+    <link rel="stylesheet" href="~/Content/css/admin/admin.css" />
     <link rel="stylesheet" href="~/Content/css/news/news.css" />
 }
 
 <div class="container py-3">
     @Html.Partial("_AdminNav")
-    <div class="news-form-card">
+
+    <div class="admin-filter-card">
         @using (Html.BeginForm(Model.Id.HasValue ? "EditNews" : "CreateNews", "Admin",
             Model.Id.HasValue ? new { id = Model.Id } : null, FormMethod.Post, new { enctype = "multipart/form-data" }))
         {
@@ -20,23 +22,23 @@
             @Html.ValidationSummary(false, "", new { @class = "alert alert-danger" })
 
             <div class="mb-3">
-                @Html.LabelFor(model => model.Title, new { @class = "form-label" })
+                @Html.LabelFor(model => model.Title, new { @class = "form-label small fw-semibold text-secondary" })
                 @Html.TextBoxFor(model => model.Title, new { @class = "form-control", maxlength = "255", required = "required" })
                 @Html.ValidationMessageFor(model => model.Title, "", new { @class = "text-danger small" })
             </div>
             <div class="mb-3">
-                @Html.LabelFor(model => model.Summary, new { @class = "form-label" })
+                @Html.LabelFor(model => model.Summary, new { @class = "form-label small fw-semibold text-secondary" })
                 @Html.TextAreaFor(model => model.Summary, new { @class = "form-control", rows = "3", maxlength = "500" })
                 @Html.ValidationMessageFor(model => model.Summary, "", new { @class = "text-danger small" })
             </div>
             <div class="mb-3">
-                @Html.LabelFor(model => model.Content, new { @class = "form-label" })
+                @Html.LabelFor(model => model.Content, new { @class = "form-label small fw-semibold text-secondary" })
                 @Html.TextAreaFor(model => model.Content, new { @class = "form-control news-form-content", rows = "14", maxlength = "20000", required = "required" })
                 @Html.ValidationMessageFor(model => model.Content, "", new { @class = "text-danger small" })
                 <div class="form-text">Tối đa 20.000 ký tự. Nội dung sẽ được hiển thị nguyên văn và tự xuống dòng.</div>
             </div>
             <div class="mb-3">
-                @Html.LabelFor(model => model.CoverImage, new { @class = "form-label" })
+                @Html.LabelFor(model => model.CoverImage, new { @class = "form-label small fw-semibold text-secondary" })
                 <input type="file" name="CoverImage" id="CoverImage" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
                 <div class="form-text">JPG, JPEG, PNG hoặc WebP; dung lượng tối đa 2 MiB.</div>
                 @Html.ValidationMessageFor(model => model.CoverImage, "", new { @class = "text-danger small" })
@@ -45,9 +47,11 @@
                     <div class="news-current-cover mt-2"><img src="@Url.Content(Model.CoverImageUrl)" alt="Ảnh bìa hiện tại" onerror="this.onerror=null;this.style.display='none';" /></div>
                 }
             </div>
-            <div class="d-flex justify-content-end gap-2">
+            <div class="d-flex justify-content-end gap-2 pt-2 border-top">
                 <a class="btn btn-outline-secondary" href="@Url.Action("News", "Admin")">Hủy</a>
-                <button class="btn btn-primary" type="submit">Lưu bản nháp</button>
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-floppy me-1"></i>Lưu bản nháp
+                </button>
             </div>
         }
     </div>
