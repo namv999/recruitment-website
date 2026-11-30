@@ -143,6 +143,9 @@ namespace recruitment_website.Controllers
             string coverError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
             if (coverError != null) ModelState.AddModelError("CoverImage", coverError);
 
+            string galleryError = _jobService.ValidateGalleryChange(model, null);
+            if (galleryError != null) ModelState.AddModelError("GalleryImages", galleryError);
+
             if (!ModelState.IsValid)
             {
                 _jobService.LoadFormOptions(model); // dropdown không được POST về nên phải nạp lại
@@ -157,7 +160,7 @@ namespace recruitment_website.Controllers
             }
             catch (InvalidDataException ex)
             {
-                ModelState.AddModelError("CoverImage", ex.Message);
+                ModelState.AddModelError("", ex.Message);
                 _jobService.LoadFormOptions(model);
                 return View(model);
             }
@@ -169,7 +172,7 @@ namespace recruitment_website.Controllers
             }
             catch (IOException)
             {
-                ModelState.AddModelError("CoverImage", "Không thể lưu ảnh bìa. Vui lòng thử lại.");
+                ModelState.AddModelError("GalleryImages", "Không thể lưu ảnh. Vui lòng thử lại.");
                 _jobService.LoadFormOptions(model);
                 return View(model);
             }
@@ -238,6 +241,9 @@ namespace recruitment_website.Controllers
             string coverError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
             if (coverError != null) ModelState.AddModelError("CoverImage", coverError);
 
+            string galleryError = _jobService.ValidateGalleryChange(model, model.Id);
+            if (galleryError != null) ModelState.AddModelError("GalleryImages", galleryError);
+
             if (!ModelState.IsValid)
             {
                 _jobService.LoadFormOptions(model);
@@ -256,7 +262,7 @@ namespace recruitment_website.Controllers
             }
             catch (InvalidDataException ex)
             {
-                ModelState.AddModelError("CoverImage", ex.Message);
+                ModelState.AddModelError("", ex.Message);
                 model.CoverImageUrl = current.CoverImageUrl;
                 _jobService.LoadFormOptions(model);
                 return View(model);
@@ -270,7 +276,7 @@ namespace recruitment_website.Controllers
             }
             catch (IOException)
             {
-                ModelState.AddModelError("CoverImage", "Không thể lưu ảnh bìa. Vui lòng thử lại.");
+                ModelState.AddModelError("GalleryImages", "Không thể lưu ảnh. Vui lòng thử lại.");
                 model.CoverImageUrl = current.CoverImageUrl;
                 _jobService.LoadFormOptions(model);
                 return View(model);

@@ -20,6 +20,7 @@ namespace recruitment_website.Models.Job
         public JobDetailViewModel()
         {
             Skills = new List<JobSkillItemViewModel>();
+            Gallery = new List<JobImageViewModel>();
         }
 
         // ---- Tin ----
@@ -52,6 +53,7 @@ namespace recruitment_website.Models.Job
         public int ViewCount { get; set; }
 
         public List<JobSkillItemViewModel> Skills { get; set; }
+        public List<JobImageViewModel> Gallery { get; set; }
 
         // ---- Công ty đăng tin ----
         public long CompanyId { get; set; }
@@ -122,5 +124,11 @@ namespace recruitment_website.Models.Job
         {
             get { return CompanyContactViewModel.SafeWebsiteUrl(CompanyWebsite); }
         }
+    }
+
+    public class JobImageViewModel
+    {
+        public string Url { get; set; }
+        public string Caption { get; set; }
     }
 }

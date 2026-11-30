@@ -103,6 +103,25 @@
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-date-input]'), setupDateInput);
 
+    var jobGallery = document.querySelector('[data-job-gallery]');
+    if (jobGallery) {
+        var galleryInput = jobGallery.querySelector('input[name="GalleryImages"]');
+        var galleryCount = jobGallery.querySelector('[data-job-gallery-count]');
+        var existingCount = parseInt(jobGallery.getAttribute('data-existing-count') || '0', 10);
+
+        function updateGalleryCount() {
+            var removed = jobGallery.querySelectorAll('[data-job-gallery-remove]:checked').length;
+            var added = galleryInput && galleryInput.files ? galleryInput.files.length : 0;
+            if (galleryCount) galleryCount.textContent = Math.max(0, existingCount - removed) + added + '/8 ảnh';
+        }
+
+        if (galleryInput) galleryInput.addEventListener('change', updateGalleryCount);
+        jobGallery.addEventListener('change', function (event) {
+            if (event.target && event.target.matches('[data-job-gallery-remove]')) updateGalleryCount();
+        });
+        updateGalleryCount();
+    }
+
     // Keep the criteria rows in sync with the existing shared skill selector.
     var criteriaPanel = document.querySelector('[data-job-skill-criteria]');
     if (criteriaPanel) {
