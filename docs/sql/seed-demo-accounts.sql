@@ -1,7 +1,8 @@
 /* Demo accounts only. Replace {HASH_123456} with a BCrypt hash before running. */
+USE recruitment_db;
 SET XACT_ABORT ON;
 
-DECLARE @PasswordHash NVARCHAR(255) = N'{HASH_123456}';
+DECLARE @PasswordHash NVARCHAR(255) = N'$2a$12$X9Gw5YlacCwUryfa2LwV0unIJcqjDf6cpRUK02AELW/HmmwJaX9/G';
 IF @PasswordHash = N'{HASH_123456}'
     THROW 50001, 'Replace {HASH_123456} with a BCrypt hash generated from the demo password.', 1;
 

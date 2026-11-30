@@ -327,6 +327,9 @@
     <Compile Include="Services\StatusChangeResult.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="bin\lam-viec-nhom.png" />
+    <Content Include="bin\phong-van.png" />
+    <Content Include="bin\van-phong-cong-nghe.png" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />
     <Content Include="Content\bootstrap-grid.rtl.css" />
@@ -346,10 +349,10 @@
     <Content Include="Content\css\job\job.css" />
     <Content Include="Content\css\Shared\skill-selector.css" />
     <Content Include="Content\css\site.css" />
+    <Content Include="Content\images\hero\lam-viec-nhom.png" />
     <!-- Hero images (Prompt U2) -->
-    <Content Include="Content\images\hero\lam-viec-nhom.svg" />
-    <Content Include="Content\images\hero\phong-van.svg" />
-    <Content Include="Content\images\hero\van-phong-cong-nghe.svg" />
+    <Content Include="Content\images\hero\phong-van.png" />
+    <Content Include="Content\images\hero\van-phong-cong-nghe.png" />
     <!-- Category icons (Prompt U2) -->
     <Content Include="Content\images\categories\phat-trien-phan-mem.svg" />
     <Content Include="Content\images\categories\du-lieu.svg" />
@@ -484,6 +487,35 @@
     <Content Include="Views\News\_NewsCover.cshtml" />
     <Content Include="Views\Notification\Index.cshtml" />
     <Content Include="docs\API.md" />
+    <Content Include="docs\sql\seed-company-logos.sql" />
+    <Content Include="Content\uploads\logos\logo_an_tam_cong_nghe_512.png" />
+    <Content Include="Content\uploads\logos\logo_bien_xanh_512.png" />
+    <Content Include="Content\uploads\logos\logo_canh_dieu_512.png" />
+    <Content Include="Content\uploads\logos\logo_co_khi_chinh_xac_dong_a_512.png" />
+    <Content Include="Content\uploads\logos\logo_cong_nghe_lac_viet_512.png" />
+    <Content Include="Content\uploads\logos\logo_dao_tao_ky_nang_tuong_lai_512.png" />
+    <Content Include="Content\uploads\logos\logo_dau_tu_tai_chinh_an_phu_512.png" />
+    <Content Include="Content\uploads\logos\logo_dich_vu_hanh_chinh_binh_an_512.png" />
+    <Content Include="Content\uploads\logos\logo_duoc_pham_nhan_tam_512.png" />
+    <Content Include="Content\uploads\logos\logo_giai_phap_phan_mem_dai_nam_512.png" />
+    <Content Include="Content\uploads\logos\logo_giao_duc_anh_sao_512.png" />
+    <Content Include="Content\uploads\logos\logo_hat_giong_so_512.png" />
+    <Content Include="Content\uploads\logos\logo_ke_toan_kiem_toan_thinh_phat_512.png" />
+    <Content Include="Content\uploads\logos\logo_ket_noi_viet_512.png" />
+    <Content Include="Content\uploads\logos\logo_may_tre_512.png" />
+    <Content Include="Content\uploads\logos\logo_mekong_so_512.png" />
+    <Content Include="Content\uploads\logos\logo_phan_phoi_tan_hung_512.png" />
+    <Content Include="Content\uploads\logos\logo_quang_cao_anh_duong_512.png" />
+    <Content Include="Content\uploads\logos\logo_san_xuat_bao_bi_xanh_viet_512.png" />
+    <Content Include="Content\uploads\logos\logo_sao_viet_512.png" />
+    <Content Include="Content\uploads\logos\logo_studio_canh_buom_512.png" />
+    <Content Include="Content\uploads\logos\logo_thiet_ke_sang_tao_hoa_mai_512.png" />
+    <Content Include="Content\uploads\logos\logo_thuong_mai_phuong_nam_512.png" />
+    <Content Include="Content\uploads\logos\logo_truyen_thong_sao_mai_512.png" />
+    <Content Include="Content\uploads\logos\logo_tu_van_nhan_luc_viet_tin_512.png" />
+    <Content Include="Content\uploads\logos\logo_van_tai_logistics_dai_duong_512.png" />
+    <Content Include="Content\uploads\logos\logo_xuat_nhap_khau_hai_long_512.png" />
+    <Content Include="Content\uploads\logos\logo_y_te_hong_an_512.png" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

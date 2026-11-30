@@ -1,0 +1,2771 @@
+﻿
+//==== D:\LTW\recruitment-website\Services\AdminJobService.cs
+using System;
+using System.Linq;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+
+namespace recruitment_website.Services
+{
+    public enum AdminJobActionResult
+    {
+        Success,
+        NotFound,
+        InvalidState,
+        InvalidReason,
+        Expired
+    }
+
+    public class AdminJobService
+    {
+        private readonly recruitment_dbEntities _db;
+
+        public AdminJobService(recruitment_dbEntities db)
+        {
+            _db = db;
+        }
+
+        public AdminJobActionResult RejectJob(long jobId, string reason)
+        {
+            var job = _db.jobs.Find(jobId);
+            if (job == null) return AdminJobActionResult.NotFound;
+            if (job.status != JobStatus.Pending) return AdminJobActionResult.InvalidState;
+
+            reason = (reason ?? string.Empty).Trim();
+            if (reason.Length < 10 || reason.Length > 500)
+                return AdminJobActionResult.InvalidReason;
+
+            DateTime now = DateTime.Now;
+            job.status = JobStatus.Draft;
+            job.reject_reason = reason;
+            job.rejected_at = now;
+            job.updated_at = now;
+            _db.SaveChanges();
+            return AdminJobActionResult.Success;
+        }
+
+        public AdminJobActionResult CloseJob(long jobId)
+        {
+            var job = _db.jobs.Find(jobId);
+            if (job == null) return AdminJobActionResult.NotFound;
+            if (job.status != JobStatus.Published && job.status != JobStatus.Paused)
+                return AdminJobActionResult.InvalidState;
+
+            job.status = JobStatus.Closed;
+            job.closed_by_admin = true;
+            job.updated_at = DateTime.Now;
+            _db.SaveChanges();
+            return AdminJobActionResult.Success;
+        }
+
+        public AdminJobActionResult ReopenJob(long jobId)
+        {
+            var job = _db.jobs.Find(jobId);
+            if (job == null) return AdminJobActionResult.NotFound;
+            if (job.status != JobStatus.Closed || !job.closed_by_admin)
+                return AdminJobActionResult.InvalidState;
+
+            DateTime now = DateTime.Now;
+            if (job.expires_at.HasValue && job.expires_at.Value < now)
+                return AdminJobActionResult.Expired;
+
+            job.status = JobStatus.Published;
+            job.closed_by_admin = false;
+            job.updated_at = now;
+            _db.SaveChanges();
+            return AdminJobActionResult.Success;
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\ApplicationService.cs
+using System;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+
+namespace recruitment_website.Services
+{
+    public class ApplicationService : IApplicationService
+    {
+        private readonly recruitment_dbEntities _db;
+
+        public ApplicationService(recruitment_dbEntities db)
+        {
+            _db = db;
+        }
+
+        public ApplicationStatusChangeResult ChangeEmployerStatus(applications application, string newStatus, long? changedBy)
+        {
+            if (!ApplicationStatus.CanEmployerChange(application.status, newStatus))
+                return ApplicationStatusChangeResult.InvalidTransition;
+
+            return SaveStatusChange(application, newStatus, changedBy);
+        }
+
+        public ApplicationStatusChangeResult Withdraw(applications application, long? changedBy)
+        {
+            if (!ApplicationStatus.CanWithdraw(application.status))
+                return ApplicationStatusChangeResult.InvalidTransition;
+
+            return SaveStatusChange(application, ApplicationStatus.Withdrawn, changedBy);
+        }
+
+        private ApplicationStatusChangeResult SaveStatusChange(applications application, string newStatus, long? changedBy)
+        {
+            string oldStatus = application.status;
+            if (oldStatus == newStatus) return ApplicationStatusChangeResult.Success;
+
+            var now = DateTime.Now;
+            application.status = newStatus;
+            application.updated_at = now;
+
+            _db.application_status_history.Add(new application_status_history
+            {
+                application_id = application.id,
+                from_status = oldStatus,
+                to_status = newStatus,
+                changed_by = changedBy,
+                note = null,
+                changed_at = now
+            });
+
+            _db.SaveChanges();
+            return ApplicationStatusChangeResult.Success;
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\CompanyLogoStorage.cs
+using System;
+using System.IO;
+using System.Web;
+
+namespace recruitment_website.Services
+{
+    public static class CompanyLogoStorage
+    {
+        private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+        private const int MaxSizeBytes = 2 * 1024 * 1024;
+        private const string VirtualFolder = "~/Content/uploads/logos";
+        private const string JobCoverVirtualFolder = "~/Content/uploads/jobs";
+        private const string JobGalleryVirtualFolder = "~/Content/uploads/jobs/gallery";
+
+        public static string Validate(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength == 0) return null;
+
+            string ext = Path.GetExtension(file.FileName ?? "").ToLowerInvariant();
+            if (Array.IndexOf(AllowedExtensions, ext) < 0)
+                return "Logo chỉ chấp nhận .jpg, .jpeg, .png, .webp.";
+            if (file.ContentLength > MaxSizeBytes)
+                return "Logo tối đa 2 MB.";
+            if (!HasValidSignature(file, ext))
+                return "Nội dung file không phải ảnh hợp lệ.";
+            return null;
+        }
+
+        public static string Save(HttpPostedFileBase file, HttpServerUtilityBase server)
+        {
+            string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            string folder = server.MapPath(VirtualFolder);
+            Directory.CreateDirectory(folder);
+
+            string name = Guid.NewGuid().ToString("N") + ext;
+            file.SaveAs(Path.Combine(folder, name));
+            return VirtualFolder + "/" + name;
+        }
+
+        public static string ValidateJobCover(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength == 0) return null;
+            string ext = Path.GetExtension(file.FileName ?? "").ToLowerInvariant();
+            if (Array.IndexOf(AllowedExtensions, ext) < 0)
+                return "Ảnh bìa chỉ chấp nhận .jpg, .jpeg, .png, .webp.";
+            if (file.ContentLength > MaxSizeBytes)
+                return "Ảnh bìa tối đa 2 MiB.";
+            if (!HasValidSignature(file, ext))
+                return "Nội dung file không phải ảnh hợp lệ.";
+            return null;
+        }
+
+        public static string SaveJobCover(HttpPostedFileBase file, HttpServerUtilityBase server)
+        {
+            string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            string folder = server.MapPath(JobCoverVirtualFolder);
+            Directory.CreateDirectory(folder);
+            string name = Guid.NewGuid().ToString("N") + ext;
+            file.SaveAs(Path.Combine(folder, name));
+            return JobCoverVirtualFolder + "/" + name;
+        }
+
+        public static string ValidateJobGalleryImage(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength == 0) return null;
+            string ext = Path.GetExtension(file.FileName ?? "").ToLowerInvariant();
+            if (Array.IndexOf(AllowedExtensions, ext) < 0)
+                return "Ảnh thư viện chỉ chấp nhận .jpg, .jpeg, .png, .webp.";
+            if (file.ContentLength > MaxSizeBytes)
+                return "Mỗi ảnh thư viện tối đa 2 MiB.";
+            if (!HasValidSignature(file, ext))
+                return "Nội dung file không phải ảnh hợp lệ.";
+            return null;
+        }
+
+        public static string SaveJobGalleryImage(HttpPostedFileBase file, HttpServerUtilityBase server)
+        {
+            string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            string folder = server.MapPath(JobGalleryVirtualFolder);
+            Directory.CreateDirectory(folder);
+            string name = Guid.NewGuid().ToString("N") + ext;
+            file.SaveAs(Path.Combine(folder, name));
+            return JobGalleryVirtualFolder + "/" + name;
+        }
+
+        public static void DeleteOwnedJobGalleryImage(string imageUrl, HttpServerUtilityBase server)
+        {
+            DeleteOwnedFile(imageUrl, JobGalleryVirtualFolder, server);
+        }
+
+        public static void DeleteOwnedJobCover(string coverUrl, HttpServerUtilityBase server)
+        {
+            DeleteOwnedFile(coverUrl, JobCoverVirtualFolder, server);
+        }
+
+        public static void DeleteOwned(string logoUrl, HttpServerUtilityBase server)
+        {
+            DeleteOwnedFile(logoUrl, VirtualFolder, server);
+        }
+
+        private static void DeleteOwnedFile(string fileUrl, string virtualFolder, HttpServerUtilityBase server)
+        {
+            if (string.IsNullOrEmpty(fileUrl) || !fileUrl.StartsWith(virtualFolder + "/", StringComparison.Ordinal)) return;
+            string fileName = fileUrl.Substring(virtualFolder.Length + 1);
+            if (string.IsNullOrWhiteSpace(fileName) || fileName != Path.GetFileName(fileName)) return;
+
+            string root = Path.GetFullPath(server.MapPath(virtualFolder) + Path.DirectorySeparatorChar);
+            string physical = Path.GetFullPath(server.MapPath(fileUrl));
+            if (!physical.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return;
+            if (File.Exists(physical)) File.Delete(physical);
+        }
+
+        private static bool HasValidSignature(HttpPostedFileBase file, string ext)
+        {
+            var head = new byte[12];
+            file.InputStream.Position = 0;
+            int read = file.InputStream.Read(head, 0, head.Length);
+            file.InputStream.Position = 0;
+            if (read < head.Length) return false;
+
+            if (ext == ".png")
+                return head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47;
+            if (ext == ".webp")
+                return head[0] == 0x52 && head[1] == 0x49 && head[2] == 0x46 && head[3] == 0x46
+                    && head[8] == 0x57 && head[9] == 0x45 && head[10] == 0x42 && head[11] == 0x50;
+            return head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF;
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\HomeService.cs
+using System;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+using recruitment_website.Models.Job;
+using recruitment_website.Models.Home;
+using recruitment_website.Models.News;
+
+namespace recruitment_website.Services
+{
+    public class HomeService : IHomeService
+    {
+        private readonly recruitment_dbEntities _db;
+
+        public HomeService(recruitment_dbEntities db)
+        {
+            _db = db;
+        }
+
+        public HomeIndexViewModel GetHomeIndexData()
+        {
+            var now = DateTime.Now;
+            var latestJobs = _db.jobs
+                .AsNoTracking()
+                .Where(job => job.status == JobStatus.Published
+                    && (!job.expires_at.HasValue || job.expires_at.Value >= now))
+                .Where(job => !job.closed_by_admin && (job.reject_reason == null || job.reject_reason == string.Empty))
+                .OrderByDescending(job => job.published_at)
+                .ThenByDescending(job => job.id)
+                .Take(6)
+                .Select(job => new JobCardViewModel
+                {
+                    Id = job.id,
+                    Title = job.title,
+                    CompanyName = job.companies.name,
+                    CompanyLogoUrl = job.companies.logo_url,
+                    CoverImageUrl = job.cover_image_url,
+                    City = job.city,
+                    EmploymentType = job.employment_type,
+                    Level = job.level,
+                    WorkMode = job.work_mode,
+                    SalaryMin = job.salary_min,
+                    SalaryMax = job.salary_max,
+                    Currency = job.currency,
+                    PublishedAt = job.published_at
+                })
+                .ToList();
+
+            // Load the skills for all six cards in one batch, then keep the three highest-weight skills per job.
+            var jobIds = latestJobs.Select(job => job.Id).ToList();
+            var skillRows = jobIds.Count == 0
+                ? new List<HomeJobSkillRow>()
+                : _db.job_skills
+                    .AsNoTracking()
+                    .Where(skill => jobIds.Contains(skill.job_id))
+                    .OrderByDescending(skill => skill.weight)
+                    .ThenBy(skill => skill.skills.name)
+                    .Select(skill => new
+                    {
+                        JobId = skill.job_id,
+                        Name = skill.skills.name
+                    })
+                    .ToList()
+                    .Select(skill => new HomeJobSkillRow { JobId = skill.JobId, Name = skill.Name })
+                    .ToList();
+
+            var skillsByJob = skillRows
+                .GroupBy(skill => skill.JobId)
+                .ToDictionary(group => group.Key, group => group.Take(3).Select(skill => skill.Name).ToList());
+            foreach (var job in latestJobs)
+            {
+                List<string> skillNames;
+                if (skillsByJob.TryGetValue(job.Id, out skillNames))
+                    job.SkillNames = skillNames;
+            }
+
+            var topCategories = _db.jobs
+                .AsNoTracking()
+                .Where(job => job.status == JobStatus.Published
+                    && (!job.expires_at.HasValue || job.expires_at.Value >= now)
+                    && !job.closed_by_admin && (job.reject_reason == null || job.reject_reason == string.Empty)
+                    && job.category_id.HasValue)
+                .GroupBy(job => new { Id = job.category_id.Value, Name = job.job_categories.name })
+                .Select(group => new HomeCategoryItemViewModel
+                {
+                    Id = group.Key.Id,
+                    Name = group.Key.Name,
+                    JobCount = group.Count()
+                })
+                .OrderByDescending(category => category.JobCount)
+                .ThenBy(category => category.Name)
+                .Take(6)
+                .ToList();
+
+            var featuredCompaniesRaw = _db.companies
+                .AsNoTracking()
+                .Where(company => company.is_verified
+                    && company.jobs.Any(job => job.status == JobStatus.Published && !job.closed_by_admin
+                        && (job.reject_reason == null || job.reject_reason == string.Empty)))
+                .Select(company => new
+                {
+                    Id = company.id,
+                    Name = company.name,
+                    LogoUrl = company.logo_url,
+                    Description = company.description,
+                    JobCount = company.jobs.Count(job => job.status == JobStatus.Published && !job.closed_by_admin
+                        && (job.reject_reason == null || job.reject_reason == string.Empty))
+                })
+                .OrderByDescending(company => company.JobCount)
+                .ThenBy(company => company.Name)
+                .Take(6)
+                .ToList();
+
+            var featuredCompanies = featuredCompaniesRaw
+                .Select(company => new FeaturedCompanyItemViewModel
+                {
+                    Id = company.Id,
+                    Name = company.Name,
+                    LogoUrl = company.LogoUrl,
+                    JobCount = company.JobCount,
+                    Description = CleanDescription(company.Description, 120)
+                })
+                .ToList();
+
+            var latestNews = _db.news_articles.AsNoTracking()
+                .Where(article => article.status == NewsStatus.Published
+                    && article.published_at.HasValue && article.published_at.Value <= now)
+                .OrderByDescending(article => article.published_at)
+                .ThenByDescending(article => article.id)
+                .Take(3)
+                .Select(article => new NewsListItemViewModel
+                {
+                    Id = article.id,
+                    Title = article.title,
+                    Summary = article.summary,
+                    CoverImageUrl = article.cover_image_url,
+                    PublishedAt = article.published_at
+                }).ToList();
+
+            return new HomeIndexViewModel
+            {
+                ActiveJobCount = _db.jobs.AsNoTracking().Count(job => job.status == JobStatus.Published
+                    && (!job.expires_at.HasValue || job.expires_at.Value >= now)
+                    && !job.closed_by_admin && (job.reject_reason == null || job.reject_reason == string.Empty)),
+                CompanyCount = _db.companies.AsNoTracking().Count(),
+                CandidateCount = _db.candidates.AsNoTracking().Count(),
+                LatestJobs = latestJobs,
+                TopCategories = topCategories,
+                FeaturedCompanies = featuredCompanies,
+                LatestNews = latestNews
+            };
+        }
+
+        private static string CleanDescription(string text, int maxLength = 120)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+
+            var cleaned = text.Replace("\r\n", " ").Replace("\r", " ").Replace("\n", " ").Trim();
+            while (cleaned.Contains("  "))
+            {
+                cleaned = cleaned.Replace("  ", " ");
+            }
+
+            if (string.IsNullOrWhiteSpace(cleaned))
+                return null;
+
+            if (cleaned.Length > maxLength)
+            {
+                cleaned = cleaned.Substring(0, maxLength).TrimEnd();
+            }
+
+            return cleaned;
+        }
+
+        private class HomeJobSkillRow
+        {
+            public long JobId { get; set; }
+            public string Name { get; set; }
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\IApplicationService.cs
+using recruitment_website.DAL;
+
+namespace recruitment_website.Services
+{
+    public enum ApplicationStatusChangeResult
+    {
+        Success,
+        InvalidTransition
+    }
+
+    public interface IApplicationService
+    {
+        ApplicationStatusChangeResult ChangeEmployerStatus(applications application, string newStatus, long? changedBy);
+
+        ApplicationStatusChangeResult Withdraw(applications application, long? changedBy);
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\IHomeService.cs
+using recruitment_website.Models.Home;
+
+namespace recruitment_website.Services
+{
+    public interface IHomeService
+    {
+        HomeIndexViewModel GetHomeIndexData();
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\IJobService.cs
+using System.Collections.Generic;
+using recruitment_website.Models.Job;
+
+namespace recruitment_website.Services
+{
+    public interface IJobService
+    {
+        /// <summary>
+        /// Tìm kiếm + lọc tin công khai. Đọc điều kiện từ model, ghi kết quả (Jobs, TotalItems, Page)
+        /// và dữ liệu dropdown (CategoryOptions, CityOptions) ngược vào chính model đó.
+        /// </summary>
+        void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole);
+
+        IList<JobSuggestionViewModel> Suggest(string keyword);
+
+        JobPreviewViewModel GetPublicPreview(long id);
+
+        /// <summary>
+        /// Lấy chi tiết 1 tin. Trả về null nếu không tồn tại hoặc người xem không có quyền xem
+        /// (tin chưa công khai / đã hết hạn chỉ chủ tin hoặc Admin xem được).
+        /// Tự tăng view_count khi khách hoặc ứng viên xem tin đang công khai.
+        /// </summary>
+        JobDetailViewModel GetDetail(long id, long? currentUserId, string currentUserRole);
+
+        /// <summary>Lấy danh sách việc làm tương tự (cùng ngành hoặc cùng thành phố, tin công khai còn hạn).</summary>
+        List<JobCardViewModel> GetSimilarJobs(long jobId, int? categoryId, string city, int limit = 4);
+
+        /// <summary>company_id của công ty mà user đang thuộc về (null nếu chưa thuộc công ty nào).</summary>
+        long? GetCompanyId(long userId);
+
+        bool CategoryExists(int categoryId);
+
+        /// <summary>Kiểm tra tiêu chí kỹ năng và bảo đảm khớp với các checkbox kỹ năng đã chọn.</summary>
+        bool ValidateSkillCriteria(JobFormViewModel model, out string error);
+
+        /// <summary>Kiểm tra file gallery và giới hạn 8 ảnh sau khi xóa các ảnh thuộc tin.</summary>
+        string ValidateGalleryChange(JobFormViewModel model, long? jobId);
+
+        /// <summary>Nạp dữ liệu dropdown ngành nghề + danh sách kỹ năng cho form Đăng/Sửa tin.</summary>
+        void LoadFormOptions(JobFormViewModel model);
+
+        /// <summary>
+        /// Tạo tin mới với trạng thái Pending (chờ Admin duyệt). Trả về id tin vừa tạo.
+        /// Ném InvalidOperationException nếu user chưa thuộc công ty nào.
+        /// </summary>
+        long Create(JobCreateViewModel model, long userId, System.Web.HttpServerUtilityBase server);
+
+        /// <summary>
+        /// Nạp form sửa tin (kèm dropdown). Trả về null nếu tin không tồn tại hoặc user không có quyền quản lý tin này.
+        /// </summary>
+        JobEditViewModel GetForEdit(long id, long userId);
+
+        /// <summary>
+        /// Lưu thay đổi. Trả về trạng thái mới của tin, hoặc null nếu không tìm thấy / không có quyền / tin không còn sửa được.
+        /// </summary>
+        string Update(JobEditViewModel model, long userId, System.Web.HttpServerUtilityBase server);
+
+        /// <summary>Danh sách tin của công ty mình (mọi trạng thái), mới nhất trước.</summary>
+        List<JobManageItemViewModel> GetMyJobs(long userId);
+
+        /// <summary>published -> paused</summary>
+        StatusChangeResult Pause(long id, long userId);
+
+        /// <summary>paused -> published (tin đã được duyệt trước đó nên không cần duyệt lại)</summary>
+        StatusChangeResult Resume(long id, long userId);
+
+        /// <summary>draft / pending / published / paused -> closed</summary>
+        StatusChangeResult Close(long id, long userId);
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\IMatchingService.cs
+using System.Collections.Generic;
+using recruitment_website.Models.Application;
+
+namespace recruitment_website.Services
+{
+    public interface IMatchingService
+    {
+        MatchResult Calculate(long jobId, long candidateId);
+
+        IDictionary<long, decimal?> CalculateScores(long candidateId, IReadOnlyCollection<long> jobIds);
+
+        IDictionary<long, decimal?> CalculateScores(long candidateId, IReadOnlyCollection<long> jobIds, out bool candidateHasSkills);
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\INewsService.cs
+using recruitment_website.Models.News;
+
+namespace recruitment_website.Services
+{
+    public interface INewsService
+    {
+        NewsIndexViewModel GetPublicNews(int page);
+        NewsDetailViewModel GetPublicNewsDetail(long id);
+        AdminNewsIndexViewModel GetAdminNews(string status, string keyword, int page);
+        NewsFormViewModel GetForEdit(long id);
+        long Create(NewsFormViewModel model, long userId, string coverImageUrl);
+        bool Update(NewsFormViewModel model, string coverImageUrl);
+        NewsActionResult ChangeStatus(long id, string newStatus);
+    }
+
+    public enum NewsActionResult
+    {
+        Success,
+        NotFound,
+        InvalidStatus
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\INotificationService.cs
+using System.Collections.Generic;
+using recruitment_website.Models.Notification;
+
+namespace recruitment_website.Services
+{
+    public interface INotificationService
+    {
+        void Create(long userId, string type, string title, string body, string linkUrl, long? createdBy);
+        void Broadcast(string targetRole, string title, string body, string linkUrl, long adminId);
+        int UnreadCount(long userId, string role);
+        IList<NotificationItemViewModel> GetLatest(long userId, string role, int take);
+        NotificationPageResult GetPage(long userId, string role, int page, int pageSize);
+        bool MarkRead(long userId, string role, long id);
+        void MarkAllRead(long userId, string role);
+        NotificationPageResult GetAdminBroadcasts(long adminId, int page, int pageSize);
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\JobService.cs
+using System;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using System.IO;
+using System.Web;
+using System.Web.Mvc;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+using recruitment_website.Models.Company;
+using recruitment_website.Models.Job;
+using recruitment_website.Models.Shared;
+
+namespace recruitment_website.Services
+{
+    public class JobService : IJobService
+    {
+        private const int MaxKeywordLength = 100;
+        private const int MaxSkillsPerCard = 5;
+        // Bound in-memory ranking work while ensuring the candidate sees the newest relevant opportunities.
+        private const int MatchSortCap = 200;
+
+        // Sửa tin đang công khai thì đưa về "chờ duyệt" để Admin duyệt lại (tránh qua mặt khâu duyệt bằng cách sửa sau khi được duyệt).
+        // Muốn cho sửa tin đang công khai mà không cần duyệt lại: đổi thành false.
+        private const bool RequireReapprovalOnEdit = true;
+
+        private readonly recruitment_dbEntities _db;
+        private readonly IMatchingService _matchingService;
+
+        public JobService(recruitment_dbEntities db)
+        {
+            _db = db;
+            _matchingService = new MatchingService(db);
+        }
+
+        public void Search(JobSearchViewModel model, long? currentUserId, string currentUserRole)
+        {
+            NormalizeFilter(model);
+            model.CanUseMatchSort = currentUserId.HasValue && currentUserRole == UserRole.Candidate;
+            if (!model.CanUseMatchSort && model.Sort == JobSort.Match)
+                model.Sort = JobSort.Newest;
+            if (!model.CanUseMatchSort || model.Sort != JobSort.Match)
+                model.MinMatch = null;
+
+            // 1. Query gốc: chỉ tin đang công khai và chưa hết hạn
+            var now = DateTime.Now;
+            IQueryable<jobs> query = PublicJobsQuery(now);
+
+            // 2. Nối điều kiện lọc — chỉ nối khi có giá trị
+            if (!string.IsNullOrEmpty(model.Keyword))
+            {
+                string keyword = model.Keyword;
+                query = query.Where(j => j.title.Contains(keyword)); // EF6 dịch thành LIKE '%...%'
+            }
+
+            if (model.CategoryId.HasValue)
+            {
+                int categoryId = model.CategoryId.Value;
+                query = query.Where(j => j.category_id == categoryId);
+            }
+
+            if (!string.IsNullOrEmpty(model.City))
+            {
+                string city = model.City;
+                query = query.Where(j => j.city == city);
+            }
+
+            if (!string.IsNullOrEmpty(model.Level))
+            {
+                string level = model.Level;
+                query = query.Where(j => j.level == level);
+            }
+
+            if (!string.IsNullOrEmpty(model.EmploymentType))
+            {
+                string employmentType = model.EmploymentType;
+                query = query.Where(j => j.employment_type == employmentType);
+            }
+
+            if (!string.IsNullOrEmpty(model.WorkMode))
+            {
+                string workMode = model.WorkMode;
+                query = query.Where(j => j.work_mode == workMode);
+            }
+
+            // Lương: khoảng lương của tin giao với khoảng người dùng chọn.
+            // Tin chỉ có 1 đầu (min hoặc max) thì dùng đầu đó; tin không ghi lương (thỏa thuận) bị loại khi đang lọc lương.
+            if (model.SalaryMin.HasValue)
+            {
+                int salaryMin = model.SalaryMin.Value;
+                query = query.Where(j => (j.salary_max ?? j.salary_min) >= salaryMin);
+            }
+
+            if (model.SalaryMax.HasValue)
+            {
+                int salaryMax = model.SalaryMax.Value;
+                query = query.Where(j => (j.salary_min ?? j.salary_max) <= salaryMax);
+            }
+
+            // 3. Get the candidate profile once; the same ID is used for ranking and saved-job state.
+            long? candidateId = null;
+            if (model.CanUseMatchSort)
+            {
+                candidateId = _db.candidates.AsNoTracking()
+                    .Where(candidate => candidate.user_id == currentUserId.Value)
+                    .Select(candidate => (long?)candidate.id)
+                    .FirstOrDefault();
+            }
+
+            int filteredItemCount = query.Count();
+            List<JobCardViewModel> rows;
+            IDictionary<long, decimal?> matchScores = null;
+
+            if (model.Sort == JobSort.Match && model.CanUseMatchSort)
+            {
+                var newestJobs = query.OrderByDescending(j => j.published_at).ThenByDescending(j => j.id)
+                    .Take(MatchSortCap)
+                    .Select(j => new { j.id, j.published_at })
+                    .ToList();
+                var newestIds = newestJobs.Select(j => j.id).ToList();
+                bool candidateHasSkills;
+                matchScores = _matchingService.CalculateScores(candidateId ?? 0L, newestIds, out candidateHasSkills);
+                model.HasCandidateSkills = candidateHasSkills;
+                model.MatchSortCapped = filteredItemCount > MatchSortCap;
+
+                var rankedJobs = newestJobs
+                    .Select(job => new
+                    {
+                        job.id,
+                        job.published_at,
+                        Score = matchScores[job.id]
+                    })
+                    .Where(job => !model.MinMatch.HasValue
+                        || (job.Score.HasValue && job.Score.Value >= model.MinMatch.Value))
+                    .OrderBy(job => job.Score.HasValue ? 0 : 1)
+                    .ThenByDescending(job => job.Score)
+                    .ThenByDescending(job => job.published_at)
+                    .ThenByDescending(job => job.id)
+                    .ToList();
+
+                model.TotalItems = rankedJobs.Count;
+                ClampPage(model);
+                var pageIds = rankedJobs.Skip((model.Page - 1) * model.PageSize)
+                    .Take(model.PageSize)
+                    .Select(job => job.id)
+                    .ToList();
+
+                // One projection query fetches only the current page's cards; order is restored below.
+                var pageRows = query.Where(job => pageIds.Contains(job.id))
+                    .Select(j => new JobCardViewModel
+                    {
+                        Id = j.id,
+                        Title = j.title,
+                        CompanyName = j.companies.name,
+                        CompanyLogoUrl = j.companies.logo_url,
+                        CoverImageUrl = j.cover_image_url,
+                        City = j.city,
+                        EmploymentType = j.employment_type,
+                        Level = j.level,
+                        WorkMode = j.work_mode,
+                        SalaryMin = j.salary_min,
+                        SalaryMax = j.salary_max,
+                        Currency = j.currency,
+                        PublishedAt = j.published_at
+                    }).ToList().ToDictionary(job => job.Id);
+                rows = pageIds.Where(pageRows.ContainsKey).Select(id => pageRows[id]).ToList();
+            }
+            else
+            {
+                model.TotalItems = filteredItemCount;
+                ClampPage(model);
+
+                IOrderedQueryable<jobs> orderedQuery;
+                switch (model.Sort)
+                {
+                    case JobSort.SalaryDesc:
+                        orderedQuery = query.OrderBy(j => j.salary_min.HasValue ? 0 : 1)
+                            .ThenByDescending(j => j.salary_min)
+                            .ThenByDescending(j => j.published_at)
+                            .ThenByDescending(j => j.id);
+                        break;
+                    case JobSort.ExpiresSoon:
+                        orderedQuery = query.OrderBy(j => j.expires_at.HasValue ? 0 : 1)
+                            .ThenBy(j => j.expires_at)
+                            .ThenByDescending(j => j.published_at)
+                            .ThenByDescending(j => j.id);
+                        break;
+                    default:
+                        orderedQuery = query.OrderByDescending(j => j.published_at)
+                            .ThenByDescending(j => j.id);
+                        break;
+                }
+
+                rows = orderedQuery.Skip((model.Page - 1) * model.PageSize).Take(model.PageSize)
+                    .Select(j => new JobCardViewModel
+                    {
+                        Id = j.id,
+                        Title = j.title,
+                        CompanyName = j.companies.name,
+                        CompanyLogoUrl = j.companies.logo_url,
+                        CoverImageUrl = j.cover_image_url,
+                        City = j.city,
+                        EmploymentType = j.employment_type,
+                        Level = j.level,
+                        WorkMode = j.work_mode,
+                        SalaryMin = j.salary_min,
+                        SalaryMax = j.salary_max,
+                        Currency = j.currency,
+                        PublishedAt = j.published_at
+                    }).ToList();
+
+                if (model.CanUseMatchSort)
+                {
+                    bool candidateHasSkills;
+                    matchScores = _matchingService.CalculateScores(candidateId ?? 0L, rows.Select(job => job.Id).ToList(), out candidateHasSkills);
+                    model.HasCandidateSkills = candidateHasSkills;
+                }
+            }
+
+            // 4. Kỹ năng của các tin trong trang (1 query riêng, tránh N+1)
+            var jobIds = rows.Select(r => r.Id).ToList();
+            bool canSave = false;
+            var savedJobIds = new HashSet<long>();
+            if (candidateId.HasValue && jobIds.Count > 0)
+            {
+                canSave = true;
+                savedJobIds = new HashSet<long>(_db.saved_jobs.AsNoTracking()
+                    .Where(saved => saved.candidate_id == candidateId.Value && jobIds.Contains(saved.job_id))
+                    .Select(saved => saved.job_id)
+                    .ToList());
+            }
+
+            var skillRows = jobIds.Count == 0
+                ? new List<JobSkillName>()
+                : _db.job_skills
+                    .AsNoTracking()
+                    .Where(js => jobIds.Contains(js.job_id))
+                    .OrderByDescending(js => js.weight)
+                    .Select(js => new JobSkillName { JobId = js.job_id, Name = js.skills.name })
+                    .ToList();
+
+            model.Jobs = rows.Select(r =>
+            {
+                r.CanSave = canSave;
+                r.IsSaved = savedJobIds.Contains(r.Id);
+                r.ShowMatchBadge = model.CanUseMatchSort;
+                r.MatchScore = matchScores != null && matchScores.ContainsKey(r.Id) ? matchScores[r.Id] : null;
+                r.SkillNames = skillRows
+                    .Where(s => s.JobId == r.Id)
+                    .Select(s => s.Name)
+                    .Take(MaxSkillsPerCard)
+                    .ToList();
+                return r;
+            }).ToList();
+
+            // 5. Dữ liệu cho dropdown bộ lọc
+            LoadFilterOptions(model);
+        }
+
+        public JobDetailViewModel GetDetail(long id, long? currentUserId, string currentUserRole)
+        {
+            var job = _db.jobs
+                .AsNoTracking()
+                .Include(j => j.companies)
+                .Include(j => j.job_categories)
+                .FirstOrDefault(j => j.id == id);
+
+            if (job == null) return null;
+
+            bool isOwner = currentUserId.HasValue
+                && currentUserRole == UserRole.Employer
+                && _db.company_members.Any(m => m.company_id == job.company_id && m.user_id == currentUserId.Value);
+            bool isAdmin = currentUserRole == UserRole.Admin;
+
+            bool isPublic = IsPublicJob(job, DateTime.Now);
+
+            // Tin chưa công khai (draft/pending/paused/closed/expired): chỉ chủ tin hoặc Admin xem được
+            if (!isPublic && !isOwner && !isAdmin) return null;
+
+            // Chỉ đếm lượt xem của người xem bình thường trên tin đang công khai.
+            // Cập nhật bằng SQL trực tiếp để cộng dồn an toàn khi nhiều người xem cùng lúc và không đổi updated_at.
+            int viewCount = job.view_count;
+            if (isPublic && !isOwner && !isAdmin)
+            {
+                _db.Database.ExecuteSqlCommand("UPDATE jobs SET view_count = view_count + 1 WHERE id = @p0", id);
+                viewCount++;
+            }
+
+            var skills = _db.job_skills
+                .AsNoTracking()
+                .Where(js => js.job_id == id)
+                .Select(js => new { Name = js.skills.name, js.importance, js.weight })
+                .ToList()
+                .OrderBy(s => Array.IndexOf(SkillImportance.All, s.importance))
+                .ThenByDescending(s => s.weight)
+                .Select(s => new JobSkillItemViewModel { Name = s.Name, Importance = s.importance })
+                .ToList();
+
+            var gallery = _db.job_images.AsNoTracking()
+                .Where(image => image.job_id == id)
+                .OrderBy(image => image.sort_order)
+                .ThenBy(image => image.id)
+                .Select(image => new JobImageViewModel { Url = image.image_url, Caption = image.caption })
+                .ToList();
+
+            var company = job.companies;
+            var companyContact = _db.company_members.AsNoTracking()
+                .Where(m => m.company_id == job.company_id
+                    && (m.member_role == CompanyMemberRole.Owner || m.member_role == CompanyMemberRole.Recruiter))
+                .OrderBy(m => m.user_id == job.posted_by ? 0 : 1)
+                .ThenBy(m => m.member_role == CompanyMemberRole.Owner ? 0 : 1)
+                .ThenBy(m => m.user_id)
+                .Select(m => new CompanyContactViewModel
+                {
+                    FullName = m.full_name,
+                    Position = m.position,
+                    Phone = m.phone
+                })
+                .FirstOrDefault();
+
+            // ---- Trạng thái của ứng viên đang xem (module C) ----
+            bool isCandidate = currentUserRole == UserRole.Candidate && currentUserId.HasValue;
+            bool hasApplied = false, isSaved = false, profileIncomplete = false, hasNoCv = false;
+            long? applicationId = null;
+
+            if (isCandidate)
+            {
+                long uid = currentUserId.Value;
+                var cand = _db.candidates.AsNoTracking().FirstOrDefault(cd => cd.user_id == uid);
+                if (cand != null)
+                {
+                    long cid = cand.id;
+                    applicationId = _db.applications
+                        .Where(a => a.job_id == id && a.candidate_id == cid)
+                        .Select(a => (long?)a.id)
+                        .FirstOrDefault();
+                    hasApplied = applicationId.HasValue;
+                    isSaved = _db.saved_jobs.Any(s => s.job_id == id && s.candidate_id == cid);
+                    profileIncomplete = string.IsNullOrWhiteSpace(cand.phone) || string.IsNullOrWhiteSpace(cand.city);
+                    hasNoCv = !_db.cvs.Any(cv => cv.candidate_id == cid);
+                }
+                else
+                {
+                    profileIncomplete = true;
+                    hasNoCv = true;
+                }
+            }
+
+            return new JobDetailViewModel
+            {
+                Id = job.id,
+                Title = job.title,
+                CategoryName = job.job_categories != null ? job.job_categories.name : null,
+                Description = job.description,
+                Requirements = job.requirements,
+                Benefits = job.benefits,
+                CoverImageUrl = job.cover_image_url,
+                EmploymentType = job.employment_type,
+                Level = job.level,
+                WorkMode = job.work_mode,
+                City = job.city,
+                Address = job.address,
+                SalaryMin = job.salary_min,
+                SalaryMax = job.salary_max,
+                SalaryNegotiable = job.salary_negotiable,
+                Currency = job.currency,
+                MinExperienceYears = job.min_experience_years,
+                MinEducation = job.min_education,
+                Headcount = job.headcount,
+                Status = job.status,
+                PublishedAt = job.published_at,
+                ExpiresAt = job.expires_at,
+                ViewCount = viewCount,
+                Skills = skills,
+                Gallery = gallery,
+                SimilarJobs = GetSimilarJobs(id, job.category_id, job.city, 4),
+                CompanyId = company.id,
+                CompanyName = company.name,
+                CompanyLogoUrl = company.logo_url,
+                CompanyIndustry = company.industry,
+                CompanySize = company.company_size,
+                CompanyCity = company.city,
+                CompanyWebsite = company.website,
+                CompanyAddress = company.address,
+                CompanyDescription = company.description,
+                CompanyIsVerified = company.is_verified,
+                CompanyContact = companyContact,
+                IsOwner = isOwner,
+                IsLoggedIn = currentUserId.HasValue,
+                IsCandidate = isCandidate,
+                HasApplied = hasApplied,
+                ApplicationId = applicationId,
+                IsSaved = isSaved,
+                ProfileIncomplete = profileIncomplete,
+                HasNoCv = hasNoCv
+            };
+        }
+
+        public List<JobCardViewModel> GetSimilarJobs(long jobId, int? categoryId, string city, int limit = 4)
+        {
+            var now = DateTime.Now;
+            var query = _db.jobs.AsNoTracking()
+                .Where(j => j.id != jobId
+                    && j.status == JobStatus.Published
+                    && (!j.expires_at.HasValue || j.expires_at.Value >= now));
+
+            if (categoryId.HasValue)
+            {
+                query = query.OrderByDescending(j => j.category_id == categoryId.Value)
+                    .ThenByDescending(j => j.city == city)
+                    .ThenByDescending(j => j.published_at)
+                    .ThenByDescending(j => j.id);
+            }
+            else if (!string.IsNullOrEmpty(city))
+            {
+                query = query.OrderByDescending(j => j.city == city)
+                    .ThenByDescending(j => j.published_at)
+                    .ThenByDescending(j => j.id);
+            }
+            else
+            {
+                query = query.OrderByDescending(j => j.published_at)
+                    .ThenByDescending(j => j.id);
+            }
+
+            return query.Take(limit)
+                .Select(j => new JobCardViewModel
+                {
+                    Id = j.id,
+                    Title = j.title,
+                    CompanyName = j.companies.name,
+                    CompanyLogoUrl = j.companies.logo_url,
+                    CoverImageUrl = j.cover_image_url,
+                    City = j.city,
+                    EmploymentType = j.employment_type,
+                    Level = j.level,
+                    WorkMode = j.work_mode,
+                    SalaryMin = j.salary_min,
+                    SalaryMax = j.salary_max,
+                    Currency = j.currency,
+                    PublishedAt = j.published_at
+                })
+                .ToList();
+        }
+
+        public long? GetCompanyId(long userId)
+        {
+            return _db.company_members
+                .Where(m => m.user_id == userId && m.member_role != CompanyMemberRole.Viewer)
+                .Select(m => (long?)m.company_id)
+                .FirstOrDefault();
+        }
+
+        public string ValidateGalleryChange(JobFormViewModel model, long? jobId)
+        {
+            var uploads = GetGalleryUploads(model);
+            var removeIds = (model.RemoveGalleryImageIds ?? new List<long>()).Where(id => id > 0).Distinct().ToList();
+            int existingCount = 0;
+            if (jobId.HasValue)
+            {
+                var currentImages = _db.job_images.AsNoTracking()
+                    .Where(image => image.job_id == jobId.Value)
+                    .Select(image => image.id)
+                    .ToList();
+                existingCount = currentImages.Count - currentImages.Count(id => removeIds.Contains(id));
+            }
+
+            if (existingCount + uploads.Count > 8)
+                return "Mỗi tin tuyển dụng tối đa 8 ảnh trong thư viện.";
+
+            for (int i = 0; i < uploads.Count; i++)
+            {
+                string error = CompanyLogoStorage.ValidateJobGalleryImage(uploads[i]);
+                if (error != null) return error;
+            }
+
+            foreach (var image in model.ExistingGalleryImages ?? new List<JobGalleryFormImageViewModel>())
+            {
+                if (image == null) continue;
+                if (image.Caption != null && image.Caption.Length > 200)
+                    return "Chú thích ảnh tối đa 200 ký tự.";
+                if (image.SortOrder < 0 || image.SortOrder > short.MaxValue)
+                    return "Thứ tự ảnh không hợp lệ.";
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Shared public-job filter for MVC pages and the session-independent Web API.
+        /// </summary>
+        public IQueryable<jobs> PublicJobsQuery(DateTime now)
+        {
+            return _db.jobs.AsNoTracking().Where(job => job.status == JobStatus.Published
+                && (job.expires_at == null || job.expires_at >= now)
+                && !job.closed_by_admin
+                && (job.reject_reason == null || job.reject_reason == string.Empty));
+        }
+
+        public static bool IsPublicJob(jobs job, DateTime now)
+        {
+            return job != null && job.status == JobStatus.Published
+                && (!job.expires_at.HasValue || job.expires_at.Value >= now)
+                && !job.closed_by_admin
+                && (job.reject_reason == null || job.reject_reason == string.Empty);
+        }
+
+        public bool CategoryExists(int categoryId)
+        {
+            return _db.job_categories.Any(c => c.id == categoryId);
+        }
+
+        public bool ValidateSkillCriteria(JobFormViewModel model, out string error)
+        {
+            error = null;
+            if (model == null)
+            {
+                error = "Danh sách tiêu chí kỹ năng không hợp lệ.";
+                return false;
+            }
+
+            var selectedIds = model.SelectedSkillIds ?? new List<int>();
+            var submittedCriteria = model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>();
+            // Keep posting resilient when the browser does not run job.js: every selected skill gets defaults.
+            var criteria = submittedCriteria.Where(item => item != null).ToList();
+            var criteriaIds = new HashSet<int>(criteria.Select(item => item.SkillId));
+            foreach (var skillId in selectedIds.Distinct())
+            {
+                if (!criteriaIds.Contains(skillId))
+                {
+                    criteria.Add(new JobSkillCriteriaViewModel
+                    {
+                        SkillId = skillId,
+                        Importance = SkillImportance.Required,
+                        Weight = 5,
+                        MinProficiency = 1,
+                        MinYears = 0
+                    });
+                }
+            }
+            model.SkillCriteria = criteria;
+            if (criteria.Any(item => item == null))
+            {
+                error = "Danh sách tiêu chí kỹ năng không hợp lệ.";
+                return false;
+            }
+
+            var ids = criteria.Select(item => item.SkillId).ToList();
+            if (ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Count)
+            {
+                error = "Kỹ năng không hợp lệ hoặc bị chọn trùng.";
+                return false;
+            }
+
+            if (criteria.Any(item => !SkillImportance.All.Contains(item.Importance)
+                || item.Weight < 1 || item.Weight > 10
+                || item.MinProficiency < 1 || item.MinProficiency > 5
+                || item.MinYears < 0 || item.MinYears * 2m != decimal.Truncate(item.MinYears * 2m)))
+            {
+                error = "Một hoặc nhiều tiêu chí kỹ năng nằm ngoài giá trị cho phép.";
+                return false;
+            }
+
+            if (selectedIds.Distinct().Count() != selectedIds.Count
+                || !selectedIds.OrderBy(id => id).SequenceEqual(ids.OrderBy(id => id)))
+            {
+                error = "Danh sách kỹ năng đã chọn không khớp với bảng tiêu chí.";
+                return false;
+            }
+
+            if (ids.Count > 0 && _db.skills.AsNoTracking().Count(skill => ids.Contains(skill.id)) != ids.Count)
+            {
+                error = "Một hoặc nhiều kỹ năng không còn tồn tại.";
+                return false;
+            }
+
+            return true;
+        }
+
+        public void LoadFormOptions(JobFormViewModel model)
+        {
+            model.CategoryOptions = _db.job_categories
+                .AsNoTracking()
+                .OrderBy(c => c.name)
+                .ToList()
+                .Select(c => new SelectListItem
+                {
+                    Value = c.id.ToString(),
+                    Text = c.name,
+                    Selected = model.CategoryId == c.id
+                })
+                .ToList();
+
+            var skillOptions = _db.skills
+                .AsNoTracking()
+                .OrderBy(s => s.name)
+                .Select(s => new SkillOptionViewModel
+                {
+                    Id = s.id,
+                    Name = s.name,
+                    CategoryName = s.skill_categories.name
+                })
+                .ToList();
+
+            model.SkillSelector = new SkillSelectorViewModel
+            {
+                FieldName = "SelectedSkillIds",
+                Options = skillOptions,
+                SelectedIds = model.SelectedSkillIds != null && model.SelectedSkillIds.Count > 0
+                    ? model.SelectedSkillIds
+                    : (model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>()).Where(item => item != null).Select(item => item.SkillId).ToList()
+            };
+
+            var skillNames = skillOptions.ToDictionary(option => option.Id, option => option.Name);
+            foreach (var criteria in model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
+            {
+                string name;
+                if (criteria != null && skillNames.TryGetValue(criteria.SkillId, out name))
+                    criteria.SkillName = name;
+            }
+        }
+
+        public IList<JobSuggestionViewModel> Suggest(string keyword)
+        {
+            string escaped = keyword.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[");
+            string pattern = "%" + escaped + "%";
+            DateTime now = DateTime.Now;
+            const string sql = @"SELECT TOP (5)
+                    j.id AS Id, j.title AS Title, c.name AS Company, j.city AS City,
+                    j.salary_min AS SalaryMin, j.salary_max AS SalaryMax, j.currency AS Currency
+                FROM dbo.jobs AS j
+                INNER JOIN dbo.companies AS c ON c.id = j.company_id
+                WHERE j.status = @p0
+                  AND (j.expires_at IS NULL OR j.expires_at >= @p1)
+                  AND j.closed_by_admin = 0
+                  AND (j.reject_reason IS NULL OR j.reject_reason = N'')
+                  AND j.title LIKE @p2 ESCAPE N'\'
+                ORDER BY j.published_at DESC, j.id DESC";
+
+            return _db.Database.SqlQuery<RawJobSuggestion>(sql, JobStatus.Published, now, pattern)
+                .ToList()
+                .Select(row => new JobSuggestionViewModel
+                {
+                    Id = row.Id,
+                    Title = row.Title,
+                    Company = row.Company,
+                    City = row.City,
+                    Salary = JobDisplayHelper.Salary(row.SalaryMin, row.SalaryMax, row.Currency)
+                }).ToList();
+        }
+
+        public JobPreviewViewModel GetPublicPreview(long id)
+        {
+            var row = PublicJobsQuery(DateTime.Now).Where(job => job.id == id)
+                .Select(job => new
+                {
+                    job.id, job.title, Company = job.companies.name, job.city,
+                    job.salary_min, job.salary_max, job.currency, job.level,
+                    job.employment_type, job.work_mode, job.expires_at,
+                    job.description, job.cover_image_url
+                }).FirstOrDefault();
+            if (row == null) return null;
+
+            var skills = _db.job_skills.AsNoTracking().Where(skill => skill.job_id == id)
+                .OrderByDescending(skill => skill.weight).ThenBy(skill => skill.skills.name)
+                .Select(skill => skill.skills.name).Take(6).ToList();
+            string summary = row.description ?? "";
+            if (summary.Length > 220) summary = summary.Substring(0, 220);
+
+            return new JobPreviewViewModel
+            {
+                Id = row.id, Title = row.title, Company = row.Company, City = row.city,
+                Salary = JobDisplayHelper.Salary(row.salary_min, row.salary_max, row.currency),
+                Level = row.level, EmploymentType = row.employment_type, WorkMode = row.work_mode,
+                ExpiresAt = row.expires_at, Summary = summary, Skills = skills,
+                CoverUrl = row.cover_image_url
+            };
+        }
+
+        public long Create(JobCreateViewModel model, long userId, HttpServerUtilityBase server)
+        {
+            string galleryError = ValidateGalleryChange(model, null);
+            if (galleryError != null) throw new InvalidDataException(galleryError);
+
+            long? companyId = GetCompanyId(userId);
+            if (!companyId.HasValue)
+                throw new InvalidOperationException("Tài khoản chưa thuộc công ty nào.");
+
+            var now = DateTime.Now;
+
+            var job = new jobs
+            {
+                company_id = companyId.Value,
+                posted_by = userId,
+                slug = GenerateUniqueSlug(model.Title),
+                currency = "VND",
+                status = JobStatus.Pending,   // luôn chờ Admin duyệt, không cho người đăng tự chọn trạng thái
+                published_at = null,
+                view_count = 0,
+                created_at = now,
+                updated_at = now
+            };
+            ApplyFormFields(job, model);
+
+            string newCoverUrl = null;
+            if (model.CoverImage != null && model.CoverImage.ContentLength > 0)
+            {
+                string validationError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
+                if (validationError != null) throw new InvalidDataException(validationError);
+                newCoverUrl = CompanyLogoStorage.SaveJobCover(model.CoverImage, server);
+                job.cover_image_url = newCoverUrl;
+            }
+
+            var newGalleryUrls = new List<string>();
+            try
+            {
+                foreach (var file in GetGalleryUploads(model))
+                {
+                    string validationError = CompanyLogoStorage.ValidateJobGalleryImage(file);
+                    if (validationError != null) throw new InvalidDataException(validationError);
+                    string imageUrl = CompanyLogoStorage.SaveJobGalleryImage(file, server);
+                    newGalleryUrls.Add(imageUrl);
+                    job.job_images.Add(new job_images
+                    {
+                        image_url = imageUrl,
+                        sort_order = (short)(job.job_images.Count + 1),
+                        created_at = now
+                    });
+                }
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
+                throw;
+            }
+
+            foreach (var criteria in model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
+            {
+                job.job_skills.Add(new job_skills
+                {
+                    skill_id = criteria.SkillId,
+                    importance = criteria.Importance,
+                    weight = (byte)criteria.Weight,
+                    min_proficiency = (byte)criteria.MinProficiency,
+                    min_years = criteria.MinYears
+                });
+            }
+
+            _db.jobs.Add(job);
+            try
+            {
+                _db.SaveChanges(); // 1 lần SaveChanges = 1 transaction cho cả tin, job_skills và cover URL
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
+                throw;
+            }
+
+            return job.id;
+        }
+
+        public JobEditViewModel GetForEdit(long id, long userId)
+        {
+            var job = ManageableJobs(userId)
+                .Include(j => j.job_skills.Select(js => js.skills))
+                .Include(j => j.job_images)
+                .AsNoTracking()
+                .FirstOrDefault(j => j.id == id);
+
+            if (job == null) return null;
+
+            var model = new JobEditViewModel
+            {
+                Id = job.id,
+                CurrentStatus = job.status,
+                WillBeReviewedAgain = NeedsReapproval(job.status),
+                RejectReason = job.reject_reason,
+                ClosedByAdmin = job.closed_by_admin,
+                CategoryId = job.category_id,
+                Title = job.title,
+                Description = job.description,
+                Requirements = job.requirements,
+                Benefits = job.benefits,
+                CoverImageUrl = job.cover_image_url,
+                 ExistingGalleryImages = job.job_images.OrderBy(image => image.sort_order).ThenBy(image => image.id).Select(image => new JobGalleryFormImageViewModel
+                 {
+                     Id = image.id,
+                     Url = image.image_url,
+                     Caption = image.caption,
+                     SortOrder = image.sort_order
+                 }).ToList(),
+                EmploymentType = job.employment_type,
+                Level = job.level,
+                WorkMode = job.work_mode,
+                City = job.city,
+                Address = job.address,
+                SalaryMin = job.salary_min,
+                SalaryMax = job.salary_max,
+                SalaryNegotiable = job.salary_negotiable,
+                MinExperienceYears = job.min_experience_years,
+                MinEducation = job.min_education,
+                Headcount = job.headcount,
+                ExpiresAt = job.expires_at.HasValue ? (DateTime?)job.expires_at.Value.Date : null,
+                SelectedSkillIds = job.job_skills.Select(js => js.skill_id).ToList(),
+                SkillCriteria = job.job_skills.Select(js => new JobSkillCriteriaViewModel
+                {
+                    SkillId = js.skill_id,
+                    SkillName = js.skills.name,
+                    Importance = js.importance,
+                    Weight = js.weight,
+                    MinProficiency = js.min_proficiency,
+                    MinYears = js.min_years
+                }).ToList()
+            };
+
+            LoadFormOptions(model);
+            return model;
+        }
+
+        public string Update(JobEditViewModel model, long userId, HttpServerUtilityBase server)
+        {
+            var job = ManageableJobs(userId)
+                .Include(j => j.job_skills)
+                .Include(j => j.job_images)
+                .FirstOrDefault(j => j.id == model.Id);
+
+            if (job == null || job.closed_by_admin) return null;
+            if (!JobStatus.IsEditable(job.status)) return null;
+
+            string galleryError = ValidateGalleryChange(model, job.id);
+            if (galleryError != null) throw new InvalidDataException(galleryError);
+
+            bool hasNewCover = model.CoverImage != null && model.CoverImage.ContentLength > 0;
+            var galleryUploads = GetGalleryUploads(model);
+            var removeIds = (model.RemoveGalleryImageIds ?? new List<long>()).Where(id => id > 0).Distinct().ToList();
+            var imagesToRemove = job.job_images.Where(image => removeIds.Contains(image.id)).ToList();
+            var newGalleryUrls = new List<string>();
+            bool removeCover = model.RemoveCoverImage && !string.IsNullOrEmpty(job.cover_image_url) && !hasNewCover;
+            bool hasGalleryChanges = galleryUploads.Count > 0 || imagesToRemove.Count > 0 || HasGalleryMetadataChanges(job, model);
+            bool mediaOnlyChange = (hasNewCover || removeCover || hasGalleryChanges) && !HasNonMediaChanges(job, model);
+            string oldCoverUrl = job.cover_image_url;
+            string newCoverUrl = null;
+            if (hasNewCover)
+            {
+                string validationError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
+                if (validationError != null) throw new InvalidDataException(validationError);
+                newCoverUrl = CompanyLogoStorage.SaveJobCover(model.CoverImage, server);
+                job.cover_image_url = newCoverUrl;
+            }
+            else if (removeCover)
+            {
+                job.cover_image_url = null;
+            }
+
+            foreach (var image in model.ExistingGalleryImages ?? new List<JobGalleryFormImageViewModel>())
+            {
+                if (image == null) continue;
+                var existingImage = job.job_images.FirstOrDefault(item => item.id == image.Id);
+                if (existingImage == null || imagesToRemove.Any(item => item.id == existingImage.id)) continue;
+                existingImage.caption = string.IsNullOrWhiteSpace(image.Caption) ? null : image.Caption.Trim();
+                existingImage.sort_order = (short)Math.Max(0, Math.Min(short.MaxValue, image.SortOrder));
+            }
+
+            try
+            {
+                foreach (var file in galleryUploads)
+                {
+                    string validationError = CompanyLogoStorage.ValidateJobGalleryImage(file);
+                    if (validationError != null) throw new InvalidDataException(validationError);
+                    string imageUrl = CompanyLogoStorage.SaveJobGalleryImage(file, server);
+                    newGalleryUrls.Add(imageUrl);
+                    job.job_images.Add(new job_images
+                    {
+                        image_url = imageUrl,
+                        sort_order = (short)(job.job_images.Count + 1),
+                        created_at = DateTime.Now
+                    });
+                }
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
+                throw;
+            }
+            foreach (var image in imagesToRemove) _db.job_images.Remove(image);
+
+            bool wasRejected = job.status == JobStatus.Draft && !string.IsNullOrWhiteSpace(job.reject_reason);
+            ApplyFormFields(job, model); // slug giữ nguyên để link cũ không hỏng
+
+            if (mediaOnlyChange)
+            {
+                // Chỉ đổi ảnh bìa hoặc gallery thì giữ nguyên trạng thái và lý do xử lý hiện tại.
+            }
+            else if (wasRejected)
+            {
+                job.status = JobStatus.Pending;
+                job.reject_reason = null;
+                job.rejected_at = null;
+                job.published_at = null;
+            }
+            else if (NeedsReapproval(job.status))
+            {
+                job.status = JobStatus.Pending;
+                job.published_at = null;
+            }
+
+            // Đồng bộ tiêu chí trên khóa job_id + skill_id: giữ dòng cũ để cập nhật, bỏ dòng bị bỏ chọn.
+            var criteriaBySkillId = (model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>())
+                .ToDictionary(item => item.SkillId);
+            var toRemove = job.job_skills.Where(js => !criteriaBySkillId.ContainsKey(js.skill_id)).ToList();
+            foreach (var js in toRemove)
+                _db.job_skills.Remove(js);
+
+            foreach (var criteria in criteriaBySkillId.Values)
+            {
+                var existing = job.job_skills.FirstOrDefault(js => js.skill_id == criteria.SkillId);
+                if (existing == null)
+                {
+                    existing = new job_skills { skill_id = criteria.SkillId };
+                    job.job_skills.Add(existing);
+                }
+
+                existing.importance = criteria.Importance;
+                existing.weight = (byte)criteria.Weight;
+                existing.min_proficiency = (byte)criteria.MinProficiency;
+                existing.min_years = criteria.MinYears;
+            }
+
+            job.updated_at = DateTime.Now;
+            try
+            {
+                _db.SaveChanges();
+            }
+            catch
+            {
+                DeleteNewCoverQuietly(newCoverUrl, server);
+                DeleteNewGalleryQuietly(newGalleryUrls, server);
+                throw;
+            }
+
+            if ((hasNewCover || removeCover) && !string.IsNullOrEmpty(oldCoverUrl) && oldCoverUrl != job.cover_image_url)
+                DeleteOldCoverQuietly(oldCoverUrl, server);
+            foreach (var image in imagesToRemove) DeleteOldGalleryQuietly(image.image_url, server);
+
+            return job.status;
+        }
+
+        public List<JobManageItemViewModel> GetMyJobs(long userId)
+        {
+            var rows = ManageableJobs(userId)
+                .AsNoTracking()
+                .OrderByDescending(j => j.created_at)
+                .ThenByDescending(j => j.id)
+                .Select(j => new
+                {
+                    j.id,
+                    j.title,
+                    j.status,
+                    j.headcount,
+                    j.view_count,
+                    ApplicationCount = j.applications.Count(),
+                    j.created_at,
+                    j.published_at,
+                    j.expires_at,
+                    j.reject_reason,
+                    j.closed_by_admin
+                })
+                .ToList();
+
+            return rows.Select(r => new JobManageItemViewModel
+            {
+                Id = r.id,
+                Title = r.title,
+                Status = r.status,
+                Headcount = r.headcount,
+                ViewCount = r.view_count,
+                ApplicationCount = r.ApplicationCount,
+                CreatedAt = r.created_at,
+                PublishedAt = r.published_at,
+                ExpiresAt = r.expires_at,
+                RejectReason = r.reject_reason,
+                ClosedByAdmin = r.closed_by_admin
+            }).ToList();
+        }
+
+        public StatusChangeResult Pause(long id, long userId)
+        {
+            return ChangeStatus(id, userId, new[] { JobStatus.Published }, JobStatus.Paused);
+        }
+
+        public StatusChangeResult Resume(long id, long userId)
+        {
+            return ChangeStatus(id, userId, new[] { JobStatus.Paused }, JobStatus.Published);
+        }
+
+        public StatusChangeResult Close(long id, long userId)
+        {
+            return ChangeStatus(id, userId,
+                new[] { JobStatus.Draft, JobStatus.Pending, JobStatus.Published, JobStatus.Paused },
+                JobStatus.Closed);
+        }
+
+        private StatusChangeResult ChangeStatus(long id, long userId, string[] allowedFrom, string newStatus)
+        {
+            var job = ManageableJobs(userId).FirstOrDefault(j => j.id == id);
+            if (job == null) return StatusChangeResult.NotFound;
+            if (job.closed_by_admin) return StatusChangeResult.AdminClosed;
+            if (!allowedFrom.Contains(job.status)) return StatusChangeResult.InvalidState;
+
+            job.status = newStatus;
+            if (newStatus == JobStatus.Closed) job.closed_by_admin = false;
+            job.updated_at = DateTime.Now;
+            _db.SaveChanges();
+
+            return StatusChangeResult.Success;
+        }
+
+        // Tin đang công khai hoặc tạm dừng mà bị sửa nội dung thì phải được duyệt lại
+        private static bool NeedsReapproval(string status)
+        {
+            return RequireReapprovalOnEdit && (status == JobStatus.Published || status == JobStatus.Paused);
+        }
+
+        // Các tin mà user được quyền quản lý: tin của công ty mà user là thành viên (trừ vai trò chỉ xem)
+        private IQueryable<jobs> ManageableJobs(long userId)
+        {
+            return _db.jobs.Where(j => j.companies.company_members
+                .Any(m => m.user_id == userId && m.member_role != CompanyMemberRole.Viewer));
+        }
+
+        // Ghi các trường nhập từ form (dùng chung cho Create và Update)
+        private static void ApplyFormFields(jobs job, JobFormViewModel model)
+        {
+            job.category_id = model.CategoryId;
+            job.title = model.Title.Trim();
+            job.description = model.Description.Trim();
+            job.requirements = CleanText(model.Requirements);
+            job.benefits = CleanText(model.Benefits);
+            job.employment_type = model.EmploymentType;
+            job.level = model.Level;
+            job.work_mode = model.WorkMode;
+            job.city = CleanText(model.City);
+            job.address = CleanText(model.Address);
+            job.salary_min = model.SalaryMin;
+            job.salary_max = model.SalaryMax;
+            job.salary_negotiable = model.SalaryNegotiable;
+            job.min_experience_years = model.MinExperienceYears;
+            job.min_education = CleanText(model.MinEducation);
+            job.headcount = (short)model.Headcount;
+            job.expires_at = model.ExpiresAt.HasValue ? (DateTime?)EndOfDay(model.ExpiresAt.Value) : null;
+        }
+
+        private string GenerateUniqueSlug(string title)
+        {
+            string baseSlug = SlugHelper.ToSlug(title, 240);
+            string candidate = baseSlug;
+            int suffix = 2;
+
+            while (_db.jobs.Any(j => j.slug == candidate))
+            {
+                candidate = baseSlug + "-" + suffix;
+                suffix++;
+            }
+            return candidate;
+        }
+
+        private static string CleanText(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        // Hạn nộp chọn theo ngày -> hết hạn vào cuối ngày đó
+        private static DateTime EndOfDay(DateTime date)
+        {
+            return date.Date.AddDays(1).AddSeconds(-1);
+        }
+
+        private static bool HasNonMediaChanges(jobs job, JobEditViewModel model)
+        {
+            if (job.category_id != model.CategoryId || job.title != (model.Title ?? "").Trim()
+                || job.description != (model.Description ?? "").Trim()
+                || job.requirements != CleanText(model.Requirements) || job.benefits != CleanText(model.Benefits)
+                || job.employment_type != model.EmploymentType || job.level != model.Level
+                || job.work_mode != model.WorkMode || job.city != CleanText(model.City)
+                || job.address != CleanText(model.Address) || job.salary_min != model.SalaryMin
+                || job.salary_max != model.SalaryMax || job.salary_negotiable != model.SalaryNegotiable
+                || job.min_experience_years != model.MinExperienceYears || job.min_education != CleanText(model.MinEducation)
+                || job.headcount != model.Headcount)
+                return true;
+
+            DateTime? postedExpiry = model.ExpiresAt.HasValue ? (DateTime?)EndOfDay(model.ExpiresAt.Value) : null;
+            if (job.expires_at != postedExpiry) return true;
+
+            var criteria = model.SkillCriteria ?? new List<JobSkillCriteriaViewModel>();
+            if (job.job_skills.Count != criteria.Count) return true;
+            foreach (var criterion in criteria)
+            {
+                var existing = job.job_skills.FirstOrDefault(skill => skill.skill_id == criterion.SkillId);
+                if (existing == null || existing.importance != criterion.Importance || existing.weight != criterion.Weight
+                    || existing.min_proficiency != criterion.MinProficiency || existing.min_years != criterion.MinYears)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void DeleteNewCoverQuietly(string coverUrl, HttpServerUtilityBase server)
+        {
+            if (string.IsNullOrEmpty(coverUrl)) return;
+            try { CompanyLogoStorage.DeleteOwnedJobCover(coverUrl, server); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove uncommitted job cover: {0}", ex); }
+        }
+
+        private static List<HttpPostedFileBase> GetGalleryUploads(JobFormViewModel model)
+        {
+            return (model.GalleryImages ?? Enumerable.Empty<HttpPostedFileBase>())
+                .Where(file => file != null && file.ContentLength > 0)
+                .ToList();
+        }
+
+        private static bool HasGalleryMetadataChanges(jobs job, JobFormViewModel model)
+        {
+            foreach (var posted in model.ExistingGalleryImages ?? new List<JobGalleryFormImageViewModel>())
+            {
+                if (posted == null) continue;
+                var existing = job.job_images.FirstOrDefault(image => image.id == posted.Id);
+                if (existing == null) continue;
+                if (existing.caption != (string.IsNullOrWhiteSpace(posted.Caption) ? null : posted.Caption.Trim())
+                    || existing.sort_order != posted.SortOrder)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void DeleteNewGalleryQuietly(IEnumerable<string> imageUrls, HttpServerUtilityBase server)
+        {
+            foreach (string imageUrl in imageUrls ?? Enumerable.Empty<string>())
+            {
+                try { CompanyLogoStorage.DeleteOwnedJobGalleryImage(imageUrl, server); }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove uncommitted job gallery image: {0}", ex); }
+            }
+        }
+
+        private static void DeleteOldGalleryQuietly(string imageUrl, HttpServerUtilityBase server)
+        {
+            try { CompanyLogoStorage.DeleteOwnedJobGalleryImage(imageUrl, server); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove deleted job gallery image: {0}", ex); }
+        }
+
+        private static void DeleteOldCoverQuietly(string coverUrl, HttpServerUtilityBase server)
+        {
+            try { CompanyLogoStorage.DeleteOwnedJobCover(coverUrl, server); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to remove replaced job cover: {0}", ex); }
+        }
+
+        // Làm sạch dữ liệu từ query string: giá trị lạ bị bỏ, không ném lỗi
+        private static void NormalizeFilter(JobSearchViewModel model)
+        {
+            model.Keyword = string.IsNullOrWhiteSpace(model.Keyword) ? null : model.Keyword.Trim();
+            if (model.Keyword != null && model.Keyword.Length > MaxKeywordLength)
+                model.Keyword = model.Keyword.Substring(0, MaxKeywordLength);
+
+            model.City = string.IsNullOrWhiteSpace(model.City) ? null : model.City.Trim();
+
+            if (!JobLevel.All.Contains(model.Level)) model.Level = null;
+            if (!EmploymentType.All.Contains(model.EmploymentType)) model.EmploymentType = null;
+            if (!WorkMode.All.Contains(model.WorkMode)) model.WorkMode = null;
+            if (!JobSort.All.Contains(model.Sort)) model.Sort = JobSort.Newest;
+            if (model.MinMatch.HasValue && !JobSearchViewModel.AllowedMinMatchValues.Contains(model.MinMatch.Value))
+                model.MinMatch = null;
+
+            if (model.SalaryMin.HasValue && model.SalaryMin.Value < 0) model.SalaryMin = null;
+            if (model.SalaryMax.HasValue && model.SalaryMax.Value < 0) model.SalaryMax = null;
+
+            // Người dùng nhập ngược khoảng lương -> đổi chỗ
+            if (model.SalaryMin.HasValue && model.SalaryMax.HasValue && model.SalaryMin.Value > model.SalaryMax.Value)
+            {
+                int tmp = model.SalaryMin.Value;
+                model.SalaryMin = model.SalaryMax;
+                model.SalaryMax = tmp;
+            }
+        }
+
+        private static void ClampPage(JobSearchViewModel model)
+        {
+            if (model.Page > model.TotalPages) model.Page = model.TotalPages;
+            if (model.Page < 1) model.Page = 1;
+        }
+
+        private void LoadFilterOptions(JobSearchViewModel model)
+        {
+            model.CategoryOptions = _db.job_categories
+                .AsNoTracking()
+                .OrderBy(c => c.name)
+                .ToList()
+                .Select(c => new SelectListItem
+                {
+                    Value = c.id.ToString(),
+                    Text = c.name,
+                    Selected = model.CategoryId == c.id
+                })
+                .ToList();
+
+            var now = DateTime.Now;
+            model.CityOptions = _db.jobs
+                .AsNoTracking()
+                .Where(j => j.status == JobStatus.Published
+                         && (j.expires_at == null || j.expires_at >= now)
+                         && !j.closed_by_admin
+                         && (j.reject_reason == null || j.reject_reason == string.Empty)
+                         && j.city != null && j.city != "")
+                .Select(j => j.city)
+                .Distinct()
+                .OrderBy(c => c)
+                .ToList()
+                .Select(c => new SelectListItem { Value = c, Text = c, Selected = c == model.City })
+                .ToList();
+        }
+
+        public class RawJobSuggestion
+        {
+            public long Id { get; set; }
+            public string Title { get; set; }
+            public string Company { get; set; }
+            public string City { get; set; }
+            public int? SalaryMin { get; set; }
+            public int? SalaryMax { get; set; }
+            public string Currency { get; set; }
+        }
+
+        private class JobSkillName
+        {
+            public long JobId { get; set; }
+            public string Name { get; set; }
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\MatchingService.cs
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+using recruitment_website.Models.Application;
+
+namespace recruitment_website.Services
+{
+    public class MatchingService : IMatchingService
+    {
+        private readonly recruitment_dbEntities _db;
+
+        public MatchingService(recruitment_dbEntities db)
+        {
+            _db = db;
+        }
+
+        public MatchResult Calculate(long jobId, long candidateId)
+        {
+            var jobSkills = _db.job_skills.AsNoTracking()
+                .Where(skill => skill.job_id == jobId)
+                .Select(skill => new
+                {
+                    skill.job_id,
+                    skill.skill_id,
+                    skill.importance,
+                    skill.weight,
+                    skill.min_proficiency,
+                    skill.min_years,
+                    SkillName = skill.skills.name
+                })
+                .ToList()
+                .Select(skill => new JobSkillData
+                {
+                    JobId = skill.job_id,
+                    SkillId = skill.skill_id,
+                    Importance = skill.importance,
+                    Weight = skill.weight,
+                    MinProficiency = skill.min_proficiency,
+                    MinYears = skill.min_years,
+                    SkillName = skill.SkillName
+                }).ToList();
+
+            if (jobSkills.Count == 0)
+                return CalculateResult(jobSkills, new Dictionary<int, CandidateSkillData>());
+
+            var skillIds = jobSkills.Select(skill => skill.SkillId).Distinct().ToList();
+            var candidateSkills = _db.candidate_skills.AsNoTracking()
+                .Where(skill => skill.candidate_id == candidateId && skillIds.Contains(skill.skill_id))
+                .Select(skill => new
+                {
+                    skill.skill_id,
+                    skill.proficiency,
+                    skill.years_experience
+                })
+                .ToList()
+                .Select(skill => new CandidateSkillData
+                {
+                    SkillId = skill.skill_id,
+                    Proficiency = skill.proficiency,
+                    YearsExperience = skill.years_experience
+                })
+                .ToDictionary(skill => skill.SkillId);
+
+            return CalculateResult(jobSkills, candidateSkills);
+        }
+
+        public IDictionary<long, decimal?> CalculateScores(long candidateId, IReadOnlyCollection<long> jobIds)
+        {
+            bool candidateHasSkills;
+            return CalculateScores(candidateId, jobIds, out candidateHasSkills);
+        }
+
+        public IDictionary<long, decimal?> CalculateScores(long candidateId, IReadOnlyCollection<long> jobIds, out bool candidateHasSkills)
+        {
+            var ids = (jobIds ?? new long[0]).Distinct().ToList();
+
+            // Batch query 1: load criteria for the requested jobs.
+            var jobSkills = _db.job_skills.AsNoTracking()
+                .Where(skill => ids.Contains(skill.job_id))
+                .Select(skill => new
+                {
+                    skill.job_id,
+                    skill.skill_id,
+                    skill.importance,
+                    skill.weight,
+                    skill.min_proficiency,
+                    skill.min_years,
+                    SkillName = skill.skills.name
+                })
+                .ToList()
+                .Select(skill => new JobSkillData
+                {
+                    JobId = skill.job_id,
+                    SkillId = skill.skill_id,
+                    Importance = skill.importance,
+                    Weight = skill.weight,
+                    MinProficiency = skill.min_proficiency,
+                    MinYears = skill.min_years,
+                    SkillName = skill.SkillName
+                }).ToList();
+
+            // Batch query 2: read this candidate's skills once; also tells the UI when their profile has none.
+            var candidateSkillRows = _db.candidate_skills.AsNoTracking()
+                .Where(skill => skill.candidate_id == candidateId)
+                .Select(skill => new
+                {
+                    skill.skill_id,
+                    skill.proficiency,
+                    skill.years_experience
+                })
+                .ToList()
+                .Select(skill => new CandidateSkillData
+                {
+                    SkillId = skill.skill_id,
+                    Proficiency = skill.proficiency,
+                    YearsExperience = skill.years_experience
+                }).ToList();
+            candidateHasSkills = candidateSkillRows.Count > 0;
+            var candidateSkills = candidateSkillRows.ToDictionary(skill => skill.SkillId);
+
+            var scores = new Dictionary<long, decimal?>();
+            foreach (var group in jobSkills.GroupBy(skill => skill.JobId))
+                scores[group.Key] = CalculateResult(group.ToList(), candidateSkills).Score;
+
+            foreach (var jobId in ids)
+            {
+                if (!scores.ContainsKey(jobId))
+                    scores[jobId] = null;
+            }
+
+            return scores;
+        }
+
+        private static MatchResult CalculateResult(IReadOnlyCollection<JobSkillData> jobSkills, IDictionary<int, CandidateSkillData> candidateSkills)
+        {
+            if (jobSkills == null || jobSkills.Count == 0)
+                return new MatchResult { HasCriteria = false };
+
+            decimal totalWeight = 0m;
+            decimal matchedWeight = 0m;
+            int requiredTotal = 0;
+            int requiredMatched = 0;
+            var missingRequiredSkills = new List<string>();
+
+            foreach (var jobSkill in jobSkills)
+            {
+                totalWeight += jobSkill.Weight;
+                CandidateSkillData candidateSkill;
+                var isMatched = candidateSkills.TryGetValue(jobSkill.SkillId, out candidateSkill)
+                    && candidateSkill.Proficiency >= jobSkill.MinProficiency
+                    && candidateSkill.YearsExperience >= jobSkill.MinYears;
+
+                if (isMatched)
+                    matchedWeight += jobSkill.Weight;
+
+                if (jobSkill.Importance == SkillImportance.Required)
+                {
+                    requiredTotal++;
+                    if (isMatched)
+                        requiredMatched++;
+                    else
+                        missingRequiredSkills.Add(jobSkill.SkillName);
+                }
+            }
+
+            return new MatchResult
+            {
+                HasCriteria = true,
+                Score = totalWeight == 0m ? 0m : decimal.Round(100m * matchedWeight / totalWeight, 2),
+                RequiredMatched = requiredMatched,
+                RequiredTotal = requiredTotal,
+                MissingRequiredSkillNames = missingRequiredSkills
+            };
+        }
+
+        private sealed class JobSkillData
+        {
+            public long JobId { get; set; }
+            public int SkillId { get; set; }
+            public string Importance { get; set; }
+            public byte Weight { get; set; }
+            public byte MinProficiency { get; set; }
+            public decimal MinYears { get; set; }
+            public string SkillName { get; set; }
+        }
+
+        private sealed class CandidateSkillData
+        {
+            public int SkillId { get; set; }
+            public byte Proficiency { get; set; }
+            public decimal YearsExperience { get; set; }
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\NewsCoverStorage.cs
+using System;
+using System.IO;
+using System.Web;
+
+namespace recruitment_website.Services
+{
+    public static class NewsCoverStorage
+    {
+        private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+        private const int MaxSizeBytes = 2 * 1024 * 1024;
+        private const string VirtualFolder = "~/Content/uploads/news";
+
+        public static string Validate(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength == 0) return null;
+            string extension = Path.GetExtension(file.FileName ?? string.Empty).ToLowerInvariant();
+            if (Array.IndexOf(AllowedExtensions, extension) < 0)
+                return "Ảnh bìa chỉ chấp nhận .jpg, .jpeg, .png, .webp.";
+            if (file.ContentLength > MaxSizeBytes)
+                return "Ảnh bìa tối đa 2 MiB.";
+            if (!HasValidSignature(file, extension))
+                return "Nội dung file không phải ảnh hợp lệ.";
+            return null;
+        }
+
+        public static string Save(HttpPostedFileBase file, HttpServerUtilityBase server)
+        {
+            string extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            string folder = server.MapPath(VirtualFolder);
+            Directory.CreateDirectory(folder);
+            string name = Guid.NewGuid().ToString("N") + extension;
+            file.SaveAs(Path.Combine(folder, name));
+            return VirtualFolder + "/" + name;
+        }
+
+        public static void DeleteOwned(string imageUrl, HttpServerUtilityBase server)
+        {
+            if (string.IsNullOrEmpty(imageUrl) || !imageUrl.StartsWith(VirtualFolder + "/", StringComparison.Ordinal)) return;
+            string fileName = imageUrl.Substring(VirtualFolder.Length + 1);
+            if (fileName != Path.GetFileName(fileName)) return;
+            string physicalPath = server.MapPath(imageUrl);
+            if (File.Exists(physicalPath)) File.Delete(physicalPath);
+        }
+
+        private static bool HasValidSignature(HttpPostedFileBase file, string extension)
+        {
+            var header = new byte[12];
+            file.InputStream.Position = 0;
+            int read = file.InputStream.Read(header, 0, header.Length);
+            file.InputStream.Position = 0;
+            if (read < header.Length) return false;
+
+            if (extension == ".png")
+                return header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
+            if (extension == ".webp")
+                return header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
+                    && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50;
+            return header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\NewsService.cs
+using System;
+using System.Data.Entity;
+using System.Linq;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+using recruitment_website.Models.News;
+using recruitment_website.Models.Shared;
+
+namespace recruitment_website.Services
+{
+    public class NewsService : INewsService
+    {
+        private const int PublicPageSize = 9;
+        private const int AdminPageSize = 20;
+        private readonly recruitment_dbEntities _db;
+
+        public NewsService(recruitment_dbEntities db)
+        {
+            _db = db;
+        }
+
+        public NewsIndexViewModel GetPublicNews(int page)
+        {
+            DateTime now = DateTime.Now;
+            var query = PublicQuery(now);
+            int total = query.Count();
+            int totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PublicPageSize));
+            page = Math.Min(Math.Max(1, page), totalPages);
+
+            return new NewsIndexViewModel
+            {
+                Page = page,
+                TotalItems = total,
+                TotalPages = totalPages,
+                Items = query.OrderByDescending(article => article.published_at)
+                    .ThenByDescending(article => article.id)
+                    .Skip((page - 1) * PublicPageSize).Take(PublicPageSize)
+                    .Select(article => new NewsListItemViewModel
+                    {
+                        Id = article.id,
+                        Title = article.title,
+                        Summary = article.summary,
+                        CoverImageUrl = article.cover_image_url,
+                        PublishedAt = article.published_at
+                    }).ToList(),
+                Pagination = new PaginationViewModel
+                {
+                    Page = page,
+                    TotalPages = totalPages,
+                    Action = "Index",
+                    Controller = "News"
+                }
+            };
+        }
+
+        public NewsDetailViewModel GetPublicNewsDetail(long id)
+        {
+            DateTime now = DateTime.Now;
+            var article = PublicQuery(now).Where(item => item.id == id)
+                .Select(item => new NewsDetailViewModel
+                {
+                    Id = item.id,
+                    Title = item.title,
+                    Summary = item.summary,
+                    Content = item.content,
+                    CoverImageUrl = item.cover_image_url,
+                    PublishedAt = item.published_at.Value
+                }).FirstOrDefault();
+
+            if (article == null) return null;
+
+            article.RelatedNews = PublicQuery(now).Where(item => item.id != id)
+                .OrderByDescending(item => item.published_at).ThenByDescending(item => item.id)
+                .Take(3)
+                .Select(item => new NewsListItemViewModel
+                {
+                    Id = item.id,
+                    Title = item.title,
+                    Summary = item.summary,
+                    CoverImageUrl = item.cover_image_url,
+                    PublishedAt = item.published_at
+                }).ToList();
+            return article;
+        }
+
+        public AdminNewsIndexViewModel GetAdminNews(string status, string keyword, int page)
+        {
+            if (!NewsStatus.All.Contains(status)) status = null;
+            IQueryable<news_articles> query = _db.news_articles.AsNoTracking();
+            if (status != null) query = query.Where(item => item.status == status);
+            keyword = string.IsNullOrWhiteSpace(keyword) ? null : keyword.Trim();
+            if (keyword != null)
+            {
+                if (keyword.Length > 100) keyword = keyword.Substring(0, 100);
+                query = query.Where(item => item.title.Contains(keyword));
+            }
+
+            int total = query.Count();
+            int totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)AdminPageSize));
+            page = Math.Min(Math.Max(1, page), totalPages);
+            return new AdminNewsIndexViewModel
+            {
+                Status = status,
+                Keyword = keyword,
+                Page = page,
+                TotalPages = totalPages,
+                TotalItems = total,
+                Items = query.OrderByDescending(item => item.updated_at).ThenByDescending(item => item.id)
+                    .Skip((page - 1) * AdminPageSize).Take(AdminPageSize)
+                    .Select(item => new AdminNewsListItemViewModel
+                    {
+                        Id = item.id,
+                        Title = item.title,
+                        Summary = item.summary,
+                        CoverImageUrl = item.cover_image_url,
+                        Status = item.status,
+                        PublishedAt = item.published_at,
+                        CreatedAt = item.created_at
+                    }).ToList()
+            };
+        }
+
+        public NewsFormViewModel GetForEdit(long id)
+        {
+            return _db.news_articles.AsNoTracking().Where(item => item.id == id)
+                .Select(item => new NewsFormViewModel
+                {
+                    Id = item.id,
+                    Title = item.title,
+                    Summary = item.summary,
+                    Content = item.content,
+                    CoverImageUrl = item.cover_image_url
+                }).FirstOrDefault();
+        }
+
+        public long Create(NewsFormViewModel model, long userId, string coverImageUrl)
+        {
+            DateTime now = DateTime.Now;
+            var article = new news_articles
+            {
+                title = model.Title.Trim(),
+                summary = CleanSummary(model.Summary),
+                content = model.Content,
+                cover_image_url = coverImageUrl,
+                status = NewsStatus.Draft,
+                created_by = userId,
+                published_at = null,
+                created_at = now,
+                updated_at = now
+            };
+            _db.news_articles.Add(article);
+            _db.SaveChanges();
+            return article.id;
+        }
+
+        public bool Update(NewsFormViewModel model, string coverImageUrl)
+        {
+            if (model == null || !model.Id.HasValue) return false;
+            var article = _db.news_articles.FirstOrDefault(item => item.id == model.Id.Value);
+            if (article == null) return false;
+
+            article.title = model.Title.Trim();
+            article.summary = CleanSummary(model.Summary);
+            article.content = model.Content;
+            if (!string.IsNullOrWhiteSpace(coverImageUrl)) article.cover_image_url = coverImageUrl;
+            article.updated_at = DateTime.Now;
+            _db.SaveChanges();
+            return true;
+        }
+
+        public NewsActionResult ChangeStatus(long id, string newStatus)
+        {
+            if (!NewsStatus.All.Contains(newStatus)) return NewsActionResult.InvalidStatus;
+            var article = _db.news_articles.Find(id);
+            if (article == null) return NewsActionResult.NotFound;
+
+            DateTime now = DateTime.Now;
+            if (newStatus == NewsStatus.Published && !article.published_at.HasValue)
+                article.published_at = now;
+            article.status = newStatus;
+            article.updated_at = now;
+            _db.SaveChanges();
+            return NewsActionResult.Success;
+        }
+
+        private IQueryable<news_articles> PublicQuery(DateTime now)
+        {
+            return _db.news_articles.AsNoTracking()
+                .Where(article => article.status == NewsStatus.Published
+                    && article.published_at.HasValue && article.published_at.Value <= now);
+        }
+
+        private static string CleanSummary(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\NotificationService.cs
+using System;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+using recruitment_website.Models.Notification;
+
+namespace recruitment_website.Services
+{
+    public class NotificationService : INotificationService
+    {
+        private readonly recruitment_dbEntities _db;
+
+        public NotificationService() : this(new recruitment_dbEntities()) { }
+        public NotificationService(recruitment_dbEntities db) { _db = db; }
+
+        public void Create(long userId, string type, string title, string body, string linkUrl, long? createdBy)
+        {
+            Validate(type, title, body, linkUrl);
+            _db.notifications.Add(new notifications
+            {
+                user_id = userId, type = type, title = title.Trim(), body = body.Trim(),
+                link_url = linkUrl, created_by = createdBy, is_read = false, created_at = DateTime.Now
+            });
+            _db.SaveChanges();
+        }
+
+        public void Broadcast(string targetRole, string title, string body, string linkUrl, long adminId)
+        {
+            if (targetRole != null && targetRole != UserRole.Candidate && targetRole != UserRole.Employer)
+                throw new ArgumentException("Vai trò nhận thông báo không hợp lệ.", "targetRole");
+            Validate(NotificationType.System, title, body, linkUrl);
+            _db.notifications.Add(new notifications
+            {
+                user_id = null, target_role = targetRole, type = NotificationType.System,
+                title = title.Trim(), body = body.Trim(), link_url = linkUrl,
+                created_by = adminId, is_read = false, created_at = DateTime.Now
+            });
+            _db.SaveChanges();
+        }
+
+        public int UnreadCount(long userId, string role)
+        {
+            return _db.notifications.AsNoTracking().Count(n =>
+                n.created_at >= _db.users.Where(u => u.id == userId).Select(u => u.created_at).FirstOrDefault() &&
+                ((n.user_id == userId && !n.is_read) ||
+                 (n.user_id == null && (n.target_role == null || n.target_role == role) &&
+                  !_db.notification_reads.Any(r => r.notification_id == n.id && r.user_id == userId))));
+        }
+
+        public IList<NotificationItemViewModel> GetLatest(long userId, string role, int take)
+        {
+            take = Math.Max(1, Math.Min(take, 20));
+            return VisibleQuery(userId, role).OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
+                .Take(take).ToList();
+        }
+
+        public NotificationPageResult GetPage(long userId, string role, int page, int pageSize)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Max(1, Math.Min(pageSize, 20));
+            var query = VisibleQuery(userId, role);
+            int total = query.Count();
+            return new NotificationPageResult
+            {
+                Page = page, PageSize = pageSize, Total = total,
+                Items = query.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize).ToList()
+            };
+        }
+
+        public NotificationPageResult GetAdminBroadcasts(long adminId, int page, int pageSize)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Max(1, Math.Min(pageSize, 20));
+            var query = _db.notifications.AsNoTracking().Where(n => n.user_id == null && n.created_by == adminId)
+                .Select(n => new NotificationItemViewModel
+                {
+                    Id = n.id, Title = n.title, Body = n.body, LinkUrl = n.link_url,
+                    Type = n.type, TargetRole = n.target_role, IsRead = false, CreatedAt = n.created_at
+                });
+            int total = query.Count();
+            return new NotificationPageResult
+            {
+                Page = page, PageSize = pageSize, Total = total,
+                Items = query.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize).ToList()
+            };
+        }
+
+        public bool MarkRead(long userId, string role, long id)
+        {
+            var notification = _db.notifications.FirstOrDefault(n => n.id == id &&
+                n.created_at >= _db.users.Where(u => u.id == userId).Select(u => u.created_at).FirstOrDefault() &&
+                (n.user_id == userId || (n.user_id == null && (n.target_role == null || n.target_role == role))));
+            if (notification == null) return false;
+            if (notification.user_id == userId)
+            {
+                if (!notification.is_read) { notification.is_read = true; _db.SaveChanges(); }
+                return true;
+            }
+            if (!_db.notification_reads.Any(r => r.notification_id == id && r.user_id == userId))
+            {
+                _db.notification_reads.Add(new notification_reads
+                {
+                    notification_id = id, user_id = userId, read_at = DateTime.Now
+                });
+                _db.SaveChanges();
+            }
+            return true;
+        }
+
+        public void MarkAllRead(long userId, string role)
+        {
+            var privateUnread = _db.notifications.Where(n => n.user_id == userId && !n.is_read &&
+                n.created_at >= _db.users.Where(u => u.id == userId).Select(u => u.created_at).FirstOrDefault()).ToList();
+            foreach (var item in privateUnread) item.is_read = true;
+
+            var sharedUnreadIds = _db.notifications.AsNoTracking().Where(n => n.user_id == null &&
+                n.created_at >= _db.users.Where(u => u.id == userId).Select(u => u.created_at).FirstOrDefault() &&
+                (n.target_role == null || n.target_role == role) &&
+                !_db.notification_reads.Any(r => r.notification_id == n.id && r.user_id == userId))
+                .Select(n => n.id).ToList();
+            foreach (long notificationId in sharedUnreadIds)
+                _db.notification_reads.Add(new notification_reads
+                {
+                    notification_id = notificationId, user_id = userId, read_at = DateTime.Now
+                });
+            if (privateUnread.Count > 0 || sharedUnreadIds.Count > 0) _db.SaveChanges();
+        }
+
+        private IQueryable<NotificationItemViewModel> VisibleQuery(long userId, string role)
+        {
+            var cutoff = _db.users.Where(u => u.id == userId).Select(u => u.created_at).FirstOrDefault();
+            var privateItems = _db.notifications.AsNoTracking().Where(n => n.user_id == userId && n.created_at >= cutoff)
+                .Select(n => new NotificationItemViewModel
+                {
+                    Id = n.id, Title = n.title, Body = n.body, LinkUrl = n.link_url,
+                    Type = n.type, TargetRole = n.target_role, IsRead = n.is_read, CreatedAt = n.created_at
+                });
+            var sharedItems = _db.notifications.AsNoTracking().Where(n => n.user_id == null && n.created_at >= cutoff &&
+                    (n.target_role == null || n.target_role == role))
+                .Select(n => new NotificationItemViewModel
+                {
+                    Id = n.id, Title = n.title, Body = n.body, LinkUrl = n.link_url,
+                    Type = n.type, TargetRole = n.target_role,
+                    IsRead = _db.notification_reads.Any(r => r.notification_id == n.id && r.user_id == userId),
+                    CreatedAt = n.created_at
+                });
+            return privateItems.Concat(sharedItems);
+        }
+
+        private static void Validate(string type, string title, string body, string linkUrl)
+        {
+            if (!NotificationType.All.Contains(type)) throw new ArgumentException("Loại thông báo không hợp lệ.", "type");
+            if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 200) throw new ArgumentException("Tiêu đề không hợp lệ.", "title");
+            if (string.IsNullOrWhiteSpace(body) || body.Trim().Length > 1000) throw new ArgumentException("Nội dung không hợp lệ.", "body");
+            if (!string.IsNullOrEmpty(linkUrl) && (!linkUrl.StartsWith("/", StringComparison.Ordinal) ||
+                linkUrl.StartsWith("//", StringComparison.Ordinal) || linkUrl.StartsWith("/\\", StringComparison.Ordinal)))
+                throw new ArgumentException("Liên kết phải là đường dẫn nội bộ.", "linkUrl");
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\PublicApiService.cs
+using System;
+using System.Linq;
+using recruitment_website.Constants;
+using recruitment_website.DAL;
+using recruitment_website.Models.Api;
+
+namespace recruitment_website.Services
+{
+    /// <summary>Read-only, session-independent queries used by the public Web API.</summary>
+    public class PublicApiService
+    {
+        private readonly recruitment_dbEntities _db;
+        private readonly JobService _jobService;
+
+        public PublicApiService(recruitment_dbEntities db)
+        {
+            _db = db;
+            _jobService = new JobService(db);
+        }
+
+        public PagedResultDto<JobListItemDto> GetJobs(
+            string keyword, int? categoryId, string city, string level,
+            string employmentType, string workMode, int? salaryMin,
+            int page, int pageSize)
+        {
+            DateTime now = DateTime.Now;
+            var query = _jobService.PublicJobsQuery(now);
+
+            keyword = Normalize(keyword, 100);
+            city = Normalize(city, 100);
+            if (!string.IsNullOrEmpty(keyword)) query = query.Where(j => j.title.Contains(keyword));
+            if (categoryId.HasValue) query = query.Where(j => j.category_id == categoryId.Value);
+            if (!string.IsNullOrEmpty(city)) query = query.Where(j => j.city == city);
+            if (JobLevel.All.Contains(level)) query = query.Where(j => j.level == level);
+            if (EmploymentType.All.Contains(employmentType)) query = query.Where(j => j.employment_type == employmentType);
+            if (WorkMode.All.Contains(workMode)) query = query.Where(j => j.work_mode == workMode);
+            if (salaryMin.HasValue && salaryMin.Value >= 0)
+            {
+                int minimum = salaryMin.Value;
+                query = query.Where(j => (j.salary_max ?? j.salary_min) >= minimum);
+            }
+
+            int total = query.Count();
+            page = Math.Max(page, 1);
+            pageSize = NormalizePageSize(pageSize);
+            page = ClampPage(page, pageSize, total);
+            var items = query.OrderByDescending(j => j.published_at).ThenByDescending(j => j.id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(j => new JobListItemDto
+                {
+                    Id = j.id,
+                    Title = j.title,
+                    CategoryName = j.job_categories == null ? null : j.job_categories.name,
+                    City = j.city,
+                    Level = j.level,
+                    EmploymentType = j.employment_type,
+                    WorkMode = j.work_mode,
+                    SalaryMin = j.salary_min,
+                    SalaryMax = j.salary_max,
+                    SalaryNegotiable = j.salary_negotiable,
+                    Currency = j.currency,
+                    PublishedAt = j.published_at,
+                    Company = new CompanySummaryDto
+                    {
+                        Id = j.companies.id,
+                        Name = j.companies.name,
+                        LogoUrl = j.companies.logo_url,
+                        Website = j.companies.website
+                    }
+                }).ToList();
+
+            return new PagedResultDto<JobListItemDto>
+            {
+                Page = page,
+                PageSize = pageSize,
+                Total = total,
+                Items = items
+            };
+        }
+
+        public JobDetailDto GetJob(long id)
+        {
+            DateTime now = DateTime.Now;
+            var job = _jobService.PublicJobsQuery(now).Where(j => j.id == id)
+                .Select(j => new JobDetailDto
+                {
+                    Id = j.id,
+                    Title = j.title,
+                    CategoryName = j.job_categories == null ? null : j.job_categories.name,
+                    City = j.city,
+                    Level = j.level,
+                    EmploymentType = j.employment_type,
+                    WorkMode = j.work_mode,
+                    SalaryMin = j.salary_min,
+                    SalaryMax = j.salary_max,
+                    SalaryNegotiable = j.salary_negotiable,
+                    Currency = j.currency,
+                    PublishedAt = j.published_at,
+                    Description = j.description,
+                    Requirements = j.requirements,
+                    Benefits = j.benefits,
+                    Address = j.address,
+                    MinExperienceYears = j.min_experience_years,
+                    MinEducation = j.min_education,
+                    Headcount = j.headcount,
+                    ExpiresAt = j.expires_at,
+                    Company = new CompanySummaryDto
+                    {
+                        Id = j.companies.id,
+                        Name = j.companies.name,
+                        LogoUrl = j.companies.logo_url,
+                        Website = j.companies.website
+                    }
+                }).FirstOrDefault();
+
+            if (job == null) return null;
+
+            job.Skills = _db.job_skills.AsNoTracking().Where(skill => skill.job_id == id)
+                .OrderByDescending(skill => skill.weight)
+                .ThenBy(skill => skill.skills.name)
+                .Select(skill => new JobSkillDto
+                {
+                    Name = skill.skills.name,
+                    Importance = skill.importance,
+                    Weight = skill.weight,
+                    MinProficiency = skill.min_proficiency,
+                    MinYears = skill.min_years
+                }).ToList();
+
+            return job;
+        }
+
+        public PagedResultDto<CompanyListItemDto> GetCompanies(string keyword, int page, int pageSize)
+        {
+            DateTime now = DateTime.Now;
+            keyword = Normalize(keyword, 100);
+            IQueryable<companies> query = _db.companies.AsNoTracking();
+            if (!string.IsNullOrEmpty(keyword)) query = query.Where(company => company.name.Contains(keyword));
+
+            int total = query.Count();
+            page = Math.Max(page, 1);
+            pageSize = NormalizePageSize(pageSize);
+            page = ClampPage(page, pageSize, total);
+            var items = query.OrderByDescending(company => company.is_verified)
+                .ThenBy(company => company.name).ThenBy(company => company.id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(company => new CompanyListItemDto
+                {
+                    Id = company.id,
+                    Name = company.name,
+                    LogoUrl = company.logo_url,
+                    Website = company.website,
+                    Industry = company.industry,
+                    City = company.city,
+                    CompanySize = company.company_size,
+                    OpenJobCount = _jobService.PublicJobsQuery(now).Count(job => job.company_id == company.id)
+                }).ToList();
+
+            return new PagedResultDto<CompanyListItemDto>
+            {
+                Page = page,
+                PageSize = pageSize,
+                Total = total,
+                Items = items
+            };
+        }
+
+        public CompanyDetailDto GetCompany(long id)
+        {
+            DateTime now = DateTime.Now;
+            var company = _db.companies.AsNoTracking().Where(item => item.id == id)
+                .Select(item => new CompanyDetailDto
+                {
+                    Id = item.id,
+                    Name = item.name,
+                    LogoUrl = item.logo_url,
+                    Website = item.website,
+                    Industry = item.industry,
+                    City = item.city,
+                    CompanySize = item.company_size,
+                    Address = item.address,
+                    Description = item.description,
+                    OpenJobCount = _jobService.PublicJobsQuery(now).Count(job => job.company_id == item.id)
+                }).FirstOrDefault();
+
+            if (company == null) return null;
+
+            company.Jobs = _jobService.PublicJobsQuery(now).Where(job => job.company_id == id)
+                .OrderByDescending(job => job.published_at).ThenByDescending(job => job.id)
+                .Take(20)
+                .Select(job => new JobListItemDto
+                {
+                    Id = job.id,
+                    Title = job.title,
+                    CategoryName = job.job_categories == null ? null : job.job_categories.name,
+                    City = job.city,
+                    Level = job.level,
+                    EmploymentType = job.employment_type,
+                    WorkMode = job.work_mode,
+                    SalaryMin = job.salary_min,
+                    SalaryMax = job.salary_max,
+                    SalaryNegotiable = job.salary_negotiable,
+                    Currency = job.currency,
+                    PublishedAt = job.published_at,
+                    Company = new CompanySummaryDto
+                    {
+                        Id = job.companies.id,
+                        Name = job.companies.name,
+                        LogoUrl = job.companies.logo_url,
+                        Website = job.companies.website
+                    }
+                }).ToList();
+
+            return company;
+        }
+
+        public static int NormalizePageSize(int pageSize)
+        {
+            if (pageSize < 1) return 10;
+            return Math.Min(pageSize, 50);
+        }
+
+        private static int ClampPage(int page, int pageSize, int total)
+        {
+            int lastPage = (int)Math.Ceiling(total / (double)pageSize);
+            return lastPage == 0 ? 1 : Math.Min(page, lastPage);
+        }
+
+        private static string Normalize(string value, int maxLength)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+            value = value.Trim();
+            return value.Length > maxLength ? value.Substring(0, maxLength) : value;
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\SlugHelper.cs
+using System;
+using System.Globalization;
+using System.Text;
+
+namespace recruitment_website.Services
+{
+    /* Chuyển tiêu đề tiếng Việt thành slug không dấu, vd "Lập trình viên ASP.NET" -> "lap-trinh-vien-asp-net". */
+    public static class SlugHelper
+    {
+        private const string Fallback = "tin-tuyen-dung";
+
+        public static string ToSlug(string text, int maxLength = 240)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return Fallback;
+
+            string normalized = text.Trim().ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
+
+            var sb = new StringBuilder();
+            foreach (char c in normalized)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue; // bỏ dấu
+
+                if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+                    sb.Append(c);
+                else if (sb.Length > 0 && sb[sb.Length - 1] != '-')
+                    sb.Append('-');
+            }
+
+            string slug = sb.ToString().Trim('-');
+            if (slug.Length > maxLength) slug = slug.Substring(0, maxLength).Trim('-');
+
+            return slug.Length == 0 ? Fallback : slug;
+        }
+    }
+}
+
+//==== D:\LTW\recruitment-website\Services\StatusChangeResult.cs
+namespace recruitment_website.Services
+{
+    /* Kết quả của thao tác đổi trạng thái tin (Pause / Resume / Close). */
+    public enum StatusChangeResult
+    {
+        Success,
+        NotFound,      // tin không tồn tại hoặc không thuộc công ty của người thao tác
+        InvalidState,  // trạng thái hiện tại không cho phép thao tác này
+        AdminClosed    // tin đã bị Admin đóng
+    }
+}

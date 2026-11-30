@@ -174,6 +174,7 @@
 │  ├─📁 company
 │  │  └─📄 company.js
 │  ├─📁 job
+│  │  ├─📄 job-gallery.js
 │  │  ├─📄 job-preview.js
 │  │  ├─📄 job-search-suggest.js
 │  │  └─📄 job.js

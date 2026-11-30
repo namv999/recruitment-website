@@ -19,7 +19,10 @@
         {
             @Html.AntiForgeryToken()
             @Html.HiddenFor(model => model.Id)
-            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger" })
+            if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "alert alert-danger" })
+            }
 
             <div class="mb-3">
                 @Html.LabelFor(model => model.Title, new { @class = "form-label small fw-semibold text-secondary" })

@@ -364,3 +364,7 @@ FodyWeavers.xsd
 
 ConnectionStrings.config
 Content/uploads/
+!Content/uploads/
+Content/uploads/*
+!Content/uploads/logos/
+!Content/uploads/logos/*.png
