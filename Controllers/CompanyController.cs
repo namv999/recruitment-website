@@ -135,6 +135,7 @@ namespace recruitment_website.Controllers
             if (membership == null) return NoCompany();
 
             var company = membership.companies;
+            SetCurrentUserAvatarUrl(company.logo_url);
             return View(new CompanyProfileViewModel
             {
                 Id = company.id,
@@ -242,6 +243,7 @@ namespace recruitment_website.Controllers
             }
 
             if (company.logo_url != oldLogo) CompanyLogoStorage.DeleteOwned(oldLogo, Server);
+            SetCurrentUserAvatarUrl(company.logo_url);
 
             TempData["Success"] = "Đã cập nhật hồ sơ công ty.";
             return RedirectToAction("Profile");

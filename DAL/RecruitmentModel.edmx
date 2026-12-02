@@ -87,6 +87,7 @@
           <Property Name="open_to_work" Type="bit" Nullable="false" />
           <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
           <Property Name="updated_at" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="avatar_url" Type="nvarchar" MaxLength="300" />
         </EntityType>
         <EntityType Name="companies">
           <Key>
@@ -137,6 +138,7 @@
           <Property Name="id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
           <Property Name="name" Type="nvarchar" MaxLength="150" Nullable="false" />
           <Property Name="slug" Type="nvarchar" MaxLength="170" Nullable="false" />
+          <Property Name="is_active" Type="bit" Nullable="false" />
         </EntityType>
         <EntityType Name="job_images">
           <Key>
@@ -236,6 +238,18 @@
           <Property Name="is_read" Type="bit" Nullable="false" />
           <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
         </EntityType>
+        <EntityType Name="password_reset_otps">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="bigint" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="user_id" Type="bigint" Nullable="false" />
+          <Property Name="otp_hash" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="expires_at" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="attempt_count" Type="int" Nullable="false" />
+          <Property Name="used_at" Type="datetime2" Precision="7" />
+          <Property Name="created_at" Type="datetime2" Precision="7" Nullable="false" />
+        </EntityType>
         <EntityType Name="saved_jobs">
           <Key>
             <PropertyRef Name="candidate_id" />
@@ -259,6 +273,7 @@
           </Key>
           <Property Name="id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
           <Property Name="name" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="is_active" Type="bit" Nullable="false" />
         </EntityType>
         <EntityType Name="skills">
           <Key>
@@ -268,6 +283,7 @@
           <Property Name="category_id" Type="int" />
           <Property Name="name" Type="nvarchar" MaxLength="100" Nullable="false" />
           <Property Name="slug" Type="nvarchar" MaxLength="120" Nullable="false" />
+          <Property Name="is_active" Type="bit" Nullable="false" />
         </EntityType>
         <EntityType Name="sysdiagrams">
           <Key>
@@ -664,6 +680,20 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_pro_users">
+          <End Role="users" Type="Self.users" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="password_reset_otps" Type="Self.password_reset_otps" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="password_reset_otps">
+              <PropertyRef Name="user_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="recruitment_dbModelStoreContainer">
           <EntitySet Name="application_status_history" EntityType="Self.application_status_history" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="applications" EntityType="Self.applications" Schema="dbo" store:Type="Tables" />
@@ -681,6 +711,7 @@
           <EntitySet Name="news_articles" EntityType="Self.news_articles" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="notification_reads" EntityType="Self.notification_reads" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="notifications" EntityType="Self.notifications" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="password_reset_otps" EntityType="Self.password_reset_otps" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="saved_jobs" EntityType="Self.saved_jobs" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="skill_aliases" EntityType="Self.skill_aliases" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="skill_categories" EntityType="Self.skill_categories" Schema="dbo" store:Type="Tables" />
@@ -799,6 +830,10 @@
             <End Role="users" EntitySet="users" />
             <End Role="notification_reads" EntitySet="notification_reads" />
           </AssociationSet>
+          <AssociationSet Name="FK_pro_users" Association="Self.FK_pro_users">
+            <End Role="users" EntitySet="users" />
+            <End Role="password_reset_otps" EntitySet="password_reset_otps" />
+          </AssociationSet>
         </EntityContainer>
       </Schema></edmx:StorageModels>
     <!-- CSDL content -->
@@ -903,6 +938,7 @@
           <NavigationProperty Name="users" Relationship="Self.FK__candidate__user___6FE99F9F" FromRole="candidates" ToRole="users" />
           <NavigationProperty Name="cvs" Relationship="Self.FK__cvs__candidate_i__02084FDA" FromRole="candidates" ToRole="cvs" />
           <NavigationProperty Name="saved_jobs" Relationship="Self.FK__saved_job__candi__3864608B" FromRole="candidates" ToRole="saved_jobs" />
+          <Property Name="avatar_url" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
         </EntityType>
         <EntityType Name="companies">
           <Key>
@@ -960,6 +996,7 @@
           <Property Name="name" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="slug" Type="String" MaxLength="170" FixedLength="false" Unicode="true" Nullable="false" />
           <NavigationProperty Name="jobs" Relationship="Self.FK__jobs__category_i__1AD3FDA4" FromRole="job_categories" ToRole="jobs" />
+          <Property Name="is_active" Type="Boolean" Nullable="false" />
         </EntityType>
         <EntityType Name="job_skills">
           <Key>
@@ -1045,6 +1082,7 @@
           <Property Name="id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
           <Property Name="name" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
           <NavigationProperty Name="skills" Relationship="Self.FK__skills__category__628FA481" FromRole="skill_categories" ToRole="skills" />
+          <Property Name="is_active" Type="Boolean" Nullable="false" />
         </EntityType>
         <EntityType Name="skills">
           <Key>
@@ -1058,6 +1096,7 @@
           <NavigationProperty Name="job_skills" Relationship="Self.FK__job_skill__skill__2645B050" FromRole="skills" ToRole="job_skills" />
           <NavigationProperty Name="skill_aliases" Relationship="Self.FK__skill_ali__skill__66603565" FromRole="skills" ToRole="skill_aliases" />
           <NavigationProperty Name="skill_categories" Relationship="Self.FK__skills__category__628FA481" FromRole="skills" ToRole="skill_categories" />
+          <Property Name="is_active" Type="Boolean" Nullable="false" />
         </EntityType>
         <EntityType Name="sysdiagrams">
           <Key>
@@ -1089,6 +1128,7 @@
           <NavigationProperty Name="notification_reads" Relationship="recruitment_dbModel.FK_nreads_user" FromRole="users" ToRole="notification_reads" />
           <NavigationProperty Name="notifications" Relationship="recruitment_dbModel.FK_notifications_creator" FromRole="users" ToRole="notifications" />
           <NavigationProperty Name="notifications1" Relationship="recruitment_dbModel.FK_notifications_user" FromRole="users" ToRole="notifications" />
+          <NavigationProperty Name="password_reset_otps" Relationship="recruitment_dbModel.FK_pro_users" FromRole="users" ToRole="password_reset_otps" />
         </EntityType>
         <Association Name="FK__applicati__appli__339FAB6E">
           <End Role="applications" Type="Self.applications" Multiplicity="1">
@@ -1519,6 +1559,11 @@
             <End Role="jobs" EntitySet="jobs" />
             <End Role="job_images" EntitySet="job_images" />
           </AssociationSet>
+          <EntitySet Name="password_reset_otps" EntityType="recruitment_dbModel.password_reset_otps" />
+          <AssociationSet Name="FK_pro_users" Association="recruitment_dbModel.FK_pro_users">
+            <End Role="users" EntitySet="users" />
+            <End Role="password_reset_otps" EntitySet="password_reset_otps" />
+          </AssociationSet>
         </EntityContainer>
         <EntityType Name="news_articles">
           <Key>
@@ -1655,6 +1700,33 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <EntityType Name="password_reset_otps">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="Int64" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="user_id" Type="Int64" Nullable="false" />
+          <Property Name="otp_hash" Type="String" Nullable="false" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="expires_at" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="attempt_count" Type="Int32" Nullable="false" />
+          <Property Name="used_at" Type="DateTime" Precision="7" />
+          <Property Name="created_at" Type="DateTime" Nullable="false" Precision="7" />
+          <NavigationProperty Name="users" Relationship="recruitment_dbModel.FK_pro_users" FromRole="password_reset_otps" ToRole="users" />
+        </EntityType>
+        <Association Name="FK_pro_users">
+          <End Type="recruitment_dbModel.users" Role="users" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Type="recruitment_dbModel.password_reset_otps" Role="password_reset_otps" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="users">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="password_reset_otps">
+              <PropertyRef Name="user_id" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
       </Schema>
     </edmx:ConceptualModels>
     <!-- C-S mapping content -->
@@ -1731,6 +1803,7 @@
           <EntitySetMapping Name="candidates">
             <EntityTypeMapping TypeName="recruitment_dbModel.candidates">
               <MappingFragment StoreEntitySet="candidates">
+                <ScalarProperty Name="avatar_url" ColumnName="avatar_url" />
                 <ScalarProperty Name="id" ColumnName="id" />
                 <ScalarProperty Name="user_id" ColumnName="user_id" />
                 <ScalarProperty Name="full_name" ColumnName="full_name" />
@@ -1796,6 +1869,7 @@
           <EntitySetMapping Name="job_categories">
             <EntityTypeMapping TypeName="recruitment_dbModel.job_categories">
               <MappingFragment StoreEntitySet="job_categories">
+                <ScalarProperty Name="is_active" ColumnName="is_active" />
                 <ScalarProperty Name="id" ColumnName="id" />
                 <ScalarProperty Name="name" ColumnName="name" />
                 <ScalarProperty Name="slug" ColumnName="slug" />
@@ -1872,6 +1946,7 @@
           <EntitySetMapping Name="skill_categories">
             <EntityTypeMapping TypeName="recruitment_dbModel.skill_categories">
               <MappingFragment StoreEntitySet="skill_categories">
+                <ScalarProperty Name="is_active" ColumnName="is_active" />
                 <ScalarProperty Name="id" ColumnName="id" />
                 <ScalarProperty Name="name" ColumnName="name" />
               </MappingFragment>
@@ -1880,6 +1955,7 @@
           <EntitySetMapping Name="skills">
             <EntityTypeMapping TypeName="recruitment_dbModel.skills">
               <MappingFragment StoreEntitySet="skills">
+                <ScalarProperty Name="is_active" ColumnName="is_active" />
                 <ScalarProperty Name="id" ColumnName="id" />
                 <ScalarProperty Name="category_id" ColumnName="category_id" />
                 <ScalarProperty Name="name" ColumnName="name" />
@@ -1961,6 +2037,19 @@
                 <ScalarProperty Name="caption" ColumnName="caption" />
                 <ScalarProperty Name="image_url" ColumnName="image_url" />
                 <ScalarProperty Name="job_id" ColumnName="job_id" />
+                <ScalarProperty Name="id" ColumnName="id" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="password_reset_otps">
+            <EntityTypeMapping TypeName="recruitment_dbModel.password_reset_otps">
+              <MappingFragment StoreEntitySet="password_reset_otps">
+                <ScalarProperty Name="created_at" ColumnName="created_at" />
+                <ScalarProperty Name="used_at" ColumnName="used_at" />
+                <ScalarProperty Name="attempt_count" ColumnName="attempt_count" />
+                <ScalarProperty Name="expires_at" ColumnName="expires_at" />
+                <ScalarProperty Name="otp_hash" ColumnName="otp_hash" />
+                <ScalarProperty Name="user_id" ColumnName="user_id" />
                 <ScalarProperty Name="id" ColumnName="id" />
               </MappingFragment>
             </EntityTypeMapping>

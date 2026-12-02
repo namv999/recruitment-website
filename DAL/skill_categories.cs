@@ -22,6 +22,7 @@ namespace recruitment_website.DAL
     
         public int id { get; set; }
         public string name { get; set; }
+        public bool is_active { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<skills> skills { get; set; }

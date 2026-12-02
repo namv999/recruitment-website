@@ -7,6 +7,8 @@ using System.Web.Helpers;
 using System.Web.Mvc;
 using recruitment_website.Constants;
 using recruitment_website.Models;
+using recruitment_website.Models.Auth;
+using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
 {
@@ -39,6 +41,7 @@ namespace recruitment_website.Controllers
             Session["UserId"] = user.id;
             Session["UserRole"] = user.role;
             Session["FullName"] = GetFullName(user);
+            SetCurrentUserAvatarUrl(GetAvatarUrl(user));
 
             user.last_login_at = DateTime.Now;
             db.SaveChanges();
@@ -66,7 +69,23 @@ namespace recruitment_website.Controllers
         {
             if (user.role == UserRole.Candidate)
                 return user.candidates.FirstOrDefault()?.full_name ?? user.email;
-            return user.company_members.FirstOrDefault()?.full_name ?? user.email;
+            return user.company_members.OrderBy(member => member.company_id).FirstOrDefault()?.full_name ?? user.email;
+        }
+
+        private string GetAvatarUrl(users user)
+        {
+            if (user.role == UserRole.Candidate)
+                return db.candidates
+                    .Where(candidate => candidate.user_id == user.id)
+                    .Select(candidate => candidate.avatar_url)
+                    .FirstOrDefault();
+            if (user.role == UserRole.Employer)
+                return db.company_members
+                    .Where(member => member.user_id == user.id)
+                    .OrderBy(member => member.company_id)
+                    .Select(member => member.companies.logo_url)
+                    .FirstOrDefault();
+            return null;
         }
 
         [AllowAnonymous]
@@ -177,6 +196,54 @@ namespace recruitment_website.Controllers
             }
 
             TempData["Success"] = "Vui lòng đăng nhập lại để tiếp tục.";
+            return RedirectToAction("Login");
+        }
+
+        [AllowAnonymous]
+        [HttpGet]
+        public ActionResult ForgotPassword()
+        {
+            if (IsLoggedIn) return RedirectToAction("Index", "Home");
+            return View(new ForgotPasswordViewModel());
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ForgotPassword(ForgotPasswordViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            IPasswordResetService service = new PasswordResetService(db, new SmtpEmailService());
+            service.RequestOtp(model.Email);
+
+            TempData["Success"] = "Nếu email tồn tại trong hệ thống, mã OTP 6 số đã được gửi. Mã có hiệu lực 10 phút.";
+            return RedirectToAction("ResetPassword", new { email = model.Email });
+        }
+
+        [AllowAnonymous]
+        [HttpGet]
+        public ActionResult ResetPassword(string email)
+        {
+            if (IsLoggedIn) return RedirectToAction("Index", "Home");
+            return View(new ResetPasswordViewModel { Email = email });
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ResetPassword(ResetPasswordViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            IPasswordResetService service = new PasswordResetService(db, new SmtpEmailService());
+            if (!service.ResetPassword(model.Email, model.Otp, model.NewPassword))
+            {
+                ModelState.AddModelError(string.Empty, "Mã OTP không đúng hoặc đã hết hạn.");
+                return View(model);
+            }
+
+            TempData["Success"] = "Đổi mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.";
             return RedirectToAction("Login");
         }
     }

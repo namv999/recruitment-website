@@ -73,6 +73,7 @@ namespace recruitment_website.Models.Application
         public string CvTitle { get; set; }
 
         public string CandidateName { get; set; }
+        public string CandidateAvatarUrl { get; set; }
         public string Email { get; set; }
         public string Phone { get; set; }
         public string City { get; set; }

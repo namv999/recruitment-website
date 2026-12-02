@@ -3,6 +3,15 @@ using System.Linq;
 
 namespace recruitment_website.Constants
 {
+    /// <summary>Quy tắc khôi phục mật khẩu bằng OTP</summary>
+    public static class PasswordResetRules
+    {
+        public const int OtpLifetimeMinutes = 10;
+        public const int MaxVerifyAttempts = 5;
+        public const int ResendCooldownSeconds = 60;
+        public const int MaxRequestsPerHour = 5;
+    }
+
     /*
         Hằng số dùng chung, khớp 1-1 với CHECK constraint trong database.
         KHÔNG gõ tay chuỗi như "published", "full_time"... ở bất kỳ chỗ nào khác — dùng class ở đây.

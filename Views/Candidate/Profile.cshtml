@@ -5,38 +5,46 @@
 }
 
 @section styles {
-    <link rel="stylesheet" href="~/Content/css/candidate/candidate.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/candidate/candidate.css?v=2")" />
 }
 
 <div class="container my-4 candidate-profile-container">
     <!-- Header Thông tin cá nhân -->
     <div class="card p-4 mb-4 shadow-sm bento-card candidate-header-card">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-            <div>
-                <h2 class="mb-1 fw-bold">@(string.IsNullOrEmpty(Model.FullName) ? "Chưa cập nhật họ tên" : Model.FullName)</h2>
-                <p class="text-muted mb-2">@(string.IsNullOrEmpty(Model.Headline) ? "Chưa cập nhật chức danh/mục tiêu" : Model.Headline)</p>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    @if (Model.OpenToWork)
-                    {
-                        <span class="badge bg-success">Đang tìm việc</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">Không tìm việc</span>
-                    }
+            <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-3 cand-profile-heading">
+                @Html.Partial("_CandidateAvatar", null, new ViewDataDictionary
+                {
+                    { "AvatarUrl", Model.AvatarUrl },
+                    { "FullName", Model.FullName },
+                    { "Size", "lg" }
+                })
+                <div class="text-center text-md-start">
+                    <h2 class="mb-1 fw-bold">@(string.IsNullOrEmpty(Model.FullName) ? "Chưa cập nhật họ tên" : Model.FullName)</h2>
+                    <p class="text-muted mb-2">@(string.IsNullOrEmpty(Model.Headline) ? "Chưa cập nhật chức danh/mục tiêu" : Model.Headline)</p>
+                    <div class="d-flex flex-wrap justify-content-center justify-content-md-start align-items-center gap-2">
+                        @if (Model.OpenToWork)
+                        {
+                            <span class="badge bg-success">Đang tìm việc</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Không tìm việc</span>
+                        }
 
-                    @if (!string.IsNullOrEmpty(Model.City))
-                    {
-                        <span class="badge bg-light text-dark border"><i class="bi bi-geo-alt"></i> @Model.City</span>
-                    }
-                    <span class="badge bg-light text-dark border">@Model.TotalExperienceYears năm kinh nghiệm</span>
-                    @if (!string.IsNullOrEmpty(Model.HighestEducationLabel))
-                    {
-                        <span class="badge bg-light text-dark border">@Model.HighestEducationLabel</span>
-                    }
+                        @if (!string.IsNullOrEmpty(Model.City))
+                        {
+                            <span class="badge bg-light text-dark border"><i class="bi bi-geo-alt"></i> @Model.City</span>
+                        }
+                        <span class="badge bg-light text-dark border">@Model.TotalExperienceYears năm kinh nghiệm</span>
+                        @if (!string.IsNullOrEmpty(Model.HighestEducationLabel))
+                        {
+                            <span class="badge bg-light text-dark border">@Model.HighestEducationLabel</span>
+                        }
+                    </div>
                 </div>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap justify-content-center justify-content-md-end gap-2 cand-profile-actions">
                 <a href="@Url.Action("Edit", "Candidate")" class="btn btn-outline-secondary">
                     <i class="bi bi-pencil"></i> Chỉnh sửa hồ sơ
                 </a>
@@ -305,5 +313,5 @@
 </div>
 
 @section scripts {
-    <script src="~/Scripts/candidate/candidate.js"></script>
+    <script src="@Url.Content("~/Scripts/candidate/candidate.js?v=2")"></script>
 }

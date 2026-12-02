@@ -3,11 +3,11 @@
 @{
     ViewBag.Title = "Quản lý tin tuyển dụng";
     ViewBag.ActiveTab = "Jobs";
-    ViewBag.Subtitle = "Lọc tin theo trạng thái, tìm theo tiêu đề hoặc tên công ty, và đóng tin đang tuyển.";
+    ViewBag.Subtitle = "Lọc tin theo trạng thái, xem chi tiết và đóng tin kèm lý do gửi nhà tuyển dụng.";
 }
 
 @section styles {
-    <link rel="stylesheet" href="~/Content/css/admin/admin.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/admin/admin.css?v=3")" />
 }
 
 <div class="container py-2">
@@ -41,7 +41,7 @@
 
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead><tr><th>Tin tuyển dụng</th><th>Công ty</th><th>Trạng thái</th><th>Đơn</th><th>Ngày tạo</th><th></th></tr></thead>
+                <thead><tr><th>Tin tuyển dụng</th><th>Công ty</th><th>Trạng thái</th><th>Đơn</th><th>Ngày tạo</th><th class="text-end">Thao tác</th></tr></thead>
                 <tbody>
                     @if (Model.Jobs == null || Model.Jobs.Count == 0)
                     {
@@ -51,20 +51,28 @@
                     {
                         foreach (var job in Model.Jobs)
                         {
+                            var statusClass = job.Status == JobStatus.Pending ? "admin-job-status-pending" :
+                                job.Status == JobStatus.Published ? "admin-job-status-published" :
+                                job.Status == JobStatus.Paused ? "admin-job-status-paused" :
+                                "admin-job-status-closed";
                             <tr>
                                 <td class="fw-semibold">@job.Title</td>
                                 <td>@job.CompanyName</td>
-                                <td><span class="badge bg-secondary">@JobStatus.Label(job.Status)</span></td>
+                                <td><span class="badge admin-job-status-badge @statusClass">@JobStatus.Label(job.Status)</span></td>
                                 <td>@job.ApplicationCount</td>
                                 <td>@job.CreatedAt.ToString("dd/MM/yyyy")</td>
                                 <td class="text-end">
+                                    <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                                        <a href="@Url.Action("Details", "Job", new { id = job.Id })" target="_blank" class="btn btn-sm btn-outline-secondary" title="Xem chi tiết tin">
+                                            <i class="bi bi-eye me-1" aria-hidden="true"></i>Xem chi tiết
+                                        </a>
                                     @if (job.Status == JobStatus.Published || job.Status == JobStatus.Paused)
                                     {
-                                        using (Html.BeginForm("CloseJob", "Admin", new { id = job.Id }, FormMethod.Post, new { @class = "d-inline", data_confirm = "Đóng tin tuyển dụng này?" }))
-                                        {
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Đóng tin</button>
-                                        }
+                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="collapse" data-bs-target="#admin-close-job-@job.Id"
+                                                aria-expanded="false" aria-controls="admin-close-job-@job.Id">
+                                            Đóng tin
+                                        </button>
                                     }
                                     @if (job.Status == JobStatus.Closed && job.ClosedByAdmin)
                                     {
@@ -73,6 +81,21 @@
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-outline-success">Mở lại</button>
                                         }
+                                    }
+                                    </div>
+                                    @if (job.Status == JobStatus.Published || job.Status == JobStatus.Paused)
+                                    {
+                                        <div class="collapse admin-job-close-panel mt-2" id="admin-close-job-@job.Id">
+                                            @using (Html.BeginForm("CloseJob", "Admin", new { id = job.Id }, FormMethod.Post, new { @class = "admin-job-close-form text-start" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <label class="form-label small fw-semibold" for="admin-close-reason-@job.Id">Lý do đóng tin (10–500 ký tự)</label>
+                                                <textarea class="form-control form-control-sm mb-2" id="admin-close-reason-@job.Id"
+                                                          name="reason" rows="3" minlength="10" maxlength="500" required></textarea>
+                                                <p class="small text-muted mb-2">Lý do sẽ được gửi đến nhà tuyển dụng qua thông báo trong hệ thống.</p>
+                                                <button type="submit" class="btn btn-sm btn-danger">Xác nhận đóng tin</button>
+                                            }
+                                        </div>
                                     }
                                 </td>
                             </tr>

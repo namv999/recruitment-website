@@ -26,6 +26,7 @@ namespace recruitment_website.DAL
         public Nullable<int> category_id { get; set; }
         public string name { get; set; }
         public string slug { get; set; }
+        public bool is_active { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<candidate_skills> candidate_skills { get; set; }

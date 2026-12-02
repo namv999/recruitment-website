@@ -55,6 +55,10 @@
                                    name="@Model.FieldName" value="@option.Id"
                                    checked="@Model.IsSelected(option.Id)" />
                             <span class="skill-selector-option-name">@option.Name</span>
+                            @if (!option.IsSelectable)
+                            {
+                                <span class="small text-muted ms-1">(chỉ áp dụng cho dữ liệu hiện tại)</span>
+                            }
                         </label>
                     }
                 </div>

@@ -214,6 +214,9 @@
     <Compile Include="DAL\news_articles.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="DAL\password_reset_otps.cs">
+      <DependentUpon>RecruitmentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="DAL\notification_reads.cs">
       <DependentUpon>RecruitmentModel.tt</DependentUpon>
     </Compile>
@@ -292,6 +295,7 @@
     <Compile Include="Models\Notification\NotificationViewModels.cs" />
     <Compile Include="Models\LoginViewModel.cs" />
     <Compile Include="Models\RegisterViewModel.cs" />
+    <Compile Include="Models\Auth\PasswordResetViewModels.cs" />
     <Compile Include="Models\SavedJob\SavedJobItemViewModel.cs" />
     <Compile Include="Models\Job\JobCardViewModel.cs" />
     <Compile Include="Models\Job\JobCreateViewModel.cs" />
@@ -308,6 +312,10 @@
     <Compile Include="Models\Shared\SkillSelectorViewModel.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\IJobService.cs" />
+    <Compile Include="Services\IEmailService.cs" />
+    <Compile Include="Services\SmtpEmailService.cs" />
+    <Compile Include="Services\IPasswordResetService.cs" />
+    <Compile Include="Services\PasswordResetService.cs" />
     <Compile Include="Services\IApplicationService.cs" />
     <Compile Include="Services\ApplicationService.cs" />
     <Compile Include="Services\AdminJobService.cs" />
@@ -349,6 +357,7 @@
     <Content Include="Content\css\job\job.css" />
     <Content Include="Content\css\Shared\skill-selector.css" />
     <Content Include="Content\css\site.css" />
+    <Content Include="Content\css\layout\layout.css" />
     <Content Include="Content\images\hero\lam-viec-nhom.png" />
     <!-- Hero images (Prompt U2) -->
     <Content Include="Content\images\hero\phong-van.png" />
@@ -365,6 +374,20 @@
     <Content Include="Content\images\placeholders\job-cover-placeholder.svg" />
     <Content Include="Content\images\placeholders\news-cover-placeholder.svg" />
     <Content Include="Content\images\placeholders\news-cover.svg" />
+    <Content Include="Content\images\news\chuan-bi-ho-so-ung-tuyen-cong-nghe.png" />
+    <Content Include="Content\images\news\cach-viet-cv.png" />
+    <Content Include="Content\images\news\dam-phan-muc-luong.png" />
+    <Content Include="Content\images\news\hoc-tap-lien-tuc.png" />
+    <Content Include="Content\images\news\hoc-tiep-hay-di-lam.png" />
+    <Content Include="Content\images\news\ke-toan-tai-chinh.png" />
+    <Content Include="Content\images\news\ky-nang-mem.png" />
+    <Content Include="Content\images\news\ky-nang-nen-tang-nghe-nghiep-it.png" />
+    <Content Include="Content\images\news\lam-viec-nhom-du-an-phan-mem.png" />
+    <Content Include="Content\images\news\lam-viec-tu-xa.png" />
+    <Content Include="Content\images\news\mo-hinh-lam-viec-linh-hoat.png" />
+    <Content Include="Content\images\news\nghe-logistics.png" />
+    <Content Include="Content\images\news\nhan-su-y-te.png" />
+    <Content Include="Content\images\news\phong-van-dau-tien.png" />
     <Content Include="DAL\RecruitmentModel.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <DependentUpon>RecruitmentModel.edmx</DependentUpon>
@@ -430,6 +453,8 @@
     <Content Include="Views\Home\AccessDenied.cshtml" />
     <Content Include="Views\Account\Login.cshtml" />
     <Content Include="Views\Account\Register.cshtml" />
+    <Content Include="Views\Account\ForgotPassword.cshtml" />
+    <Content Include="Views\Account\ResetPassword.cshtml" />
     <Content Include="Content\css\home\home.css" />
     <Content Include="Content\css\auth\auth.css" />
     <Content Include="Content\css\company\company.css" />
@@ -466,6 +491,7 @@
     <Content Include="Views\Shared\_JobCard.cshtml" />
     <Content Include="Views\Shared\_JobCover.cshtml" />
     <Content Include="Views\Shared\_CompanyLogo.cshtml" />
+    <Content Include="Views\Shared\_CandidateAvatar.cshtml" />
     <Content Include="Views\Shared\_Pagination.cshtml" />
     <Content Include="Views\Shared\_SkillSelector.cshtml" />
     <Content Include="Content\css\admin\admin.css" />
@@ -488,6 +514,7 @@
     <Content Include="Views\Notification\Index.cshtml" />
     <Content Include="docs\API.md" />
     <Content Include="docs\sql\seed-company-logos.sql" />
+    <Content Include="docs\sql\soft-delete-taxonomies.sql" />
     <Content Include="Content\uploads\logos\logo_an_tam_cong_nghe_512.png" />
     <Content Include="Content\uploads\logos\logo_bien_xanh_512.png" />
     <Content Include="Content\uploads\logos\logo_canh_dieu_512.png" />
@@ -539,6 +566,8 @@
     <Content Include="Content\bootstrap-grid.min.css.map" />
     <Content Include="Content\bootstrap-grid.css.map" />
     <None Include="packages.config" />
+    <None Include="Smtp.config" />
+    <None Include="Smtp.config.example" />
     <Content Include="Scripts\bootstrap.min.js.map" />
     <Content Include="Scripts\bootstrap.js.map" />
     <Content Include="Scripts\bootstrap.esm.min.js.map" />

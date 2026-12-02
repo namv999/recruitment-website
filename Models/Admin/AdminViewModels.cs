@@ -57,6 +57,7 @@ namespace recruitment_website.Models.Admin
         public IList<AdminSkillItemViewModel> Skills { get; set; }
         public IEnumerable<SelectListItem> Categories { get; set; }
         public string Keyword { get; set; }
+        public bool IncludeInactive { get; set; }
     }
 
     public class AdminSkillItemViewModel
@@ -67,6 +68,8 @@ namespace recruitment_website.Models.Admin
         public string CategoryName { get; set; }
         public int CandidateUsageCount { get; set; }
         public int JobUsageCount { get; set; }
+        public bool IsActive { get; set; }
+        public bool IsAvailable { get; set; }
     }
 
     public class AdminSkillFormViewModel
@@ -87,6 +90,7 @@ namespace recruitment_website.Models.Admin
     {
         public IList<AdminCategoryItemViewModel> SkillCategories { get; set; }
         public IList<AdminCategoryItemViewModel> JobCategories { get; set; }
+        public bool IncludeInactive { get; set; }
     }
 
     public class AdminCategoryItemViewModel
@@ -94,6 +98,7 @@ namespace recruitment_website.Models.Admin
         public int Id { get; set; }
         public string Name { get; set; }
         public int UsageCount { get; set; }
+        public bool IsActive { get; set; }
     }
 
     public class AdminJobsViewModel

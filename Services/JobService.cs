@@ -56,7 +56,7 @@ namespace recruitment_website.Services
             if (model.CategoryId.HasValue)
             {
                 int categoryId = model.CategoryId.Value;
-                query = query.Where(j => j.category_id == categoryId);
+                query = query.Where(j => j.category_id == categoryId && j.job_categories.is_active);
             }
 
             if (!string.IsNullOrEmpty(model.City))
@@ -505,12 +505,14 @@ namespace recruitment_website.Services
                 && (job.reject_reason == null || job.reject_reason == string.Empty);
         }
 
-        public bool CategoryExists(int categoryId)
+        public bool CategoryExists(int categoryId, long? existingJobId = null)
         {
-            return _db.job_categories.Any(c => c.id == categoryId);
+            return _db.job_categories.Any(c => c.id == categoryId
+                && (c.is_active || (existingJobId.HasValue
+                    && _db.jobs.Any(job => job.id == existingJobId.Value && job.category_id == categoryId))));
         }
 
-        public bool ValidateSkillCriteria(JobFormViewModel model, out string error)
+        public bool ValidateSkillCriteria(JobFormViewModel model, long? existingJobId, out string error)
         {
             error = null;
             if (model == null)
@@ -568,37 +570,56 @@ namespace recruitment_website.Services
                 return false;
             }
 
-            if (ids.Count > 0 && _db.skills.AsNoTracking().Count(skill => ids.Contains(skill.id)) != ids.Count)
+            var existingJobSkillIds = existingJobId.HasValue
+                ? _db.job_skills.AsNoTracking().Where(skill => skill.job_id == existingJobId.Value)
+                    .Select(skill => skill.skill_id).ToList()
+                : new List<int>();
+            if (ids.Count > 0 && _db.skills.AsNoTracking().Count(skill => ids.Contains(skill.id)
+                && ((skill.is_active && (skill.category_id == null || skill.skill_categories.is_active))
+                    || existingJobSkillIds.Contains(skill.id))) != ids.Count)
             {
-                error = "Một hoặc nhiều kỹ năng không còn tồn tại.";
+                error = "Một hoặc nhiều kỹ năng đã ngừng sử dụng hoặc không còn tồn tại.";
                 return false;
             }
 
             return true;
         }
 
-        public void LoadFormOptions(JobFormViewModel model)
+        public void LoadFormOptions(JobFormViewModel model, long? existingJobId = null)
         {
-            model.CategoryOptions = _db.job_categories
-                .AsNoTracking()
-                .OrderBy(c => c.name)
+            int? currentCategoryId = existingJobId.HasValue
+                ? _db.jobs.Where(job => job.id == existingJobId.Value).Select(job => job.category_id).FirstOrDefault()
+                : null;
+            model.CategoryOptions = _db.job_categories.AsNoTracking()
+                .Where(category => category.is_active || (currentCategoryId.HasValue && category.id == currentCategoryId.Value))
+                .OrderBy(category => category.name)
                 .ToList()
-                .Select(c => new SelectListItem
+                .Select(category => new SelectListItem
                 {
-                    Value = c.id.ToString(),
-                    Text = c.name,
-                    Selected = model.CategoryId == c.id
+                    Value = category.id.ToString(),
+                    Text = category.is_active ? category.name : category.name + " (Ngừng sử dụng)",
+                    Selected = model.CategoryId == category.id
                 })
                 .ToList();
 
+            var currentlyAssignedSkillIds = existingJobId.HasValue
+                ? _db.job_skills.AsNoTracking().Where(skill => skill.job_id == existingJobId.Value)
+                    .Select(skill => skill.skill_id).ToList()
+                : new List<int>();
+            var postedSkillIds = model.SelectedSkillIds ?? new List<int>();
             var skillOptions = _db.skills
                 .AsNoTracking()
+                .Where(skill => (skill.is_active && (skill.category_id == null || skill.skill_categories.is_active))
+                    || (currentlyAssignedSkillIds.Contains(skill.id) && postedSkillIds.Contains(skill.id)))
                 .OrderBy(s => s.name)
                 .Select(s => new SkillOptionViewModel
                 {
                     Id = s.id,
                     Name = s.name,
-                    CategoryName = s.skill_categories.name
+                    CategoryName = s.skill_categories == null
+                        ? "Chưa phân nhóm"
+                        : (s.skill_categories.is_active ? s.skill_categories.name : s.skill_categories.name + " (đã ngừng)"),
+                    IsSelectable = s.is_active && (s.category_id == null || s.skill_categories.is_active)
                 })
                 .ToList();
 
@@ -816,7 +837,7 @@ namespace recruitment_website.Services
                 }).ToList()
             };
 
-            LoadFormOptions(model);
+            LoadFormOptions(model, job.id);
             return model;
         }
 
@@ -1194,6 +1215,7 @@ namespace recruitment_website.Services
         {
             model.CategoryOptions = _db.job_categories
                 .AsNoTracking()
+                .Where(category => category.is_active)
                 .OrderBy(c => c.name)
                 .ToList()
                 .Select(c => new SelectListItem

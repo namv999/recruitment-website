@@ -39,6 +39,10 @@ namespace recruitment_website.Models.Candidate
 
         public bool OpenToWork { get; set; }
 
+        // Chỉ dùng để render ảnh hiện tại; không nhận giá trị này từ form.
+        public string CurrentAvatarUrl { get; set; }
+        public bool RemoveAvatar { get; set; }
+
         // Dropdown do ViewModel cấp sẵn, View chỉ việc render
         public IEnumerable<SelectListItem> GenderOptions
         {

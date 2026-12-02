@@ -1,0 +1,22 @@
+@{
+    var avatarUrl = ViewData["AvatarUrl"] as string;
+    var fullName = (ViewData["FullName"] as string ?? string.Empty).Trim();
+    var size = ViewData["Size"] as string;
+    if (size != "sm" && size != "md" && size != "lg")
+    {
+        size = "md";
+    }
+
+    var nameParts = fullName.Split((char[])null, System.StringSplitOptions.RemoveEmptyEntries);
+    var initial = nameParts.Length == 0 ? "?" : nameParts[nameParts.Length - 1].Substring(0, 1).ToUpperInvariant();
+    var altText = string.IsNullOrWhiteSpace(fullName) ? "Ảnh đại diện" : "Ảnh đại diện của " + fullName;
+}
+
+@if (!string.IsNullOrWhiteSpace(avatarUrl))
+{
+    <img class="cand-avatar cand-avatar-@size" src="@Url.Content(avatarUrl)" alt="@altText" />
+}
+else
+{
+    <span class="cand-avatar cand-avatar-@size cand-avatar-fallback" aria-label="@altText">@initial</span>
+}

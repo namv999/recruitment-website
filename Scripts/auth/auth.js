@@ -74,4 +74,9 @@ $(function () {
         $this.removeClass('input-validation-error');
         $this.siblings('.field-validation-error').fadeOut(200);
     });
+
+    // OTP accepts digits only and is limited to six characters, including pasted text.
+    $('.auth-otp-input').on('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 6);
+    });
 });

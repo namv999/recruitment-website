@@ -21,11 +21,11 @@ Thay mọi `{HASH_123456}` trong `seed-demo-accounts.sql` bằng kết quả BCr
 
 Script dữ liệu lấy nguyên `password_hash` từ tài khoản `employer1@fpt-example.com` đã được tạo ở bước 2; nếu tài khoản đó không tồn tại, script dừng trước khi ghi dữ liệu. Tám employer và mười ứng viên `@demo-example.com` dùng chung hash đó, đăng nhập bằng mật khẩu demo `123456`. Tài khoản gốc `employer1@fpt-example.com` chỉ là nguồn hash; dùng `nhatuyendung1@demo-example.com` đến `nhatuyendung8@demo-example.com` cho kịch bản employer.
 
-Seed tạo 8 công ty (6 xác minh), 20 tin (18 `published`, gồm hai tin sắp hết hạn và một tin có `expires_at` đã qua; thêm một `pending` và một `draft` bị từ chối), 10 ứng viên có các tổ hợp kỹ năng khác nhau, 12 đơn với lịch sử trạng thái và 6 bài tin tức. Giá trị status, level, employment type, work mode, importance và company size dùng các giá trị có trong `Constants/AppConstants.cs` và EDMX. Các ngày hết hạn được tính tương đối từ lúc chạy script.
+Seed tạo 8 công ty (6 xác minh), 20 tin (18 `published`, gồm hai tin sắp hết hạn và một tin có `expires_at` đã qua; thêm một `pending` và một `draft` bị từ chối), 10 ứng viên có các tổ hợp kỹ năng khác nhau, 12 đơn với lịch sử trạng thái và 14 bài tin tức (12 `published`, một `draft`, một `archived`). Mỗi bài tin seed có ảnh bìa trong `Content/images/news/`; các ảnh này phải được phát hành cùng ứng dụng để URL trong database hoạt động. Giá trị status, level, employment type, work mode, importance và company size dùng các giá trị có trong `Constants/AppConstants.cs` và EDMX. Các ngày hết hạn được tính tương đối từ lúc chạy script.
 
 `applications.cv_id` là bắt buộc theo EDMX. Vì vậy script tạo một bản ghi CV giữ chỗ cho mỗi ứng viên có đơn; `file_url` trỏ tới `~/App_Data/cvs/demo-seed-placeholder/NOT_PRESENT/`, thư mục không được tạo bởi script. **Tải CV của các đơn seed sẽ báo không tìm thấy tệp.** Không chép CV thật vào đường dẫn này. Số điện thoại company member là số giữ chỗ `0000000001`–`0000000008`, không thể gọi.
 
-Script có transaction, `XACT_ABORT`, kiểm tra theo email/tax code/slug/title và khóa ứng viên-tin, nên chạy lại không tạo bản sao. Các công ty dùng mã thuế số giả lập `9900000001`–`9900000008`; không đại diện cho doanh nghiệp thật. Ảnh bìa tin tức để trống.
+Script có transaction, `XACT_ABORT`, kiểm tra theo email/tax code/slug/title và khóa ứng viên-tin, nên chạy lại không tạo bản sao. Các công ty dùng mã thuế số giả lập `9900000001`–`9900000008`; không đại diện cho doanh nghiệp thật. Script cập nhật ảnh bìa cho sáu bài cũ và tạo thêm tám bài dùng các ảnh còn lại.
 
 ## Xóa dữ liệu demo
 
@@ -57,8 +57,12 @@ DELETE FROM dbo.candidates WHERE id IN (SELECT id FROM @DemoCandidates);
 DELETE FROM dbo.job_skills WHERE job_id IN (SELECT id FROM @DemoJobs);
 DELETE FROM dbo.jobs WHERE id IN (SELECT id FROM @DemoJobs);
 DELETE FROM dbo.news_articles WHERE title IN
- (N'Kỹ năng nền tảng trong hành trình nghề nghiệp IT',N'Làm việc nhóm trong các dự án phần mềm',
-  N'Chuẩn bị hồ sơ ứng tuyển công nghệ',N'Tìm hiểu mô hình làm việc linh hoạt',
+ (N'Kỹ năng nền tảng trong hành trình nghề nghiệp IT',N'Kỹ năng mềm giúp phối hợp hiệu quả',
+  N'Làm việc nhóm trong các dự án phần mềm',N'Chuẩn bị cho buổi phỏng vấn đầu tiên',
+  N'Chuẩn bị hồ sơ ứng tuyển công nghệ',N'Cách viết CV công nghệ rõ ràng và thuyết phục',
+  N'Tìm hiểu mô hình làm việc linh hoạt',N'Bắt đầu làm việc từ xa hiệu quả',
+  N'Khám phá cơ hội nghề nghiệp trong ngành logistics',N'Cơ hội nghề nghiệp trong lĩnh vực nhân sự y tế',
+  N'Phát triển nghề nghiệp trong kế toán tài chính',N'Cách trao đổi về mức lương khi phỏng vấn',
   N'Ghi chú bản nháp về định hướng nghề nghiệp',N'Lưu trữ: góc nhìn về học tập liên tục');
 DELETE FROM dbo.company_members WHERE user_id IN (SELECT id FROM @DemoUsers)
   OR company_id IN (SELECT id FROM dbo.companies WHERE tax_code BETWEEN N'9900000001' AND N'9900000008');
@@ -75,7 +79,7 @@ DELETE FROM dbo.users WHERE id IN (SELECT id FROM @DemoUsers)
 COMMIT TRANSACTION;
 ```
 
-Lệnh trên xóa tài khoản có email demo và dữ liệu gắn với chúng; nó không xóa ba tài khoản gốc `@fpt-example.com`, `@gmail-example.com`, `@recruitment-example.com`. Các bài tin seed do tài khoản admin gốc tạo nên được nhận diện bằng sáu tiêu đề cụ thể.
+Lệnh trên xóa tài khoản có email demo và dữ liệu gắn với chúng; nó không xóa ba tài khoản gốc `@fpt-example.com`, `@gmail-example.com`, `@recruitment-example.com`. Các bài tin seed do tài khoản admin gốc tạo nên được nhận diện bằng 14 tiêu đề cụ thể. Script seed có thể chạy lại để cập nhật ảnh bìa cho các bài hiện có.
 
 ## Lưu ý về schema
 

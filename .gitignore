@@ -363,6 +363,7 @@ MigrationBackup/
 FodyWeavers.xsd
 
 ConnectionStrings.config
+Smtp.config
 Content/uploads/
 !Content/uploads/
 Content/uploads/*

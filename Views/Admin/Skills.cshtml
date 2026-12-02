@@ -24,10 +24,14 @@
                         </span>
                         <input type="text" name="keyword" class="form-control border-start-0 ps-0" placeholder="Tìm kiếm kỹ năng..." value="@Model.Keyword" />
                     </div>
+                    if (Model.IncludeInactive)
+                    {
+                        <input type="hidden" name="includeInactive" value="true" />
+                    }
                     <button type="submit" class="btn btn-outline-secondary">Tìm</button>
                     if (!string.IsNullOrEmpty(Model.Keyword))
                     {
-                        <a href="@Url.Action("Skills", "Admin")" class="btn btn-outline-secondary" title="Đặt lại">
+                        <a href="@Url.Action("Skills", "Admin", new { includeInactive = Model.IncludeInactive })" class="btn btn-outline-secondary" title="Đặt lại">
                             <i class="bi bi-x-lg"></i>
                         </a>
                     }
@@ -35,9 +39,14 @@
             </div>
 
             <div class="col-12 col-md-auto">
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalSkillForm" data-action="add-skill">
-                    <i class="bi bi-plus-lg"></i> Thêm kỹ năng mới
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="@Url.Action("Skills", "Admin", new { keyword = Model.Keyword, includeInactive = !Model.IncludeInactive })" class="btn btn-outline-secondary">
+                        @(Model.IncludeInactive ? "Chỉ kỹ năng đang dùng" : "Hiện kỹ năng đã ngừng")
+                    </a>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalSkillForm" data-action="add-skill">
+                        <i class="bi bi-plus-lg"></i> Thêm kỹ năng mới
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -47,7 +56,7 @@
         <div class="admin-table-header">
             <div>
                 <h2 class="h6 fw-bold mb-0 text-slate-800">Danh mục kỹ năng chuyên môn</h2>
-                <span class="small text-muted">Tổng cộng @Model.Skills.Count kỹ năng</span>
+                <span class="small text-muted">Đang hiển thị @Model.Skills.Count kỹ năng @(Model.IncludeInactive ? "(bao gồm mục đã ngừng)" : "đang dùng")</span>
             </div>
         </div>
 
@@ -58,7 +67,7 @@
                     <i class="bi bi-lightning-charge"></i>
                 </div>
                 <h3 class="h6 fw-bold text-slate-800 mb-1">Không tìm thấy kỹ năng nào</h3>
-                <p class="text-muted small mb-3">Chưa có kỹ năng phù hợp với từ khóa hoặc hệ thống chưa có dữ liệu kỹ năng.</p>
+                <p class="text-muted small mb-3">Không có kỹ năng phù hợp với bộ lọc hiện tại. Có thể xem các kỹ năng đã ngừng hoặc tạo mục mới.</p>
                 <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalSkillForm" data-action="add-skill">
                     <i class="bi bi-plus-lg"></i> Tạo kỹ năng đầu tiên
                 </button>
@@ -81,11 +90,18 @@
                     <tbody>
                         @foreach (var skill in Model.Skills)
                         {
-                            var totalUsage = skill.CandidateUsageCount + skill.JobUsageCount;
                             <tr>
                                 <td class="text-muted fw-semibold">#@skill.Id</td>
                                 <td>
                                     <span class="fw-bold text-slate-900">@skill.Name</span>
+                                    @if (!skill.IsActive)
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border ms-1">Đã ngừng</span>
+                                    }
+                                    else if (!skill.IsAvailable)
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border ms-1">Nhóm đã ngừng</span>
+                                    }
                                 </td>
                                 <td>
                                     <span class="badge bg-light text-secondary border">
@@ -115,19 +131,33 @@
                                             <i class="bi bi-pencil-square"></i> Sửa
                                         </button>
 
-                                        <!-- Form Xóa -->
-                                        @using (Html.BeginForm("DeleteSkill", "Admin", FormMethod.Post, new {
-                                            @class = "d-inline-block",
-                                            data_confirm = totalUsage > 0
-                                                ? string.Format("CẢNH BÁO: Kỹ năng \"{0}\" đang được liên kết với {1} hồ sơ ứng viên và {2} tin tuyển dụng. Theo quy định, kỹ năng đang có liên kết sẽ không thể xóa. Bạn vẫn muốn gửi yêu cầu?", skill.Name, skill.CandidateUsageCount, skill.JobUsageCount)
-                                                : string.Format("Bạn có chắc chắn muốn xóa kỹ năng \"{0}\"?", skill.Name)
-                                        }))
+                                        @if (skill.IsActive)
                                         {
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@skill.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@(totalUsage > 0 ? "Kỹ năng đang có liên kết dữ liệu" : "Xóa kỹ năng")">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
+                                            using (Html.BeginForm("DeleteSkill", "Admin", FormMethod.Post, new {
+                                                @class = "d-inline-block",
+                                                data_confirm = string.Format("Ngừng sử dụng kỹ năng \"{0}\"? Liên kết trong hồ sơ và tin tuyển dụng hiện có sẽ được giữ lại.", skill.Name)
+                                            }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@skill.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Ngừng sử dụng kỹ năng">
+                                                    <i class="bi bi-eye-slash"></i>
+                                                </button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            using (Html.BeginForm("RestoreSkill", "Admin", FormMethod.Post, new {
+                                                @class = "d-inline-block",
+                                                data_confirm = string.Format("Khôi phục kỹ năng \"{0}\"?", skill.Name)
+                                            }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@skill.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success" title="Khôi phục kỹ năng">
+                                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                                </button>
+                                            }
                                         }
                                     </div>
                                 </td>

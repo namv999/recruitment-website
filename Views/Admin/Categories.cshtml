@@ -12,6 +12,12 @@
 <div class="container py-3">
     @Html.Partial("_AdminNav")
 
+    <div class="d-flex justify-content-end mb-3">
+        <a href="@Url.Action("Categories", "Admin", new { includeInactive = !Model.IncludeInactive })" class="btn btn-outline-secondary btn-sm">
+            @(Model.IncludeInactive ? "Chỉ hiển thị mục đang dùng" : "Hiện mục đã ngừng sử dụng")
+        </a>
+    </div>
+
     <!-- Bento 2-Column Layout -->
     <div class="row g-4">
         <!-- Cột 1: Nhóm Kỹ năng (Skill Categories) -->
@@ -38,8 +44,8 @@
                         <div class="admin-empty-icon">
                             <i class="bi bi-folder-x"></i>
                         </div>
-                        <h3 class="h6 fw-bold text-slate-800 mb-1">Chưa có nhóm kỹ năng nào</h3>
-                        <p class="text-muted small mb-3">Tạo nhóm đầu tiên để dễ dàng quản lý từ điển kỹ năng.</p>
+                        <h3 class="h6 fw-bold text-slate-800 mb-1">Chưa có nhóm kỹ năng đang dùng</h3>
+                        <p class="text-muted small mb-3">Tạo nhóm mới hoặc bật chế độ xem mục đã ngừng để khôi phục nhóm.</p>
                         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalSkillCategory" data-action="add-skill-cat">
                             Tạo nhóm mới
                         </button>
@@ -64,6 +70,10 @@
                                         <td class="text-muted fw-semibold">#@cat.Id</td>
                                         <td>
                                             <span class="fw-bold text-slate-900">@cat.Name</span>
+                                            @if (!cat.IsActive)
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary border ms-1">Đã ngừng</span>
+                                            }
                                         </td>
                                         <td class="text-center">
                                             <span class="badge bg-light text-primary border">
@@ -81,18 +91,33 @@
                                                     <i class="bi bi-pencil-square"></i> Sửa
                                                 </button>
 
-                                                @using (Html.BeginForm("DeleteSkillCategory", "Admin", FormMethod.Post, new {
-                                                    @class = "d-inline-block",
-                                                    data_confirm = cat.UsageCount > 0
-                                                        ? string.Format("CẢNH BÁO: Nhóm \"{0}\" đang chứa {1} kỹ năng. Bạn cần chuyển hoặc xóa các kỹ năng trước khi xóa nhóm. Bạn vẫn muốn tiếp tục?", cat.Name, cat.UsageCount)
-                                                        : string.Format("Xác nhận xóa nhóm kỹ năng \"{0}\"?", cat.Name)
-                                                }))
+                                                @if (cat.IsActive)
                                                 {
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="id" value="@cat.Id" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa nhóm kỹ năng">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
+                                                    using (Html.BeginForm("DeleteSkillCategory", "Admin", FormMethod.Post, new {
+                                                        @class = "d-inline-block",
+                                                        data_confirm = string.Format("Ngừng sử dụng nhóm \"{0}\"? Các kỹ năng đã gắn nhóm này vẫn được giữ; người dùng không thể chọn mới cho đến khi nhóm được khôi phục.", cat.Name)
+                                                    }))
+                                                    {
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@cat.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Ngừng sử dụng nhóm kỹ năng">
+                                                            <i class="bi bi-eye-slash"></i>
+                                                        </button>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    using (Html.BeginForm("RestoreSkillCategory", "Admin", FormMethod.Post, new {
+                                                        @class = "d-inline-block",
+                                                        data_confirm = string.Format("Khôi phục nhóm kỹ năng \"{0}\"?", cat.Name)
+                                                    }))
+                                                    {
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@cat.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Khôi phục nhóm kỹ năng">
+                                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                                        </button>
+                                                    }
                                                 }
                                             </div>
                                         </td>
@@ -129,8 +154,8 @@
                         <div class="admin-empty-icon">
                             <i class="bi bi-tags"></i>
                         </div>
-                        <h3 class="h6 fw-bold text-slate-800 mb-1">Chưa có ngành nghề nào</h3>
-                        <p class="text-muted small mb-3">Tạo danh mục ngành nghề đầu tiên cho website.</p>
+                        <h3 class="h6 fw-bold text-slate-800 mb-1">Chưa có ngành nghề đang dùng</h3>
+                        <p class="text-muted small mb-3">Tạo danh mục ngành nghề mới hoặc khôi phục mục đã ngừng sử dụng.</p>
                         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalJobCategory" data-action="add-job-cat">
                             Tạo ngành nghề mới
                         </button>
@@ -155,6 +180,10 @@
                                         <td class="text-muted fw-semibold">#@cat.Id</td>
                                         <td>
                                             <span class="fw-bold text-slate-900">@cat.Name</span>
+                                            @if (!cat.IsActive)
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary border ms-1">Đã ngừng</span>
+                                            }
                                         </td>
                                         <td class="text-center">
                                             <span class="badge bg-light text-success border">
@@ -172,18 +201,33 @@
                                                     <i class="bi bi-pencil-square"></i> Sửa
                                                 </button>
 
-                                                @using (Html.BeginForm("DeleteJobCategory", "Admin", FormMethod.Post, new {
-                                                    @class = "d-inline-block",
-                                                    data_confirm = cat.UsageCount > 0
-                                                        ? string.Format("CẢNH BÁO: Danh mục \"{0}\" đang có {1} tin tuyển dụng sử dụng. Hệ thống không cho phép xóa danh mục đang có liên kết tin. Bạn vẫn muốn tiếp tục?", cat.Name, cat.UsageCount)
-                                                        : string.Format("Xác nhận xóa danh mục ngành nghề \"{0}\"?", cat.Name)
-                                                }))
+                                                @if (cat.IsActive)
                                                 {
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="id" value="@cat.Id" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa ngành nghề">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
+                                                    using (Html.BeginForm("DeleteJobCategory", "Admin", FormMethod.Post, new {
+                                                        @class = "d-inline-block",
+                                                        data_confirm = string.Format("Ngừng sử dụng danh mục \"{0}\"? Tin đã gắn danh mục này vẫn giữ nguyên liên kết.", cat.Name)
+                                                    }))
+                                                    {
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@cat.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Ngừng sử dụng ngành nghề">
+                                                            <i class="bi bi-eye-slash"></i>
+                                                        </button>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    using (Html.BeginForm("RestoreJobCategory", "Admin", FormMethod.Post, new {
+                                                        @class = "d-inline-block",
+                                                        data_confirm = string.Format("Khôi phục danh mục ngành nghề \"{0}\"?", cat.Name)
+                                                    }))
+                                                    {
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@cat.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Khôi phục ngành nghề">
+                                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                                        </button>
+                                                    }
                                                 }
                                             </div>
                                         </td>

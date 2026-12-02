@@ -1,0 +1,8 @@
+<appSettings>
+  <add key="Smtp:Enabled" value="true" />
+  <add key="Smtp:Host" value="smtp.gmail.com" />
+  <add key="Smtp:Port" value="587" />
+  <add key="Smtp:User" value="your-account@gmail.com" />
+  <add key="Smtp:Password" value="app-password-16-ky-tu" />
+  <add key="Smtp:FromName" value="RecruitHub" />
+</appSettings>

@@ -81,7 +81,7 @@ namespace recruitment_website.Services
                 .Where(job => job.status == JobStatus.Published
                     && (!job.expires_at.HasValue || job.expires_at.Value >= now)
                     && !job.closed_by_admin && (job.reject_reason == null || job.reject_reason == string.Empty)
-                    && job.category_id.HasValue)
+                    && job.category_id.HasValue && job.job_categories.is_active)
                 .GroupBy(job => new { Id = job.category_id.Value, Name = job.job_categories.name })
                 .Select(group => new HomeCategoryItemViewModel
                 {

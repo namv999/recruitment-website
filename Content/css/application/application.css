@@ -269,3 +269,6 @@
     color: var(--color-text-muted, #667085);
     font-weight: 500;
 }
+.app-review-candidate-details {
+    min-width: 0;
+}

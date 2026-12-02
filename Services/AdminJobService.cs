@@ -42,12 +42,16 @@ namespace recruitment_website.Services
             return AdminJobActionResult.Success;
         }
 
-        public AdminJobActionResult CloseJob(long jobId)
+        public AdminJobActionResult CloseJob(long jobId, string reason)
         {
             var job = _db.jobs.Find(jobId);
             if (job == null) return AdminJobActionResult.NotFound;
             if (job.status != JobStatus.Published && job.status != JobStatus.Paused)
                 return AdminJobActionResult.InvalidState;
+
+            reason = (reason ?? string.Empty).Trim();
+            if (reason.Length < 10 || reason.Length > 500)
+                return AdminJobActionResult.InvalidReason;
 
             job.status = JobStatus.Closed;
             job.closed_by_admin = true;

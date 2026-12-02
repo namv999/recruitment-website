@@ -444,6 +444,7 @@ namespace recruitment_website.Controllers
                 CoverLetter = app.cover_letter,
                 CvTitle = app.cvs != null ? app.cvs.title : null,
                 CandidateName = c.full_name,
+                CandidateAvatarUrl = c.avatar_url,
                 Email = c.users != null ? c.users.email : null,
                 Phone = c.phone,
                 City = c.city,

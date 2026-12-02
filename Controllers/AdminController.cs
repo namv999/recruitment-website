@@ -89,8 +89,9 @@ namespace recruitment_website.Controllers
                     && u.status == UserStatus.Active),
                 PendingCompanies = _db.companies.Count(c => !c.is_verified),
                 PendingJobs = _db.jobs.Count(j => j.status == JobStatus.Pending),
-                TotalSkills = _db.skills.Count(),
-                TotalJobCategories = _db.job_categories.Count()
+                TotalSkills = _db.skills.Count(s => s.is_active
+                    && (s.category_id == null || s.skill_categories.is_active)),
+                TotalJobCategories = _db.job_categories.Count(c => c.is_active)
             };
             return View(model);
         }
@@ -190,20 +191,25 @@ namespace recruitment_website.Controllers
         }
 
         [HttpGet]
-        public ActionResult Skills(string keyword)
+        public ActionResult Skills(string keyword, bool includeInactive = false)
         {
             IQueryable<skills> query = _db.skills.AsNoTracking();
+            if (!includeInactive)
+                query = query.Where(s => s.is_active && (s.category_id == null || s.skill_categories.is_active));
             if (!string.IsNullOrWhiteSpace(keyword)) query = query.Where(s => s.name.Contains(keyword.Trim()));
             var model = new AdminSkillsViewModel
             {
                 Keyword = keyword,
                 Categories = SkillCategoryOptions(),
+                IncludeInactive = includeInactive,
                 Skills = query.OrderBy(s => s.name).Select(s => new AdminSkillItemViewModel
                 {
                     Id = s.id, Name = s.name,
                     CategoryId = s.category_id,
                     CategoryName = s.skill_categories == null ? "Chưa phân nhóm" : s.skill_categories.name,
-                    CandidateUsageCount = s.candidate_skills.Count(), JobUsageCount = s.job_skills.Count()
+                    CandidateUsageCount = s.candidate_skills.Count(), JobUsageCount = s.job_skills.Count(),
+                    IsActive = s.is_active,
+                    IsAvailable = s.is_active && (s.category_id == null || s.skill_categories.is_active)
                 }).ToList()
             };
             return View(model);
@@ -212,26 +218,37 @@ namespace recruitment_website.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public ActionResult SaveSkill(AdminSkillFormViewModel model)
         {
-            if (model.CategoryId.HasValue && !_db.skill_categories.Any(c => c.id == model.CategoryId.Value))
-                ModelState.AddModelError("CategoryId", "Nhóm kỹ năng không tồn tại.");
+            var skill = model.Id.HasValue ? _db.skills.Find(model.Id.Value) : new skills();
+            if (skill == null) return HttpNotFound();
+
+            if (model.CategoryId.HasValue)
+            {
+                var category = _db.skill_categories.Find(model.CategoryId.Value);
+                bool keepingInactiveCategory = category != null && !category.is_active
+                    && model.Id.HasValue && skill.category_id == category.id;
+                if (category == null || (!category.is_active && !keepingInactiveCategory))
+                    ModelState.AddModelError("CategoryId", "Nhóm kỹ năng đã ngừng sử dụng hoặc không tồn tại.");
+            }
             string name = (model.Name ?? "").Trim();
             if (_db.skills.Any(s => s.name.ToLower() == name.ToLower() && (!model.Id.HasValue || s.id != model.Id.Value)))
                 ModelState.AddModelError("Name", "Tên kỹ năng đã tồn tại.");
             if (!ModelState.IsValid)
             {
                 TempData["Error"] = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
-                return RedirectToAction("Skills");
+                return RedirectToAction("Skills", new { includeInactive = !skill.is_active });
             }
 
-            var skill = model.Id.HasValue ? _db.skills.Find(model.Id.Value) : new skills();
-            if (skill == null) return HttpNotFound();
             skill.name = name;
             skill.category_id = model.CategoryId;
             skill.slug = UniqueSkillSlug(name, model.Id);
-            if (!model.Id.HasValue) _db.skills.Add(skill);
+            if (!model.Id.HasValue)
+            {
+                skill.is_active = true;
+                _db.skills.Add(skill);
+            }
             _db.SaveChanges();
             TempData["Success"] = model.Id.HasValue ? "Đã cập nhật kỹ năng." : "Đã thêm kỹ năng.";
-            return RedirectToAction("Skills");
+            return RedirectToAction("Skills", new { includeInactive = !skill.is_active });
         }
 
         [HttpPost, ValidateAntiForgeryToken]
@@ -239,28 +256,41 @@ namespace recruitment_website.Controllers
         {
             var skill = _db.skills.Find(id);
             if (skill == null) return HttpNotFound();
-            if (_db.candidate_skills.Any(cs => cs.skill_id == id)
-                || _db.job_skills.Any(js => js.skill_id == id)
-                || _db.skill_aliases.Any(sa => sa.skill_id == id))
-            {
-                TempData["Error"] = "Kỹ năng đang được hồ sơ, tin tuyển dụng hoặc bí danh sử dụng nên không thể xóa.";
-                return RedirectToAction("Skills");
-            }
-            _db.skills.Remove(skill);
+            skill.is_active = false;
             _db.SaveChanges();
-            TempData["Success"] = "Đã xóa kỹ năng.";
+            TempData["Success"] = "Đã ngừng sử dụng kỹ năng. Hồ sơ và tin đã liên kết vẫn được giữ nguyên.";
             return RedirectToAction("Skills");
         }
 
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult RestoreSkill(int id)
+        {
+            var skill = _db.skills.Find(id);
+            if (skill == null) return HttpNotFound();
+            skill.is_active = true;
+            _db.SaveChanges();
+            TempData["Success"] = "Đã khôi phục kỹ năng.";
+            return RedirectToAction("Skills", new { includeInactive = true });
+        }
+
         [HttpGet]
-        public ActionResult Categories()
+        public ActionResult Categories(bool includeInactive = false)
         {
             return View(new AdminCategoriesViewModel
             {
-                SkillCategories = _db.skill_categories.AsNoTracking().OrderBy(c => c.name)
-                    .Select(c => new AdminCategoryItemViewModel { Id = c.id, Name = c.name, UsageCount = c.skills.Count() }).ToList(),
-                JobCategories = _db.job_categories.AsNoTracking().OrderBy(c => c.name)
-                    .Select(c => new AdminCategoryItemViewModel { Id = c.id, Name = c.name, UsageCount = c.jobs.Count() }).ToList()
+                IncludeInactive = includeInactive,
+                SkillCategories = _db.skill_categories.AsNoTracking()
+                    .Where(c => includeInactive || c.is_active).OrderBy(c => c.name)
+                    .Select(c => new AdminCategoryItemViewModel
+                    {
+                        Id = c.id, Name = c.name, UsageCount = c.skills.Count(), IsActive = c.is_active
+                    }).ToList(),
+                JobCategories = _db.job_categories.AsNoTracking()
+                    .Where(c => includeInactive || c.is_active).OrderBy(c => c.name)
+                    .Select(c => new AdminCategoryItemViewModel
+                    {
+                        Id = c.id, Name = c.name, UsageCount = c.jobs.Count(), IsActive = c.is_active
+                    }).ToList()
             });
         }
 
@@ -274,10 +304,14 @@ namespace recruitment_website.Controllers
             var category = id.HasValue ? _db.skill_categories.Find(id.Value) : new skill_categories();
             if (category == null) return HttpNotFound();
             category.name = name;
-            if (!id.HasValue) _db.skill_categories.Add(category);
+            if (!id.HasValue)
+            {
+                category.is_active = true;
+                _db.skill_categories.Add(category);
+            }
             _db.SaveChanges();
             TempData["Success"] = "Đã lưu nhóm kỹ năng.";
-            return RedirectToAction("Categories");
+            return RedirectToAction("Categories", new { includeInactive = !category.is_active });
         }
 
         [HttpPost, ValidateAntiForgeryToken]
@@ -285,11 +319,21 @@ namespace recruitment_website.Controllers
         {
             var category = _db.skill_categories.Find(id);
             if (category == null) return HttpNotFound();
-            if (_db.skills.Any(s => s.category_id == id)) return InvalidCategory("Nhóm đang có kỹ năng; hãy chuyển hoặc xóa kỹ năng trước.");
-            _db.skill_categories.Remove(category);
+            category.is_active = false;
             _db.SaveChanges();
-            TempData["Success"] = "Đã xóa nhóm kỹ năng.";
+            TempData["Success"] = "Đã ngừng sử dụng nhóm. Các kỹ năng và liên kết hiện có vẫn được giữ nguyên.";
             return RedirectToAction("Categories");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult RestoreSkillCategory(int id)
+        {
+            var category = _db.skill_categories.Find(id);
+            if (category == null) return HttpNotFound();
+            category.is_active = true;
+            _db.SaveChanges();
+            TempData["Success"] = "Đã khôi phục nhóm kỹ năng.";
+            return RedirectToAction("Categories", new { includeInactive = true });
         }
 
         [HttpPost, ValidateAntiForgeryToken]
@@ -303,10 +347,14 @@ namespace recruitment_website.Controllers
             if (category == null) return HttpNotFound();
             category.name = name;
             category.slug = UniqueJobCategorySlug(name, id);
-            if (!id.HasValue) _db.job_categories.Add(category);
+            if (!id.HasValue)
+            {
+                category.is_active = true;
+                _db.job_categories.Add(category);
+            }
             _db.SaveChanges();
             TempData["Success"] = "Đã lưu danh mục ngành nghề.";
-            return RedirectToAction("Categories");
+            return RedirectToAction("Categories", new { includeInactive = !category.is_active });
         }
 
         [HttpPost, ValidateAntiForgeryToken]
@@ -314,11 +362,21 @@ namespace recruitment_website.Controllers
         {
             var category = _db.job_categories.Find(id);
             if (category == null) return HttpNotFound();
-            if (_db.jobs.Any(j => j.category_id == id)) return InvalidCategory("Danh mục đang được tin tuyển dụng sử dụng nên không thể xóa.");
-            _db.job_categories.Remove(category);
+            category.is_active = false;
             _db.SaveChanges();
-            TempData["Success"] = "Đã xóa danh mục ngành nghề.";
+            TempData["Success"] = "Đã ngừng sử dụng danh mục. Tin tuyển dụng hiện có vẫn giữ nguyên ngành nghề.";
             return RedirectToAction("Categories");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult RestoreJobCategory(int id)
+        {
+            var category = _db.job_categories.Find(id);
+            if (category == null) return HttpNotFound();
+            category.is_active = true;
+            _db.SaveChanges();
+            TempData["Success"] = "Đã khôi phục danh mục ngành nghề.";
+            return RedirectToAction("Categories", new { includeInactive = true });
         }
 
         [HttpGet]
@@ -375,17 +433,25 @@ namespace recruitment_website.Controllers
         }
 
         [HttpPost, AuthorizeRole(UserRole.Admin), ValidateAntiForgeryToken]
-        public ActionResult CloseJob(long id)
+        public ActionResult CloseJob(long id, string reason)
         {
             long? employerUserId = _db.jobs.Where(j => j.id == id).Select(j => (long?)j.posted_by).FirstOrDefault();
-            var result = _adminJobService.CloseJob(id);
+            var result = _adminJobService.CloseJob(id, reason);
             if (result == AdminJobActionResult.NotFound) return HttpNotFound();
-            if (result == AdminJobActionResult.Success && employerUserId.HasValue)
-                TryNotifyJobOwner(employerUserId.Value, NotificationType.JobClosed, "Tin tuyển dụng đã được Admin đóng.", "/Job/MyJobs", id);
-            TempData[result == AdminJobActionResult.Success ? "Success" : "Error"] =
-                result == AdminJobActionResult.Success
-                    ? "Đã đóng tin tuyển dụng."
-                    : "Chỉ có thể đóng tin đang tuyển hoặc tạm dừng.";
+
+            if (result == AdminJobActionResult.InvalidReason)
+                TempData["Error"] = "Lý do đóng tin phải có từ 10 đến 500 ký tự sau khi bỏ khoảng trắng đầu cuối.";
+            else if (result == AdminJobActionResult.InvalidState)
+                TempData["Error"] = "Chỉ có thể đóng tin đang tuyển hoặc tạm dừng.";
+            else
+            {
+                string notificationBody = "Tin tuyển dụng đã được Admin đóng. Lý do: " + (reason ?? string.Empty).Trim();
+                bool notified = employerUserId.HasValue && TryNotifyJobOwner(
+                    employerUserId.Value, NotificationType.JobClosed, notificationBody, "/Job/MyJobs", id);
+                TempData[notified ? "Success" : "Error"] = notified
+                    ? "Đã đóng tin và gửi lý do cho nhà tuyển dụng."
+                    : "Đã đóng tin nhưng chưa gửi được thông báo cho nhà tuyển dụng.";
+            }
             return RedirectToAction("Jobs");
         }
 
@@ -578,10 +644,17 @@ namespace recruitment_website.Controllers
 
         private SelectList SkillCategoryOptions(int? selected = null)
         {
-            return new SelectList(_db.skill_categories.AsNoTracking().OrderBy(c => c.name).ToList(), "id", "name", selected);
+            var categories = _db.skill_categories.AsNoTracking().OrderBy(c => c.name)
+                .Select(c => new { c.id, c.name, c.is_active }).ToList()
+                .Select(c => new
+                {
+                    c.id,
+                    name = c.is_active ? c.name : c.name + " (Ngừng sử dụng)"
+                }).ToList();
+            return new SelectList(categories, "id", "name", selected);
         }
 
-        private void TryNotifyJobOwner(long employerUserId, string type, string body, string link, long jobId)
+        private bool TryNotifyJobOwner(long employerUserId, string type, string body, string link, long jobId)
         {
             try
             {
@@ -589,10 +662,12 @@ namespace recruitment_website.Controllers
                     type == NotificationType.JobApproved ? "Tin đã được duyệt" :
                     type == NotificationType.JobRejected ? "Tin bị từ chối" : "Tin đã được Admin đóng",
                     body, link, CurrentUserId);
+                return true;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("Failed to notify employer about job {0}: {1}", jobId, ex);
+                return false;
             }
         }
 

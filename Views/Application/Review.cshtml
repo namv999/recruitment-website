@@ -5,7 +5,8 @@
 }
 
 @section styles {
-    <link rel="stylesheet" href="~/Content/css/application/application.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/application/application.css?v=2")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/candidate/candidate.css?v=2")" />
 }
 
 <div class="container py-2">
@@ -24,11 +25,21 @@
         <div class="col-lg-8">
             <!-- Khối 1: Thông tin cơ bản -->
             <div class="bento-card mb-4">
-                <h4 class="fw-bold mb-1">@Model.CandidateName</h4>
-                @if (!string.IsNullOrEmpty(Model.Headline))
-                {
-                    <p class="text-muted mb-3">@Model.Headline</p>
-                }
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    @Html.Partial("_CandidateAvatar", null, new ViewDataDictionary
+                    {
+                        { "AvatarUrl", Model.CandidateAvatarUrl },
+                        { "FullName", Model.CandidateName },
+                        { "Size", "md" }
+                    })
+                    <div class="app-review-candidate-details">
+                        <h4 class="fw-bold mb-1">@Model.CandidateName</h4>
+                        @if (!string.IsNullOrEmpty(Model.Headline))
+                        {
+                            <p class="text-muted mb-0">@Model.Headline</p>
+                        }
+                    </div>
+                </div>
 
                 <div class="row g-3">
                     <div class="col-sm-6">

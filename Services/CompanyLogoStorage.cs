@@ -9,6 +9,7 @@ namespace recruitment_website.Services
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
         private const int MaxSizeBytes = 2 * 1024 * 1024;
         private const string VirtualFolder = "~/Content/uploads/logos";
+        private const string AvatarVirtualFolder = "~/Content/uploads/avatars";
         private const string JobCoverVirtualFolder = "~/Content/uploads/jobs";
         private const string JobGalleryVirtualFolder = "~/Content/uploads/jobs/gallery";
 
@@ -96,6 +97,35 @@ namespace recruitment_website.Services
         public static void DeleteOwned(string logoUrl, HttpServerUtilityBase server)
         {
             DeleteOwnedFile(logoUrl, VirtualFolder, server);
+        }
+
+        public static string ValidateAvatar(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength == 0) return null;
+
+            string ext = Path.GetExtension(file.FileName ?? "").ToLowerInvariant();
+            if (Array.IndexOf(AllowedExtensions, ext) < 0)
+                return "Ảnh đại diện chỉ chấp nhận .jpg, .jpeg, .png, .webp.";
+            if (file.ContentLength > MaxSizeBytes)
+                return "Ảnh đại diện tối đa 2 MB.";
+            if (!HasValidSignature(file, ext))
+                return "Nội dung file không phải ảnh hợp lệ.";
+            return null;
+        }
+
+        public static string SaveAvatar(HttpPostedFileBase file, HttpServerUtilityBase server)
+        {
+            string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            string folder = server.MapPath(AvatarVirtualFolder);
+            Directory.CreateDirectory(folder);
+            string name = Guid.NewGuid().ToString("N") + ext;
+            file.SaveAs(Path.Combine(folder, name));
+            return AvatarVirtualFolder + "/" + name;
+        }
+
+        public static void DeleteOwnedAvatar(string avatarUrl, HttpServerUtilityBase server)
+        {
+            DeleteOwnedFile(avatarUrl, AvatarVirtualFolder, server);
         }
 
         private static void DeleteOwnedFile(string fileUrl, string virtualFolder, HttpServerUtilityBase server)

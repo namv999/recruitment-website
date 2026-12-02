@@ -17,6 +17,7 @@
     @Styles.Render("~/Content/css")
     <link rel="stylesheet" href="~/Content/css/site.css?v=4" />
     <link rel="stylesheet" href="~/Content/css/company/company.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/layout/layout.css?v=1")" />
     @Scripts.Render("~/bundles/modernizr")
 
     <!-- View-specific Styles Section -->
@@ -238,6 +239,7 @@
                                 var userRole = Session["UserRole"]?.ToString() ?? "";
                                 var fullName = Session["FullName"]?.ToString() ?? "Người dùng";
                                 var initialLetter = !string.IsNullOrWhiteSpace(fullName) ? fullName.Trim().Substring(0, 1).ToUpper() : "U";
+                                var avatarUrl = Session["AvatarUrl"] as string;
                             }
 
                             @if (isLoggedIn)
@@ -302,8 +304,15 @@
                                 <!-- User Dropdown -->
                                 <div class="dropdown">
                                     <button class="user-menu-btn dropdown-toggle border-0" type="button" id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <div class="user-avatar-circle">
-                                            @initialLetter
+                                        <div class="user-avatar-circle layout-user-avatar-container">
+                                            @if (!string.IsNullOrWhiteSpace(avatarUrl))
+                                            {
+                                                <img class="layout-user-avatar-image" src="@Url.Content(avatarUrl)" alt="Ảnh đại diện của @fullName" />
+                                            }
+                                            else
+                                            {
+                                                @initialLetter
+                                            }
                                         </div>
                                         <span class="user-name-text">@fullName</span>
                                     </button>

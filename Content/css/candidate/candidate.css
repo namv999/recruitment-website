@@ -119,3 +119,58 @@ label.candidate-required::after {
     color: #0f172a;
 }
 
+.cand-avatar {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px solid #dbeafe;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.cand-avatar-sm {
+    width: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+}
+
+.cand-avatar-md {
+    width: 64px;
+    height: 64px;
+    font-size: 1.35rem;
+}
+
+.cand-avatar-lg {
+    width: 120px;
+    height: 120px;
+    font-size: 2.25rem;
+}
+
+.cand-avatar-fallback {
+    background: #3b65ad;
+    color: #ffffff;
+    font-weight: 700;
+    line-height: 1;
+    user-select: none;
+}
+
+.cand-profile-heading {
+    min-width: 0;
+}
+
+.cand-profile-actions {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 767.98px) {
+    .cand-profile-heading {
+        width: 100%;
+    }
+
+    .cand-profile-actions {
+        width: 100%;
+    }
+}
+

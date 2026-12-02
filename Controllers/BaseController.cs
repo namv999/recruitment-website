@@ -17,6 +17,7 @@ namespace recruitment_website.Controllers
     public class BaseController : Controller
     {
         private const string ActiveUserCheckItemKey = "__RecruitmentActiveUserChecked";
+        private const string AvatarUrlLoadedSessionKey = "__RecruitmentAvatarUrlLoaded";
 
         /// <summary>
         /// Checks the signed-in user's current database status once per request. Shared by this
@@ -84,6 +85,40 @@ namespace recruitment_website.Controllers
             get { return CurrentUserId.HasValue; }
         }
 
+        protected void SetCurrentUserAvatarUrl(string avatarUrl)
+        {
+            Session["AvatarUrl"] = avatarUrl;
+            Session[AvatarUrlLoadedSessionKey] = true;
+        }
+
+        private void EnsureCurrentUserAvatarUrl()
+        {
+            if (!IsLoggedIn || (Session[AvatarUrlLoadedSessionKey] as bool?) == true) return;
+
+            long userId = CurrentUserId.Value;
+            string avatarUrl = null;
+            using (var db = new recruitment_dbEntities())
+            {
+                if (CurrentUserRole == UserRole.Candidate)
+                {
+                    avatarUrl = db.candidates.AsNoTracking()
+                        .Where(candidate => candidate.user_id == userId)
+                        .Select(candidate => candidate.avatar_url)
+                        .FirstOrDefault();
+                }
+                else if (CurrentUserRole == UserRole.Employer)
+                {
+                    avatarUrl = db.company_members.AsNoTracking()
+                        .Where(member => member.user_id == userId)
+                        .OrderBy(member => member.company_id)
+                        .Select(member => member.companies.logo_url)
+                        .FirstOrDefault();
+                }
+            }
+
+            SetCurrentUserAvatarUrl(avatarUrl);
+        }
+
         protected override void OnActionExecuting(ActionExecutingContext filterContext)
         {
             if (!EnsureActiveUserSession(filterContext)) return;
@@ -97,6 +132,8 @@ namespace recruitment_website.Controllers
                 filterContext.Result = RedirectToAction("Login", "Account");
                 return;
             }
+
+            EnsureCurrentUserAvatarUrl();
 
             // Đẩy 2 biến này lên mọi View kế thừa BaseController — dùng cho _Layout
             ViewBag.IsLoggedIn = IsLoggedIn;

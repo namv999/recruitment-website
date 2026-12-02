@@ -5,7 +5,7 @@
 }
 
 @section styles {
-    <link rel="stylesheet" href="~/Content/css/candidate/candidate.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/candidate/candidate.css?v=2")" />
 }
 
 <div class="container my-4 candidate-edit-container">
@@ -16,9 +16,42 @@
         </a>
     </div>
 
-    @using (Html.BeginForm("Edit", "Candidate", FormMethod.Post))
+    @using (Html.BeginForm("Edit", "Candidate", FormMethod.Post, new { enctype = "multipart/form-data" }))
     {
         @Html.AntiForgeryToken()
+
+        <div class="card p-4 mb-4 shadow-sm bento-card cand-avatar-edit-card">
+            <h5 class="fw-bold mb-3 border-bottom pb-2">Ảnh đại diện</h5>
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-auto d-flex justify-content-center">
+                    <div id="candidateAvatarPreview"
+                         data-current-src="@(string.IsNullOrWhiteSpace(Model.CurrentAvatarUrl) ? "" : Url.Content(Model.CurrentAvatarUrl))"
+                         data-full-name="@Model.FullName"
+                         data-avatar-alt="@(string.IsNullOrWhiteSpace(Model.FullName) ? "Ảnh đại diện" : "Ảnh đại diện của " + Model.FullName)">
+                        @Html.Partial("_CandidateAvatar", null, new ViewDataDictionary
+                        {
+                            { "AvatarUrl", Model.CurrentAvatarUrl },
+                            { "FullName", Model.FullName },
+                            { "Size", "lg" }
+                        })
+                    </div>
+                </div>
+                <div class="col-12 col-md">
+                    <label for="avatarFile" class="form-label fw-semibold">Chọn ảnh đại diện</label>
+                    <input type="file" name="avatarFile" id="avatarFile" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                    <div class="form-text">JPG, PNG hoặc WEBP, tối đa 2 MB.</div>
+                    <span id="avatarFileClientError" class="text-danger small d-block mt-1" role="alert" hidden></span>
+                    @Html.ValidationMessage("avatarFile", "", new { @class = "text-danger small mt-1 d-block" })
+                    @if (!string.IsNullOrWhiteSpace(Model.CurrentAvatarUrl))
+                    {
+                        <div class="form-check mt-3">
+                            @Html.CheckBoxFor(m => m.RemoveAvatar, new { @class = "form-check-input", id = "RemoveAvatar" })
+                            <label class="form-check-label" for="RemoveAvatar">Xóa ảnh đại diện hiện tại</label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
 
         <!-- Thẻ 1: Thông tin cá nhân -->
         <div class="card p-4 mb-4 shadow-sm bento-card">
@@ -101,5 +134,5 @@
 </div>
 
 @section scripts {
-    <script src="~/Scripts/candidate/candidate.js"></script>
+    <script src="@Url.Content("~/Scripts/candidate/candidate.js?v=2")"></script>
 }

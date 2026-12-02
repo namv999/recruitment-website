@@ -25,6 +25,7 @@ namespace recruitment_website.DAL
             this.notification_reads = new HashSet<notification_reads>();
             this.notifications = new HashSet<notifications>();
             this.notifications1 = new HashSet<notifications>();
+            this.password_reset_otps = new HashSet<password_reset_otps>();
         }
     
         public long id { get; set; }
@@ -52,5 +53,7 @@ namespace recruitment_website.DAL
         public virtual ICollection<notifications> notifications { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<notifications> notifications1 { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<password_reset_otps> password_reset_otps { get; set; }
     }
 }

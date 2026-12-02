@@ -134,10 +134,10 @@ namespace recruitment_website.Controllers
             }
 
             if (model.CategoryId.HasValue && !_jobService.CategoryExists(model.CategoryId.Value))
-                ModelState.AddModelError("CategoryId", "Ngành nghề không tồn tại.");
+                ModelState.AddModelError("CategoryId", "Ngành nghề đã ngừng sử dụng hoặc không tồn tại.");
 
             string skillCriteriaError;
-            if (!_jobService.ValidateSkillCriteria(model, out skillCriteriaError))
+            if (!_jobService.ValidateSkillCriteria(model, null, out skillCriteriaError))
                 ModelState.AddModelError("SkillCriteria", skillCriteriaError);
 
             string coverError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
@@ -231,11 +231,11 @@ namespace recruitment_website.Controllers
             model.RejectReason = current.RejectReason;
             model.ClosedByAdmin = current.ClosedByAdmin;
 
-            if (model.CategoryId.HasValue && !_jobService.CategoryExists(model.CategoryId.Value))
-                ModelState.AddModelError("CategoryId", "Ngành nghề không tồn tại.");
+            if (model.CategoryId.HasValue && !_jobService.CategoryExists(model.CategoryId.Value, model.Id))
+                ModelState.AddModelError("CategoryId", "Ngành nghề đã ngừng sử dụng hoặc không tồn tại.");
 
             string skillCriteriaError;
-            if (!_jobService.ValidateSkillCriteria(model, out skillCriteriaError))
+            if (!_jobService.ValidateSkillCriteria(model, model.Id, out skillCriteriaError))
                 ModelState.AddModelError("SkillCriteria", skillCriteriaError);
 
             string coverError = CompanyLogoStorage.ValidateJobCover(model.CoverImage);
@@ -246,7 +246,7 @@ namespace recruitment_website.Controllers
 
             if (!ModelState.IsValid)
             {
-                _jobService.LoadFormOptions(model);
+                _jobService.LoadFormOptions(model, model.Id);
                 return View(model);
             }
 
@@ -264,21 +264,21 @@ namespace recruitment_website.Controllers
             {
                 ModelState.AddModelError("", ex.Message);
                 model.CoverImageUrl = current.CoverImageUrl;
-                _jobService.LoadFormOptions(model);
+                _jobService.LoadFormOptions(model, model.Id);
                 return View(model);
             }
             catch (DbUpdateException)
             {
                 ModelState.AddModelError("", "Có lỗi xảy ra khi lưu tin, vui lòng thử lại.");
                 model.CoverImageUrl = current.CoverImageUrl;
-                _jobService.LoadFormOptions(model);
+                _jobService.LoadFormOptions(model, model.Id);
                 return View(model);
             }
             catch (IOException)
             {
                 ModelState.AddModelError("GalleryImages", "Không thể lưu ảnh. Vui lòng thử lại.");
                 model.CoverImageUrl = current.CoverImageUrl;
-                _jobService.LoadFormOptions(model);
+                _jobService.LoadFormOptions(model, model.Id);
                 return View(model);
             }
         }

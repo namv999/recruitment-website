@@ -28,16 +28,16 @@ namespace recruitment_website.Services
         /// <summary>company_id của công ty mà user đang thuộc về (null nếu chưa thuộc công ty nào).</summary>
         long? GetCompanyId(long userId);
 
-        bool CategoryExists(int categoryId);
+        bool CategoryExists(int categoryId, long? existingJobId = null);
 
         /// <summary>Kiểm tra tiêu chí kỹ năng và bảo đảm khớp với các checkbox kỹ năng đã chọn.</summary>
-        bool ValidateSkillCriteria(JobFormViewModel model, out string error);
+        bool ValidateSkillCriteria(JobFormViewModel model, long? existingJobId, out string error);
 
         /// <summary>Kiểm tra file gallery và giới hạn 8 ảnh sau khi xóa các ảnh thuộc tin.</summary>
         string ValidateGalleryChange(JobFormViewModel model, long? jobId);
 
         /// <summary>Nạp dữ liệu dropdown ngành nghề + danh sách kỹ năng cho form Đăng/Sửa tin.</summary>
-        void LoadFormOptions(JobFormViewModel model);
+        void LoadFormOptions(JobFormViewModel model, long? existingJobId = null);
 
         /// <summary>
         /// Tạo tin mới với trạng thái Pending (chờ Admin duyệt). Trả về id tin vừa tạo.

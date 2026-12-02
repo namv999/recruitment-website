@@ -83,6 +83,9 @@
                     </button>
                 </div>
                 @Html.ValidationMessageFor(m => m.Password, "", new { @class = "field-validation-error" })
+                <div class="text-end mt-2">
+                    <a class="auth-inline-link" href="@Url.Action("ForgotPassword", "Account")">Quên mật khẩu?</a>
+                </div>
             </div>
 
             <button type="submit" class="btn btn-primary btn-auth-submit w-100">

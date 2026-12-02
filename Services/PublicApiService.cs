@@ -29,7 +29,7 @@ namespace recruitment_website.Services
             keyword = Normalize(keyword, 100);
             city = Normalize(city, 100);
             if (!string.IsNullOrEmpty(keyword)) query = query.Where(j => j.title.Contains(keyword));
-            if (categoryId.HasValue) query = query.Where(j => j.category_id == categoryId.Value);
+            if (categoryId.HasValue) query = query.Where(j => j.category_id == categoryId.Value && j.job_categories.is_active);
             if (!string.IsNullOrEmpty(city)) query = query.Where(j => j.city == city);
             if (JobLevel.All.Contains(level)) query = query.Where(j => j.level == level);
             if (EmploymentType.All.Contains(employmentType)) query = query.Where(j => j.employment_type == employmentType);

@@ -11,6 +11,7 @@ using recruitment_website.DAL;
 using recruitment_website.Filters;
 using recruitment_website.Models.Candidate;
 using recruitment_website.Models.Shared;
+using recruitment_website.Services;
 
 namespace recruitment_website.Controllers
 {
@@ -30,10 +31,12 @@ namespace recruitment_website.Controllers
         {
             var candidate = GetCurrentCandidate(withDetails: true);
             if (candidate == null) return RedirectToAction("Edit"); // chưa có hồ sơ -> tạo mới
+            SetCurrentUserAvatarUrl(candidate.avatar_url);
 
             var vm = new CandidateProfileViewModel
             {
                 Id = candidate.id,
+                AvatarUrl = candidate.avatar_url,
                 Skills = LoadSkillRows(candidate.id),
                 Email = candidate.users != null ? candidate.users.email : null,
                 FullName = candidate.full_name,
@@ -90,6 +93,7 @@ namespace recruitment_website.Controllers
                 vm.HighestEducation = c.highest_education;
                 vm.ExpectedSalary = c.expected_salary;
                 vm.OpenToWork = c.open_to_work;
+                vm.CurrentAvatarUrl = c.avatar_url;
             }
             return View(vm);
         }
@@ -97,7 +101,7 @@ namespace recruitment_website.Controllers
         // POST: Candidate/Edit
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit(CandidateEditViewModel model)
+        public ActionResult Edit(CandidateEditViewModel model, HttpPostedFileBase avatarFile)
         {
             if (!string.IsNullOrEmpty(model.Gender) && !Gender.IsValid(model.Gender))
                 ModelState.AddModelError("Gender", "Giới tính không hợp lệ");
@@ -107,9 +111,16 @@ namespace recruitment_website.Controllers
                 (model.DateOfBirth.Value > DateTime.Today || model.DateOfBirth.Value.Year < 1900))
                 ModelState.AddModelError("DateOfBirth", "Ngày sinh không hợp lệ");
 
-            if (!ModelState.IsValid) return View(model);
+            string avatarError = CompanyLogoStorage.ValidateAvatar(avatarFile);
+            if (avatarError != null) ModelState.AddModelError("avatarFile", avatarError);
 
             var c = GetCurrentCandidate();
+            if (!ModelState.IsValid)
+            {
+                model.CurrentAvatarUrl = c != null ? c.avatar_url : null;
+                return View(model);
+            }
+
             if (c == null)
             {
                 c = new candidates
@@ -133,7 +144,26 @@ namespace recruitment_website.Controllers
             c.open_to_work = model.OpenToWork;
             c.updated_at = DateTime.Now;
 
-            _db.SaveChanges();
+            string oldAvatar = c.avatar_url;
+            string newAvatar = null;
+            if (avatarFile != null && avatarFile.ContentLength > 0)
+                newAvatar = CompanyLogoStorage.SaveAvatar(avatarFile, Server);
+            if (newAvatar != null) c.avatar_url = newAvatar;
+            else if (model.RemoveAvatar) c.avatar_url = null;
+
+            try
+            {
+                _db.SaveChanges();
+            }
+            catch
+            {
+                if (newAvatar != null) CompanyLogoStorage.DeleteOwnedAvatar(newAvatar, Server);
+                throw;
+            }
+
+            if (c.avatar_url != oldAvatar) CompanyLogoStorage.DeleteOwnedAvatar(oldAvatar, Server);
+            SetCurrentUserAvatarUrl(c.avatar_url);
+
             TempData["Success"] = "Đã lưu hồ sơ cá nhân.";
             return RedirectToAction("Profile");
         }
@@ -459,16 +489,19 @@ namespace recruitment_website.Controllers
                 return RedirectToAction("Skills");
             }
 
-            // Chỉ nhận id có thật trong bảng skills, không tin dữ liệu client
-            var validIds = _db.skills.Where(s => selected.Contains(s.id)).Select(s => s.id).ToList();
-            if (validIds.Count != selected.Count)
-            {
-                TempData["Error"] = "Có kỹ năng không hợp lệ, vui lòng thử lại.";
-                return RedirectToAction("Skills");
-            }
-
             var existing = _db.candidate_skills.Where(cs => cs.candidate_id == c.id).ToList();
             var existingIds = existing.Select(x => x.skill_id).ToList();
+
+            // Chỉ nhận kỹ năng đang hoạt động hoặc đã có sẵn trong hồ sơ của ứng viên.
+            var validIds = _db.skills.Where(skill => selected.Contains(skill.id)
+                && ((skill.is_active && (skill.category_id == null || skill.skill_categories.is_active))
+                    || existingIds.Contains(skill.id)))
+                .Select(skill => skill.id).ToList();
+            if (validIds.Count != selected.Count)
+            {
+                TempData["Error"] = "Có kỹ năng đã ngừng sử dụng hoặc không hợp lệ, vui lòng thử lại.";
+                return RedirectToAction("Skills");
+            }
 
             foreach (var cs in existing.Where(x => !validIds.Contains(x.skill_id)).ToList())
                 _db.candidate_skills.Remove(cs);
@@ -543,12 +576,26 @@ namespace recruitment_website.Controllers
         private CandidateSkillsViewModel BuildSkillsViewModel(long candidateId)
         {
             var rows = LoadSkillRows(candidateId);
+            var existingIds = rows.Select(row => row.SkillId).ToList();
 
             var options = _db.skills
+                .Where(skill => (skill.is_active && (skill.category_id == null || skill.skill_categories.is_active))
+                    || existingIds.Contains(skill.id))
                 .OrderBy(s => s.name)
-                .Select(s => new { s.id, s.name, Category = s.skill_categories.name })
+                .Select(s => new
+                {
+                    s.id,
+                    s.name,
+                    Category = s.skill_categories == null
+                        ? "Chưa phân nhóm"
+                        : (s.skill_categories.is_active ? s.skill_categories.name : s.skill_categories.name + " (đã ngừng)"),
+                    IsSelectable = s.is_active && (s.category_id == null || s.skill_categories.is_active)
+                })
                 .ToList()
-                .Select(s => new SkillOptionViewModel { Id = s.id, Name = s.name, CategoryName = s.Category })
+                .Select(s => new SkillOptionViewModel
+                {
+                    Id = s.id, Name = s.name, CategoryName = s.Category, IsSelectable = s.IsSelectable
+                })
                 .ToList();
 
             return new CandidateSkillsViewModel
