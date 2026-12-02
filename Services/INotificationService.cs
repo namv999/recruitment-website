@@ -6,6 +6,7 @@ namespace recruitment_website.Services
     public interface INotificationService
     {
         void Create(long userId, string type, string title, string body, string linkUrl, long? createdBy);
+        void NotifyAdminsOfContact(string senderName, string senderEmail, string message);
         void Broadcast(string targetRole, string title, string body, string linkUrl, long adminId);
         int UnreadCount(long userId, string role);
         IList<NotificationItemViewModel> GetLatest(long userId, string role, int take);

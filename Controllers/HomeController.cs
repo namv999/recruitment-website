@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
@@ -31,9 +32,31 @@ namespace recruitment_website.Controllers
 
         public ActionResult Contact()
         {
-            ViewBag.Message = "Your contact page.";
+            return View(new ContactMessageViewModel());
+        }
 
-            return View();
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult Contact(ContactMessageViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            try
+            {
+                using (var db = new recruitment_dbEntities())
+                {
+                    INotificationService notificationService = new NotificationService(db);
+                    notificationService.NotifyAdminsOfContact(model.Name, model.Email, model.Message);
+                }
+
+                TempData["ContactSuccess"] = "Cảm ơn bạn đã gửi phản hồi. Nội dung đã được chuyển đến ban quản trị.";
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("Failed to submit contact message: {0}", ex);
+                TempData["ContactError"] = "Chưa gửi được phản hồi. Vui lòng thử lại sau.";
+            }
+
+            return RedirectToAction("Contact");
         }
 
         [AllowAnonymous]
