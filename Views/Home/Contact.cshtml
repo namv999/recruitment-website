@@ -1,3 +1,4 @@
+@model recruitment_website.Models.Home.ContactMessageViewModel
 @{
     ViewBag.Title = "Liên hệ với chúng tôi";
 }
@@ -47,23 +48,41 @@
         <div class="col-lg-6">
             <div class="bento-card h-100 p-4 p-md-5">
                 <h3 class="h4 fw-bold mb-3">Gửi tin nhắn phản hồi</h3>
-                <form onsubmit="event.preventDefault(); alert('Cảm ơn bạn đã liên hệ! Chúng tôi sẽ phản hồi sớm nhất.');">
+                @if (TempData["ContactSuccess"] != null)
+                {
+                    <div class="alert alert-success" role="status">@TempData["ContactSuccess"]</div>
+                }
+                @if (TempData["ContactError"] != null)
+                {
+                    <div class="alert alert-danger" role="alert">@TempData["ContactError"]</div>
+                }
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    @Html.ValidationSummary(false, "Vui lòng kiểm tra lại thông tin.", new { @class = "alert alert-danger" })
+                }
+
+                @using (Html.BeginForm("Contact", "Home", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Họ và tên</label>
-                        <input type="text" class="form-control" placeholder="Nguyễn Văn A" required />
+                        @Html.LabelFor(model => model.Name, new { @class = "form-label fw-semibold" })
+                        @Html.TextBoxFor(model => model.Name, new { @class = "form-control", placeholder = "Nguyễn Văn A", maxlength = "100", required = "required" })
+                        @Html.ValidationMessageFor(model => model.Name, "", new { @class = "text-danger small" })
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Địa chỉ Email</label>
-                        <input type="email" class="form-control" placeholder="name@example.com" required />
+                        @Html.LabelFor(model => model.Email, new { @class = "form-label fw-semibold" })
+                        @Html.TextBoxFor(model => model.Email, new { @class = "form-control", type = "email", placeholder = "name@example.com", maxlength = "254", required = "required" })
+                        @Html.ValidationMessageFor(model => model.Email, "", new { @class = "text-danger small" })
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Nội dung tin nhắn</label>
-                        <textarea class="form-control" rows="4" placeholder="Nhập nội dung cần hỗ trợ..." required></textarea>
+                        @Html.LabelFor(model => model.Message, new { @class = "form-label fw-semibold" })
+                        @Html.TextAreaFor(model => model.Message, new { @class = "form-control", rows = "4", maxlength = "600", placeholder = "Nhập nội dung cần hỗ trợ...", required = "required" })
+                        @Html.ValidationMessageFor(model => model.Message, "", new { @class = "text-danger small" })
                     </div>
                     <button type="submit" class="btn btn-primary w-100 py-2">
                         Gửi tin nhắn liên hệ
                     </button>
-                </form>
+                }
             </div>
         </div>
     </div>

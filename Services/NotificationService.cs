@@ -26,6 +26,32 @@ namespace recruitment_website.Services
             _db.SaveChanges();
         }
 
+        public void NotifyAdminsOfContact(string senderName, string senderEmail, string message)
+        {
+            senderName = NormalizeContactValue(senderName);
+            senderEmail = NormalizeContactValue(senderEmail);
+            message = NormalizeContactValue(message);
+
+            string title = "Phản hồi liên hệ từ " + senderName;
+            string body = "Email: " + senderEmail + Environment.NewLine + Environment.NewLine + message;
+            const string linkUrl = "/Notification/Index";
+            Validate(NotificationType.System, title, body, linkUrl);
+
+            _db.notifications.Add(new notifications
+            {
+                user_id = null,
+                target_role = UserRole.Admin,
+                type = NotificationType.System,
+                title = title,
+                body = body,
+                link_url = linkUrl,
+                created_by = null,
+                is_read = false,
+                created_at = DateTime.Now
+            });
+            _db.SaveChanges();
+        }
+
         public void Broadcast(string targetRole, string title, string body, string linkUrl, long adminId)
         {
             if (targetRole != null && targetRole != UserRole.Candidate && targetRole != UserRole.Employer)
@@ -159,6 +185,11 @@ namespace recruitment_website.Services
             if (!string.IsNullOrEmpty(linkUrl) && (!linkUrl.StartsWith("/", StringComparison.Ordinal) ||
                 linkUrl.StartsWith("//", StringComparison.Ordinal) || linkUrl.StartsWith("/\\", StringComparison.Ordinal)))
                 throw new ArgumentException("Liên kết phải là đường dẫn nội bộ.", "linkUrl");
+        }
+
+        private static string NormalizeContactValue(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
         }
     }
 }
