@@ -84,14 +84,41 @@
 }
 
 .job-skill-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    max-width: 100%;
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--color-text-secondary);
     background-color: var(--color-surface-muted);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
-    padding: 0.2rem 0.55rem;
-    white-space: nowrap;
+    padding: 0.45rem 0.65rem;
+    white-space: normal;
+}
+
+.job-skill-name {
+    font-weight: 700;
+}
+
+.job-skill-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.35rem;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    font-weight: 400;
+}
+
+.job-skill-meta strong {
+    font-weight: 700;
+}
+
+.job-skill-meta-separator {
+    color: var(--color-text-muted);
 }
 
 .job-skill-pill-more {
@@ -310,6 +337,12 @@
     text-transform: uppercase;
     color: var(--color-text-muted);
     margin-bottom: 0.5rem;
+}
+
+.job-skill-help-text {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    margin: -0.25rem 0 0.85rem;
 }
 
 .job-skill-pill-required {

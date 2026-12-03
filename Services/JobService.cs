@@ -289,11 +289,24 @@ namespace recruitment_website.Services
             var skills = _db.job_skills
                 .AsNoTracking()
                 .Where(js => js.job_id == id)
-                .Select(js => new { Name = js.skills.name, js.importance, js.weight })
+                .Select(js => new
+                {
+                    Name = js.skills.name,
+                    js.importance,
+                    js.weight,
+                    js.min_proficiency,
+                    js.min_years
+                })
                 .ToList()
                 .OrderBy(s => Array.IndexOf(SkillImportance.All, s.importance))
                 .ThenByDescending(s => s.weight)
-                .Select(s => new JobSkillItemViewModel { Name = s.Name, Importance = s.importance })
+                .Select(s => new JobSkillItemViewModel
+                {
+                    Name = s.Name,
+                    Importance = s.importance,
+                    MinProficiency = s.min_proficiency,
+                    MinYears = s.min_years
+                })
                 .ToList();
 
             var gallery = _db.job_images.AsNoTracking()

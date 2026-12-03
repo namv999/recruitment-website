@@ -8,6 +8,13 @@
     var otherSkills = Model.Skills.Where(s => s.Importance != recruitment_website.Constants.SkillImportance.Required
                                            && s.Importance != recruitment_website.Constants.SkillImportance.Preferred
                                            && s.Importance != recruitment_website.Constants.SkillImportance.NiceToHave).ToList();
+    var skillGroups = new[]
+    {
+        new { Label = "Bắt buộc", LabelClass = "text-primary", PillClass = "job-skill-pill-required", Skills = requiredSkills },
+        new { Label = "Ưu tiên", LabelClass = "text-warning", PillClass = "job-skill-pill-preferred", Skills = preferredSkills },
+        new { Label = "Nên có / Có thì tốt", LabelClass = "", PillClass = "", Skills = niceToHaveSkills },
+        new { Label = "Khác", LabelClass = "", PillClass = "", Skills = otherSkills }
+    }.Where(group => group.Skills.Any()).ToList();
 }
 
 @section styles {
@@ -250,46 +257,29 @@
                         Kỹ năng yêu cầu
                     </h2>
 
-                    @if (requiredSkills.Any())
+                    <p class="job-skill-help-text">Mức thành thạo tính theo thang 1–5; kinh nghiệm tính theo số năm.</p>
+                    @for (var groupIndex = 0; groupIndex < skillGroups.Count; groupIndex++)
                     {
-                        <div class="job-skill-group-label text-primary">Bắt buộc</div>
-                        <div class="d-flex flex-wrap gap-2 mb-3">
-                            @foreach (var s in requiredSkills)
+                        var group = skillGroups[groupIndex];
+                        <div class="job-skill-group-label @group.LabelClass">@group.Label</div>
+                        <div class="d-flex flex-wrap gap-2 @(groupIndex < skillGroups.Count - 1 ? "mb-3" : "")">
+                            @foreach (var s in group.Skills)
                             {
-                                <span class="job-skill-pill job-skill-pill-required">@s.Name</span>
-                            }
-                        </div>
-                    }
-
-                    @if (preferredSkills.Any())
-                    {
-                        <div class="job-skill-group-label text-warning">Ưu tiên</div>
-                        <div class="d-flex flex-wrap gap-2 mb-3">
-                            @foreach (var s in preferredSkills)
-                            {
-                                <span class="job-skill-pill job-skill-pill-preferred">@s.Name</span>
-                            }
-                        </div>
-                    }
-
-                    @if (niceToHaveSkills.Any())
-                    {
-                        <div class="job-skill-group-label">Nên có / Có thì tốt</div>
-                        <div class="d-flex flex-wrap gap-2 @(otherSkills.Any() ? "mb-3" : "")">
-                            @foreach (var s in niceToHaveSkills)
-                            {
-                                <span class="job-skill-pill">@s.Name</span>
-                            }
-                        </div>
-                    }
-
-                    @if (otherSkills.Any())
-                    {
-                        <div class="job-skill-group-label">Khác</div>
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var s in otherSkills)
-                            {
-                                <span class="job-skill-pill">@s.Name</span>
+                                <div class="job-skill-pill @group.PillClass">
+                                    <span class="job-skill-name">@s.Name</span>
+                                    <span class="job-skill-meta">
+                                        <span>Thành thạo tối thiểu: <strong>@s.MinProficiency/5</strong></span>
+                                        <span class="job-skill-meta-separator" aria-hidden="true">·</span>
+                                        @if (s.MinYears > 0)
+                                        {
+                                            <span>Kinh nghiệm tối thiểu: <strong>@s.MinYears.ToString("0.#") năm</strong></span>
+                                        }
+                                        else
+                                        {
+                                            <span>Không yêu cầu kinh nghiệm</span>
+                                        }
+                                    </span>
+                                </div>
                             }
                         </div>
                     }

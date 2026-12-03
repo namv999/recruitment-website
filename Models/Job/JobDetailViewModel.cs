@@ -11,6 +11,8 @@ namespace recruitment_website.Models.Job
     {
         public string Name { get; set; }
         public string Importance { get; set; }
+        public byte MinProficiency { get; set; }
+        public decimal MinYears { get; set; }
         public string ImportanceLabel { get { return SkillImportance.Label(Importance); } }
     }
 
